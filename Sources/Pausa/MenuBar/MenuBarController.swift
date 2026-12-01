@@ -8,7 +8,7 @@ import os
 /// Status item: countdown to the next break, text only.
 /// Click opens a SwiftUI popover (MenuPopoverView); settings / pause / quit live in its gear menu.
 @MainActor
-final class MenuBarController: NSObject {
+final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let app: AppController
     private let popover = NSPopover()
@@ -21,26 +21,30 @@ final class MenuBarController: NSObject {
     private var themeSub: AnyCancellable?
     private var updateSub: AnyCancellable?
 
+    var hasMountedPopoverContent: Bool { popover.contentViewController != nil }
+    var popoverModelStateForTest: PopoverState { model.state }
+
     init(app: AppController) {
         self.app = app
         super.init()
         Self.shared = self
         popover.behavior = .transient
         popover.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        rebuildContent()
+        popover.delegate = self
         item.button?.target = self
         item.button?.action = #selector(togglePopover)
         item.button?.setAccessibilityLabel(appName)
+        item.button?.addToolTip(NSRect(x: 0, y: 0, width: 1_000, height: 64), owner: self, userData: nil)
         app.onChange = { [weak self] in self?.refresh() }
         langSub = app.settings.$language.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in
-            self?.rebuildContent()
+            if self?.popover.isShown == true { self?.rebuildContent() }
             self?.refresh()
             self?.settingsTabs?.relabel()
             self?.settingsWindow?.title = appName
         }
         item.button?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         themeSub = app.settings.$theme.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in
-            self?.rebuildContent()   // popover takes the new accent at once
+            if self?.popover.isShown == true { self?.rebuildContent() }   // popover takes the new accent at once
             DispatchQueue.main.async { self?.lastIconKey = ""; self?.refresh() }   // and the ring
         }
         dockSub = app.settings.$showInDock.receive(on: RunLoop.main).sink { [weak self] on in
@@ -78,9 +82,21 @@ final class MenuBarController: NSObject {
     @objc func togglePopover() {
         guard let button = item.button else { return }
         if popover.isShown { popover.performClose(nil); return }
+        var st = Self.state(of: app)
+        st.remaining = max(0, st.remaining.rounded())
+        if model.state != st { model.state = st }
+        if popover.contentViewController == nil { rebuildContent() }
         refresh()
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        popover.contentViewController = nil
+    }
+
+    func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
+        app.statusLine
     }
 
     /// Live switch between menu-bar-only (.accessory) and Dock app (.regular); no restart.
@@ -196,14 +212,18 @@ final class MenuBarController: NSObject {
         st.update = UpdateModel.shared.readyVersion
         let canInstall = !app.blocksRelaunch
         st.canInstall = canInstall
-        UpdateModel.shared.canInstall = canInstall
+        if UpdateModel.shared.canInstall != canInstall { UpdateModel.shared.canInstall = canInstall }
         return st
     }
 
     private func refresh() {
-        let st = Self.state(of: app)
-        if model.state != st { model.state = st }
-        item.button?.toolTip = app.statusLine
+        let canInstall = !app.blocksRelaunch
+        if UpdateModel.shared.canInstall != canInstall { UpdateModel.shared.canInstall = canInstall }
+        if popover.isShown {
+            var st = Self.state(of: app)
+            st.remaining = max(0, st.remaining.rounded())
+            if model.state != st { model.state = st }
+        }
 
         if app.settings.menuBarDisplay == .progressRing {
             // Original (pre-round-4) ring: pie fills toward the next break, dashed when paused.
@@ -293,6 +313,9 @@ final class MenuBarController: NSObject {
         settingsTabs?.fitHeight(to: SettingsNav.shared.page)
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+        if (page ?? SettingsNav.shared.page) == .stats {
+            StatsModel.shared.open()
+        }
         settingsTabs?.logFrame("open")
     }
     private var settingsTabs: SettingsTabsController?
@@ -401,6 +424,7 @@ final class SettingsTabsController: NSTabViewController {
     private let settings: Settings
     private var resizeObserver: Any?
     private var liveResizeObserver: Any?
+    private var closeObserver: Any?
 
     /// Builds the window without showing it (also used by the self-test with its own autosave key).
     static func makeWindow(settings: Settings, onPreview: @escaping () -> Void,
@@ -434,6 +458,10 @@ final class SettingsTabsController: NSTabViewController {
         tabs.resizeObserver = NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: w,
                                                                      queue: .main) { [weak tabs] _ in
             MainActor.assumeIsolated { tabs?.adoptWindowSize() }
+        }
+        tabs.closeObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w,
+                                                                    queue: .main) { _ in
+            MainActor.assumeIsolated { StatsModel.shared.close() }
         }
         return (w, tabs)
     }
@@ -523,6 +551,11 @@ final class SettingsTabsController: NSTabViewController {
     override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
         super.tabView(tabView, didSelect: tabViewItem)
         if let id = tabViewItem?.identifier as? String, let p = SettingsPage(rawValue: id) { SettingsNav.shared.page = p }
+        if SettingsNav.shared.page != .stats {
+            StatsModel.shared.close()
+        } else if view.window?.isVisible == true {
+            StatsModel.shared.open()
+        }
         guard let w = view.window, let vc = tabViewItem?.viewController else { return }
         if let f = frameBeforeSwitch, f != w.frame { w.setFrame(f, display: true) }   // undo any AppKit resize first
         frameBeforeSwitch = nil

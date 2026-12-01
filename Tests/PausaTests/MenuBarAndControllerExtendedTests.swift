@@ -1,4 +1,7 @@
 import AppKit
+import Combine
+import ImageIO
+import UniformTypeIdentifiers
 import XCTest
 @testable import Pausa
 @testable import PausaCore
@@ -535,5 +538,95 @@ final class MenuBarAndControllerExtendedTests: XCTestCase {
                 XCTAssertTrue(pop.spoken.contains("19:58"), "spoken missing clock in \(lang.rawValue)")
             }
         }
+    }
+
+    // MARK: - Performance & Lifecycle Guards
+
+    func testClosedPopoverSkipsViewMountAndTickStateChurn() {
+        _ = NSApplication.shared
+        let clock = StepClock()
+        let app = makeApp(clock: clock)
+        let menuBar = MenuBarController(app: app)
+        defer { MenuBarController.shared = nil }
+
+        // Popover content is lazily mounted and must stay unmounted while closed.
+        XCTAssertFalse(menuBar.hasMountedPopoverContent)
+        let initialModelState = menuBar.popoverModelStateForTest
+
+        var canInstallEmissions = 0
+        let sub = UpdateModel.shared.$canInstall.dropFirst().sink { _ in canInstallEmissions += 1 }
+        defer { sub.cancel() }
+
+        for _ in 0..<10 {
+            clock.advance(1)
+            app.tick()
+        }
+        XCTAssertFalse(menuBar.hasMountedPopoverContent)
+        XCTAssertEqual(menuBar.popoverModelStateForTest, initialModelState)
+        XCTAssertEqual(canInstallEmissions, 0, "Unchanged UpdateModel.canInstall must not republish every second")
+
+        // Dynamic tooltip owner computes live status on demand.
+        XCTAssertEqual(menuBar.view(NSView(), stringForToolTip: 0, point: .zero, userData: nil), app.statusLine)
+
+        // Starting/ending a break still keeps UpdateModel.shared.canInstall accurate while popover stays closed.
+        app.breakNow(.short)
+        XCTAssertFalse(UpdateModel.shared.canInstall)
+        XCTAssertEqual(canInstallEmissions, 1)
+
+        app.finish(.completed)
+        XCTAssertTrue(UpdateModel.shared.canInstall)
+        XCTAssertEqual(canInstallEmissions, 2)
+    }
+
+    func testCountdownPublishesWholeSecondsAndCompletesExact() {
+        let clock = StepClock()
+        var doneCount = 0
+        let cd = Countdown(total: 3.0, clock: clock.pausaClock) { doneCount += 1 }
+        var publishCount = 0
+        let sub = cd.$remaining.dropFirst().sink { _ in publishCount += 1 }
+        defer { sub.cancel() }
+
+        cd.startForTest()
+        // Advance 30 steps of 0.1s (3.0s total): remaining only publishes when integer seconds change (2, 1, 0).
+        for _ in 0..<30 {
+            clock.advance(0.1)
+            cd.stepForTest()
+        }
+        XCTAssertEqual(doneCount, 1)
+        XCTAssertEqual(cd.remaining, 0)
+        XCTAssertEqual(publishCount, 3, "Countdown should publish once per integer second instead of 10x/sec")
+    }
+
+    func testDismissPurgesTransientBackdropCachesWhenIdle() throws {
+        let photoURL = tempDir.appendingPathComponent("cache-purge.png")
+        let cs = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let ctx = try XCTUnwrap(CGContext(
+            data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 64 * 4, space: cs,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        ))
+        ctx.setFillColor(CGColor(srgbRed: 0.2, green: 0.4, blue: 0.6, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+        let img = try XCTUnwrap(ctx.makeImage())
+        let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(photoURL as CFURL, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(dest, img, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(dest))
+
+        PhotoBackground.override = (url: photoURL, extraDim: 0.1)
+        defer {
+            PhotoBackground.override = nil
+            PhotoBackground.releaseTransientMemory()
+        }
+
+        XCTAssertNotNil(PhotoBackground.image(px: 64))
+        XCTAssertTrue(PhotoBackground.hasCachedImageForTest)
+
+        let overlay = BreakOverlayController(rendersWindows: false)
+        overlay.showLong(duration: 60, onSnooze: { _ in }, onSkip: {})
+        XCTAssertTrue(overlay.presentation.isPresenting)
+
+        overlay.dismiss(animated: false)
+        XCTAssertFalse(overlay.presentation.isPresenting)
+        XCTAssertFalse(PhotoBackground.hasCachedImageForTest)
+        XCTAssertEqual(SceneryArt.cachedCountForTest, 0)
     }
 }

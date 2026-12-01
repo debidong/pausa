@@ -593,7 +593,13 @@ struct SceneryArt {
     }
 
     private static var cache: [String: SceneryArt?] = [:]
+    static var cachedCountForTest: Int { cache.count }
     static var override: Int?   // debug renders force a decode size
+
+    static func releaseTransientMemory() {
+        cache.removeAll()
+        ciContext.clearCaches()
+    }
 
     static func available(_ t: ThemeID) -> Bool {
         searchDirs.contains { d in exts.contains { FileManager.default.fileExists(atPath: d.appendingPathComponent("\(key(t))-base.\($0)").path) } }
@@ -611,14 +617,16 @@ struct SceneryArt {
     }
 
     private static func decode(_ url: URL, px: Int) -> CGImage? {
-        guard FileManager.default.fileExists(atPath: url.path),
-              let src = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
-        let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                                     kCGImageSourceThumbnailMaxPixelSize: px,
-                                     kCGImageSourceCreateThumbnailWithTransform: true,
-                                     kCGImageSourceShouldCacheImmediately: true]
-        guard let img = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
-        return painted(img) ?? img
+        autoreleasepool {
+            guard FileManager.default.fileExists(atPath: url.path),
+                  let src = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+            let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                         kCGImageSourceThumbnailMaxPixelSize: px,
+                                         kCGImageSourceCreateThumbnailWithTransform: true,
+                                         kCGImageSourceShouldCacheImmediately: true]
+            guard let img = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+            return painted(img) ?? img
+        }
     }
 
     private static let ciContext = CIContext(options: [.cacheIntermediates: false])
@@ -664,24 +672,27 @@ struct SceneryArt {
 
     /// Edges clamped before filtering and cropped back to the original extent: no fringe.
     static func painted(_ img: CGImage) -> CGImage? {
-        let r = (oilStrength.radiusAt1920 * Double(max(img.width, img.height)) / 1920).rounded()
-        guard r >= 1, let k = kuwaharaKernel else { return nil }
-        let t0 = ProcessInfo.processInfo.systemUptime
-        let ci = CIImage(cgImage: img)
-        guard let out = k.apply(extent: ci.extent, roiCallback: { _, rect in rect.insetBy(dx: -r - 1, dy: -r - 1) },
-                                arguments: [ci.clampedToExtent(), r]) else { return nil }
-        let cg = ciContext.createCGImage(out.cropped(to: ci.extent), from: ci.extent, format: .RGBA8,
-                                         colorSpace: img.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB))
-        lastFilterSeconds = ProcessInfo.processInfo.systemUptime - t0
-        #if DEBUG
-        if ProcessInfo.processInfo.environment["PAUSA_OIL_TIMING"] != nil {
-            FileHandle.standardError.write("oil r=\(Int(r)) \(img.width)x\(img.height) \(String(format: "%.0f", lastFilterSeconds * 1000)) ms\n".data(using: .utf8)!)
+        autoreleasepool {
+            let r = (oilStrength.radiusAt1920 * Double(max(img.width, img.height)) / 1920).rounded()
+            guard r >= 1, let k = kuwaharaKernel else { return nil }
+            let t0 = ProcessInfo.processInfo.systemUptime
+            let ci = CIImage(cgImage: img)
+            guard let out = k.apply(extent: ci.extent, roiCallback: { _, rect in rect.insetBy(dx: -r - 1, dy: -r - 1) },
+                                    arguments: [ci.clampedToExtent(), r]) else { return nil }
+            let cg = ciContext.createCGImage(out.cropped(to: ci.extent), from: ci.extent, format: .RGBA8,
+                                             colorSpace: img.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB))
+            lastFilterSeconds = ProcessInfo.processInfo.systemUptime - t0
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["PAUSA_OIL_TIMING"] != nil {
+                FileHandle.standardError.write("oil r=\(Int(r)) \(img.width)x\(img.height) \(String(format: "%.0f", lastFilterSeconds * 1000)) ms\n".data(using: .utf8)!)
+            }
+            #endif
+            return cg
         }
-        #endif
-        return cg
     }
 
     private static func find(_ t: ThemeID, night: Bool, px: Int) -> SceneryArt? {
+        defer { ciContext.clearCaches() }
         let k = key(t)
         for dir in searchDirs {
             func img(_ name: String) -> CGImage? {

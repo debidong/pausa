@@ -70,6 +70,11 @@ enum PhotoBackground {
     }
 
     private static var cache: (key: String, image: CGImage)?
+    static var hasCachedImageForTest: Bool { cache != nil }
+
+    static func releaseTransientMemory() {
+        cache = nil
+    }
     /// The imported copy, decoded to at most `px` on the long side, as is (no oil paint). Cached by
     /// path + modification date + px, so a new import is picked up. nil if missing or unreadable.
     static func image(px: Int) -> CGImage? {

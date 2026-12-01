@@ -306,7 +306,7 @@ enum DebugCLI {
                     check("\(p.rawValue) top \(rows) px at 420 identical to 809 (scroller strip excluded)", sameTop(tall, short, rows: rows, skipRight: short.pixelsWide * 20 / 500))
                     size(809)
                     guard let again = snap(p, "809-after") else { continue }
-                    check("\(p.rawValue) 809 after = before (pixel)", sameTop(tall, again, rows: tall.pixelsHigh))
+                    check("\(p.rawValue) 809 after = before (pixel)", sameTop(tall, again, rows: tall.pixelsHigh, skipRight: tall.pixelsWide * 20 / 500))
                 }
                 NSWindow.removeFrame(usingName: key)
                 print(ok ? "SETTINGSMINH PASS" : "SETTINGSMINH FAIL"); exit(ok ? 0 : 1)

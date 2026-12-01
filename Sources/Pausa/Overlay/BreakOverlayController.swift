@@ -242,7 +242,17 @@ public final class BreakOverlayController {
         guard presentation.isPresenting else { return }
         tearDownActiveOverlay(animated: animated)
         session = .hidden
+        if !animated || !rendersWindows {
+            releaseOverlayCachesIfIdle()
+        }
         onPresentationEnded?()
+    }
+
+    private func releaseOverlayCachesIfIdle() {
+        guard !presentation.isPresenting else { return }
+        SceneryArt.releaseTransientMemory()
+        PhotoBackground.releaseTransientMemory()
+        SystemWallpaper.releaseTransientMemory()
     }
 
     private func tearDownActiveOverlay(animated: Bool) {
@@ -547,8 +557,9 @@ public final class BreakOverlayController {
             ctx.duration = d
             ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
             windows.forEach { $0.animator().alphaValue = 0 }
-        }, completionHandler: {
+        }, completionHandler: { [weak self] in
             windows.forEach { $0.orderOut(nil); $0.contentView = nil }
+            self?.releaseOverlayCachesIfIdle()
         })
     }
 }
@@ -626,6 +637,7 @@ final class HoldToSkip: ObservableObject {
         guard startedAt == nil else { return }
         startedAt = clock.uptimeNow()
         let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in self?.tick() }
+        t.tolerance = 0.004
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
@@ -667,15 +679,27 @@ final class Countdown: ObservableObject {
     func start() {
         startedAt = clock.uptimeNow()
         let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
+        t.tolerance = 0.02
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
 
     func stop() { timer?.invalidate(); timer = nil }
 
+    func startForTest() { startedAt = clock.uptimeNow() }
+    func stepForTest() { tick() }
+
     private func tick() {
-        remaining = max(0, total - (clock.uptimeNow() - startedAt))
-        if remaining <= 0 { stop(); onDone() }
+        let next = max(0, total - (clock.uptimeNow() - startedAt))
+        if next <= 0 {
+            remaining = 0
+            stop()
+            onDone()
+            return
+        }
+        if Int(next.rounded(.up)) != Int(remaining.rounded(.up)) {
+            remaining = next
+        }
     }
 }
 

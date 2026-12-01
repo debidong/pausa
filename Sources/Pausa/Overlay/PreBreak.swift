@@ -603,6 +603,7 @@ final class PreBreakController {
     private var retiring: OpenPanel?
     private var generation = 0
     private var pill: PreBreakPanel?
+    private var pillSize: NSSize = .zero
     private var pillTimer: Timer?
     private var pillMonitors: [Any] = []
     private var screenObserver: NSObjectProtocol?
@@ -623,14 +624,28 @@ final class PreBreakController {
     /// nil = nothing to show. Hidden panels and pills follow `showCard` / `showPill`.
     func update(_ s: PreBreakState?, removal: Removal) {
         guard let s else { closePanel(removal); hidePill(); return }
-        if let model { if model.state != s { model.state = s } } else { model = PreBreakModel(s) }
+        var stateChanged = false
+        if let model {
+            if model.state != s {
+                model.state = s
+                stateChanged = true
+            }
+        } else {
+            model = PreBreakModel(s)
+            stateChanged = true
+        }
         if s.showCard {
             if panel == nil { openPanel() } else { resizeSoon() }
         } else {
             closePanel(removal)
         }
         if s.showPill {
-            if pill == nil { showPill() } else { follow() }
+            if pill == nil {
+                showPill()
+            } else {
+                if stateChanged, let host = pill?.contentView { pillSize = host.fittingSize }
+                follow()
+            }
         } else {
             hidePill()
         }
@@ -833,7 +848,8 @@ final class PreBreakController {
         let host = NSHostingView(rootView: CursorPill(model: model)
             .padding(PreBreakController.pillInset)
             .environment(\.locale, AppLanguage.current.locale))
-        let p = PreBreakPanel(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+        pillSize = host.fittingSize
+        let p = PreBreakPanel(contentRect: NSRect(origin: .zero, size: pillSize),
                               styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         Self.configure(p)
         p.hasShadow = true                   // the system shadow follows the capsule's alpha
@@ -869,16 +885,21 @@ final class PreBreakController {
         pillMonitors.forEach { NSEvent.removeMonitor($0) }; pillMonitors = []
         pill?.orderOut(nil)
         pill = nil
+        pillSize = .zero
     }
 
     /// (+16, −20) from the pointer; flips left / above near an edge; always inside the pointer's screen.
     private func follow() {
         guard let p = pill, let host = p.contentView else { return }
-        let size = host.fittingSize
+        let size = pillSize == .zero ? host.fittingSize : pillSize
         let m = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { NSMouseInRect(m, $0.frame, false) }) else { return }
         let f = Self.pillFrame(mouse: m, size: size, in: screen.frame)
-        if f.size == p.frame.size { p.setFrameOrigin(f.origin) } else { p.setFrame(f, display: true) }   // same size: just move
+        if f.size == p.frame.size {
+            if p.frame.origin != f.origin { p.setFrameOrigin(f.origin) }
+        } else {
+            p.setFrame(f, display: true)
+        }
     }
 
     /// Room around the capsule for its shadow.

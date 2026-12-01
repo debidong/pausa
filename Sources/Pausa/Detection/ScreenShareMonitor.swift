@@ -55,31 +55,65 @@ enum ScreenShareMonitor {
         return check(inMeeting: inMeeting, tracker: &defaultTracker.tracker, snapshot: snapshot, now: now)
     }
 
-    /// `inMeeting`: existing mic/camera signal (§9 ⑤), required to accept the browser-bar signal.
-    static func check(inMeeting: Bool, tracker: inout Tracker, snapshot: DetectionSnapshot? = nil,
-                      now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Kind? {
-        let snap = snapshot ?? DetectionSnapshot()
+    typealias CandidateWindow = (owner: NSRunningApplication, bundleID: String, layer: Int, bounds: CGRect)
+
+    /// Pre-filters on-screen windows to `layer > 0` windows whose geometry can match any recorder,
+    /// meeting share border, or Chromium share bar, then resolves owners via `ProcessInfoCache`
+    /// instead of enumerating all running applications via LaunchServices every second.
+    static func candidateWindows(from snap: DetectionSnapshot) -> [CandidateWindow] {
         let list = snap.onScreenWindows
-        if list.isEmpty {
+        guard !list.isEmpty else { return [] }
+        var displays: [CGRect]?
+        var out: [CandidateWindow] = []
+        for w in list {
+            let layer = (w[kCGWindowLayer as String] as? NSNumber)?.intValue
+                ?? (w[kCGWindowLayer as String] as? Int) ?? 0
+            guard layer > 0 else { continue }
+            guard let bd = w[kCGWindowBounds as String] as? NSDictionary,
+                  let r = CGRect(dictionaryRepresentation: bd) else { continue }
+            let maybeSmallOrBar = r.width < 700 && ((r.width > 40 && r.height < 120) || (r.height >= 30 && r.height <= 80))
+            let maybeBorder: Bool
+            if maybeSmallOrBar {
+                maybeBorder = false
+            } else {
+                let screens = displays ?? {
+                    let d = snap.displayBounds
+                    displays = d
+                    return d
+                }()
+                maybeBorder = screens.contains { abs($0.width - r.width) < 8 && abs($0.height - r.height) < 8 }
+            }
+            guard maybeSmallOrBar || maybeBorder else { continue }
+            guard let pid = (w[kCGWindowOwnerPID as String] as? NSNumber).map({ pid_t($0.int32Value) })
+                    ?? (w[kCGWindowOwnerPID as String] as? pid_t),
+                  let info = ProcessInfoCache.lookup(pid, resolveApp: true),
+                  let app = info.app, let bid = info.bundleID else { continue }
+            out.append((owner: app, bundleID: bid, layer: layer, bounds: r))
+        }
+        return out
+    }
+
+    /// `inMeeting`: existing mic/camera signal (§9 ⑤), required to accept the browser-bar signal.
+    static func check(inMeeting: Bool, tracker: inout Tracker, candidates: [CandidateWindow], screens: [CGRect],
+                      now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Kind? {
+        if candidates.isEmpty {
             _ = tracker.acceptBrowserBar(seen: false, inMeeting: inMeeting, now: now)
             return nil
         }
-        let byPID = snap.appsByPID
-        let candidates: [(owner: NSRunningApplication, bundleID: String, layer: Int, bounds: CGRect)] = list.compactMap { w in
-            guard let pid = (w[kCGWindowOwnerPID as String] as? NSNumber).map({ pid_t($0.int32Value) })
-                    ?? (w[kCGWindowOwnerPID as String] as? pid_t),
-                  let app = byPID[pid], let bid = app.bundleIdentifier,
-                  let bd = w[kCGWindowBounds as String] as? NSDictionary,
-                  let r = CGRect(dictionaryRepresentation: bd) else { return nil }
-            let layer = (w[kCGWindowLayer as String] as? NSNumber)?.intValue
-                ?? (w[kCGWindowLayer as String] as? Int) ?? 0
-            return (owner: app, bundleID: bid, layer: layer, bounds: r)
-        }
-        switch evaluate(windows: candidates, screens: snap.displayBounds, inMeeting: inMeeting, tracker: &tracker, now: now) {
+        switch evaluate(windows: candidates, screens: screens, inMeeting: inMeeting, tracker: &tracker, now: now) {
         case .sharing(let app)?: return .sharing(app: app)
         case .recording(let app)?: return .recording(app: app)
         case nil: return nil
         }
+    }
+
+    /// `inMeeting`: existing mic/camera signal (§9 ⑤), required to accept the browser-bar signal.
+    static func check(inMeeting: Bool, tracker: inout Tracker, snapshot: DetectionSnapshot? = nil,
+                      now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Kind? {
+        let snap = snapshot ?? DetectionSnapshot()
+        let candidates = candidateWindows(from: snap)
+        let screens = candidates.isEmpty ? [] : snap.displayBounds
+        return check(inMeeting: inMeeting, tracker: &tracker, candidates: candidates, screens: screens, now: now)
     }
 
     static func evaluate<Owner: Equatable>(

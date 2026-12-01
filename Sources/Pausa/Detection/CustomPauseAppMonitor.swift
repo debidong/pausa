@@ -37,18 +37,22 @@ enum CustomPauseAppMonitor {
         if list.isEmpty { return nil }
         let snap = snapshot ?? DetectionSnapshot()
         let front = snap.frontmostApp
+        let frontInfo = front.flatMap { ProcessInfoCache.lookup($0.processIdentifier, resolveApp: true) }
+        let frontBundleID = frontInfo?.bundleID ?? front?.bundleIdentifier
+        let frontName = frontInfo?.localizedName ?? front?.localizedName
         for e in list {
             switch e.mode {
             case .foregroundFullscreen:
-                if let f = front, f.bundleIdentifier == e.bundleID,
+                if let f = front, frontBundleID == e.bundleID,
                    FullscreenMonitor.frontmostCoversDisplay(pid: f.processIdentifier, snapshot: snap) {
-                    return f.localizedName ?? e.bundleID
+                    return frontName ?? e.bundleID
                 }
             case .foreground:
-                if let f = front, f.bundleIdentifier == e.bundleID { return f.localizedName ?? e.bundleID }
+                if front != nil, frontBundleID == e.bundleID { return frontName ?? e.bundleID }
             case .running:
-                if let a = snap.runningApps.first(where: { $0.bundleIdentifier == e.bundleID }) {
-                    return a.localizedName ?? e.bundleID
+                if let a = NSRunningApplication.runningApplications(withBundleIdentifier: e.bundleID).first {
+                    let info = ProcessInfoCache.lookup(a.processIdentifier, resolveApp: true)
+                    return info?.localizedName ?? a.localizedName ?? e.bundleID
                 }
             }
         }

@@ -267,4 +267,26 @@ final class DetectionLogicTests: XCTestCase {
         XCTAssertFalse(detector.isAway)
         XCTAssertEqual(events, ["start:screenLocked", "end:screenLocked"])
     }
+
+    func testProcessInfoCacheReusesIdentityAndHandlesInvalidPIDs() throws {
+        ProcessInfoCache.clearForTest()
+        let selfPID = getpid()
+
+        let id1 = try XCTUnwrap(ProcessLineage.identity(of: selfPID))
+        let id2 = try XCTUnwrap(ProcessLineage.identity(of: selfPID))
+        XCTAssertEqual(id1, id2)
+        XCTAssertNil(ProcessLineage.identity(of: -1))
+
+        let first = try XCTUnwrap(ProcessInfoCache.lookup(selfPID, resolveApp: false))
+        let second = try XCTUnwrap(ProcessInfoCache.lookup(selfPID, resolveApp: false))
+        XCTAssertEqual(first.identity, second.identity)
+        XCTAssertEqual(first.path, second.path)
+        XCTAssertFalse(first.didResolveApp)
+
+        let upgraded = try XCTUnwrap(ProcessInfoCache.lookup(selfPID, resolveApp: true))
+        XCTAssertEqual(upgraded.identity, first.identity)
+        XCTAssertTrue(upgraded.didResolveApp)
+
+        XCTAssertNil(ProcessInfoCache.lookup(-1, resolveApp: true))
+    }
 }

@@ -49,7 +49,7 @@ struct ShortBreakCapsule: View {
         let label = prompt ?? BreakOverlayController.Copy.shortTitle
         GeometryReader { g in
             ZStack {
-                TimelineView(.animation) { _ in
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { _ in
                     let t = elapsed(ProcessInfo.processInfo.systemUptime)
                     GlassClock(text: label,
                                size: LongBreakView.clockSize(g.size.height) * Self.promptScale,

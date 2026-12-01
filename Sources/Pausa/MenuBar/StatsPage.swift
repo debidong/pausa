@@ -302,16 +302,34 @@ enum StatsText {
         return String(format: t, locale: AppLanguage.current.locale, arguments: args)
     }
 
-    private static func formatter(_ template: String) -> DateFormatter {
-        let f = DateFormatter(); f.locale = AppLanguage.current.locale
-        f.setLocalizedDateFormatFromTemplate(template)
-        return f
+    private final class FormatterCache: @unchecked Sendable {
+        let lock = NSLock()
+        var map: [String: DateFormatter] = [:]
+    }
+    private static let formatterCache = FormatterCache()
+
+    private static func format(_ d: Date, template: String) -> String {
+        let locale = AppLanguage.current.locale
+        let key = "\(locale.identifier)|\(template)"
+        formatterCache.lock.lock()
+        defer { formatterCache.lock.unlock() }
+        let f: DateFormatter
+        if let hit = formatterCache.map[key] {
+            f = hit
+        } else {
+            let created = DateFormatter()
+            created.locale = locale
+            created.setLocalizedDateFormatFromTemplate(template)
+            formatterCache.map[key] = created
+            f = created
+        }
+        return f.string(from: d)
     }
 
     /// 「11月16日 周一」 / "Mon, Nov 16".
-    static func date(_ d: Date) -> String { formatter("MMMdEEE").string(from: d) }
-    static func weekday(_ d: Date) -> String { formatter("EEE").string(from: d) }
-    static func shortMonthDay(_ d: Date) -> String { formatter("Md").string(from: d) }
+    static func date(_ d: Date) -> String { format(d, template: "MMMdEEE") }
+    static func weekday(_ d: Date) -> String { format(d, template: "EEE") }
+    static func shortMonthDay(_ d: Date) -> String { format(d, template: "Md") }
 
     /// Hover tip and VoiceOver: 「今天：工作 4 小时 42 分钟，完成 14 次休息，休息 23 分钟，跳过 3 次」.
     static func tip(_ s: DayStats, isToday: Bool) -> String {

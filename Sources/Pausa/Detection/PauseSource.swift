@@ -141,10 +141,10 @@ enum MicUserMonitor {
         guard let pids = inputPids() else { return InputSummary(nonInputMethodActive: nil, apps: []) }
         let nonIMPids = pids.filter { !isInputMethod($0) }
         guard !nonIMPids.isEmpty else { return InputSummary(nonInputMethodActive: false, apps: []) }
-        let apps = (snapshot ?? DetectionSnapshot()).runningApps
+        let snap = snapshot ?? DetectionSnapshot()
         var out: [NSRunningApplication] = []
         for pid in nonIMPids {
-            if let app = owningApp(pid, apps: apps), !out.contains(app) { out.append(app) }
+            if let app = owningApp(pid, snapshot: snap), !out.contains(app) { out.append(app) }
         }
         return InputSummary(nonInputMethodActive: true, apps: out)
     }
@@ -157,6 +157,20 @@ enum MicUserMonitor {
 
     static func appsUsingInput(snapshot: DetectionSnapshot? = nil) -> [NSRunningApplication] {
         inspectActiveInputs(snapshot: snapshot).apps
+    }
+
+    /// Resolves the regular app owning `pid` via `ProcessInfoCache` first, avoiding full
+    /// `NSWorkspace.shared.runningApplications` enumeration during active calls.
+    static func owningApp(_ pid: pid_t, snapshot: DetectionSnapshot) -> NSRunningApplication? {
+        for p in ProcessLineage.lineage(of: pid) {
+            if let info = ProcessInfoCache.lookup(p, resolveApp: true), info.isRegular, let app = info.app {
+                return app
+            }
+        }
+        if let outer = ProcessInfoCache.lookup(pid, resolveApp: false)?.outerBundlePath {
+            return snapshot.runningApps.first { $0.bundleURL?.path == outer }
+        }
+        return nil
     }
 
     /// The regular app a pid belongs to (itself, an ancestor, or the outer .app bundle).

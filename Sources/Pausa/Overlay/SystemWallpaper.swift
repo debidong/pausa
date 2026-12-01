@@ -530,7 +530,8 @@ enum SystemWallpaper {
     private static var activeBackdrops: [CGDirectDisplayID: ScreenBackdrop] = [:]
     private static var defaultBackdrop: ScreenBackdrop = .softDesktop
 
-    /// Warms video poster + contrast caches off the main thread so the first break opens in 0 ms.
+    /// Warms Aerial video poster + contrast caches off the main thread so the first break opens in 0 ms
+    /// without pre-decoding unused full-resolution static image bitmaps into idle memory.
     static func prewarmInBackground() {
         guard probeOverride == nil, !Settings.dryRun else { return }
         let probe = activeProbe
@@ -541,10 +542,19 @@ enum SystemWallpaper {
             : 16.0 / 10.0
         DispatchQueue.global(qos: .utility).async {
             for (_, cand) in items {
+                guard case .aerial = cand else { continue }
                 guard evaluatePolicy(for: cand, home: probe.homeDirectory, authorized: auth) == .ready else { continue }
                 _ = resolveBackdrop(for: cand, seed: 1, night: false, px: 1920, aspect: aspect, probe: probe)
             }
         }
+    }
+
+    static func releaseTransientMemory() {
+        cacheLock.lock()
+        imageDecodeCache.removeAll()
+        cacheLock.unlock()
+        activeBackdrops.removeAll()
+        defaultBackdrop = .softDesktop
     }
 
     /// Called when a long break (or 5 s preview) starts. Resolves per-screen backdrops, or switches

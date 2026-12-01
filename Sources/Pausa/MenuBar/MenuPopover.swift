@@ -47,12 +47,21 @@ struct MenuPopoverView: View {
     static func lengthText(_ sec: Double) -> String {
         sec < 60 ? L("unit.seconds", Int(sec.rounded())) : L("unit.minutes", Int((sec / 60).rounded()))
     }
+    @MainActor private static var appIconCache: [String: NSImage] = [:]
+    @MainActor private static var missingAppIcons: Set<String> = []
+
     /// App icon via public NSWorkspace APIs; nil without a bundle ID or when the app isn't installed.
-    static func appIcon(_ bundleID: String?) -> NSImage? {
-        guard let id = bundleID, !id.isEmpty,
-              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return nil }
+    @MainActor static func appIcon(_ bundleID: String?) -> NSImage? {
+        guard let id = bundleID, !id.isEmpty else { return nil }
+        if let hit = appIconCache[id] { return hit }
+        if missingAppIcons.contains(id) { return nil }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else {
+            missingAppIcons.insert(id)
+            return nil
+        }
         let img = NSWorkspace.shared.icon(forFile: url.path)
         img.size = NSSize(width: 16, height: 16)
+        appIconCache[id] = img
         return img
     }
 

@@ -153,7 +153,10 @@ public final class PauseDetector: ObservableObject {
         let rawHeldVideo = engagedVideoHold.update(frontPlaying: videoFront, now: now, grace: meetingGrace) {
             $0.processIdentifier == $1.processIdentifier
         }
-        switch ScreenShareMonitor.check(inMeeting: micOrCam || inMeeting, tracker: &engagedShareTracker, snapshot: snap, now: now) {
+        let shareCandidates = ScreenShareMonitor.candidateWindows(from: snap)
+        let shareScreens = shareCandidates.isEmpty ? [] : snap.displayBounds
+        let shareInMeeting = micOrCam || inMeeting
+        switch ScreenShareMonitor.check(inMeeting: shareInMeeting, tracker: &engagedShareTracker, candidates: shareCandidates, screens: shareScreens, now: now) {
         case .sharing(let a)?: lastEngagedShare = (.screenSharing(appName: a.localizedName ?? ""), a, now)
         case .recording(let a)?: lastEngagedShare = (.recording(appName: a.localizedName ?? ""), a, now)
         case nil: break
@@ -184,7 +187,7 @@ public final class PauseDetector: ObservableObject {
 
         // §2 screen sharing / recording, same grace.
         if flag(DefaultsKey.pauseForScreenSharing, default: true) {
-            switch ScreenShareMonitor.check(inMeeting: micOrCam || inMeeting, tracker: &shareTracker, snapshot: snap, now: now) {
+            switch ScreenShareMonitor.check(inMeeting: shareInMeeting, tracker: &shareTracker, candidates: shareCandidates, screens: shareScreens, now: now) {
             case .sharing(let a)?: lastShare = (.screenSharing(appName: a.localizedName ?? ""), a, now)
             case .recording(let a)?: lastShare = (.recording(appName: a.localizedName ?? ""), a, now)
             case nil: break

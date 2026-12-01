@@ -299,8 +299,13 @@ final class AppController {
     private var recentAppSlices: [(at: Double, wall: Date, bundleID: String, seconds: Double)] = []
 
     nonisolated static func systemFrontmostApp() -> (bundleID: String, name: String)? {
-        guard let app = NSWorkspace.shared.frontmostApplication,
-              app.activationPolicy == .regular,
+        guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
+        if let info = ProcessInfoCache.lookup(app.processIdentifier, resolveApp: true) {
+            guard info.isRegular, let id = info.bundleID, !id.isEmpty else { return nil }
+            if id == Bundle.main.bundleIdentifier { return nil }
+            return (id, info.localizedName ?? id)
+        }
+        guard app.activationPolicy == .regular,
               let id = app.bundleIdentifier, !id.isEmpty else { return nil }
         if id == Bundle.main.bundleIdentifier { return nil }
         return (id, app.localizedName ?? id)
@@ -697,15 +702,25 @@ final class AppController {
         }
     }
 
+    private static var whenFormatters: [String: DateFormatter] = [:]
+
+    private static func whenFormatter(locale: Locale, template: String) -> DateFormatter {
+        let key = "\(locale.identifier)|\(template)"
+        if let hit = whenFormatters[key] { return hit }
+        let f = DateFormatter()
+        f.locale = locale
+        f.setLocalizedDateFormatFromTemplate(template)
+        whenFormatters[key] = f
+        return f
+    }
+
     /// "9:00" today, "明天 9:00" tomorrow, else "周一 9:00" (app language).
     static func whenText(_ d: Date, cal: Calendar) -> String {
-        let f = DateFormatter(); f.locale = AppLanguage.current.locale
-        f.setLocalizedDateFormatFromTemplate("Hmm")
-        let time = f.string(from: d)
+        let locale = AppLanguage.current.locale
+        let time = whenFormatter(locale: locale, template: "Hmm").string(from: d)
         if cal.isDateInToday(d) { return time }
         if cal.isDateInTomorrow(d) { return L("status.tomorrow", time) }
-        f.setLocalizedDateFormatFromTemplate("EEE Hmm")
-        return f.string(from: d)
+        return whenFormatter(locale: locale, template: "EEE Hmm").string(from: d)
     }
 
     /// The menu's +5 / +15 minute postpone steps.

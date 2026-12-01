@@ -10,7 +10,46 @@ enum CameraMonitor {
         var description: String { "\(name) running=\(isRunning)" }
     }
 
-    private static func deviceIDs() -> [CMIOObjectID] {
+    private final class DeviceCache: @unchecked Sendable {
+        let lock = NSLock()
+        var ids: [CMIOObjectID]?
+        var listenerInstalled = false
+        let listenerQueue = DispatchQueue(label: "pausa.camera.devices", qos: .utility)
+    }
+
+    private static let cache = DeviceCache()
+
+    private static func ensureDeviceListenerLocked() {
+        guard !cache.listenerInstalled else { return }
+        cache.listenerInstalled = true
+        var addr = CMIOObjectPropertyAddress(
+            mSelector: CMIOObjectPropertySelector(kCMIOHardwarePropertyDevices),
+            mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeGlobal),
+            mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementMain))
+        _ = CMIOObjectAddPropertyListenerBlock(CMIOObjectID(kCMIOObjectSystemObject), &addr, cache.listenerQueue) { _, _ in
+            cache.lock.lock()
+            cache.ids = nil
+            cache.lock.unlock()
+        }
+    }
+
+    private static func cachedDeviceIDs() -> [CMIOObjectID] {
+        cache.lock.lock()
+        ensureDeviceListenerLocked()
+        if let existing = cache.ids {
+            cache.lock.unlock()
+            return existing
+        }
+        cache.lock.unlock()
+
+        let loaded = loadDeviceIDs()
+        cache.lock.lock()
+        cache.ids = loaded
+        cache.lock.unlock()
+        return loaded
+    }
+
+    private static func loadDeviceIDs() -> [CMIOObjectID] {
         var addr = CMIOObjectPropertyAddress(
             mSelector: CMIOObjectPropertySelector(kCMIOHardwarePropertyDevices),
             mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeGlobal),
@@ -24,12 +63,12 @@ enum CameraMonitor {
     }
 
     static func cameras() -> [Camera] {
-        deviceIDs().map { Camera(name: name($0) ?? "?", isRunning: isRunning($0)) }
+        cachedDeviceIDs().map { Camera(name: name($0) ?? "?", isRunning: isRunning($0)) }
     }
 
-    /// Fast path for 1 Hz polling: avoids fetching `kCMIOObjectPropertyName` strings.
+    /// Fast path for 1 Hz polling: avoids re-querying device list and `kCMIOObjectPropertyName` strings.
     static func anyRunning() -> Bool {
-        deviceIDs().contains { isRunning($0) }
+        cachedDeviceIDs().contains { isRunning($0) }
     }
 
     private static func isRunning(_ id: CMIOObjectID) -> Bool {

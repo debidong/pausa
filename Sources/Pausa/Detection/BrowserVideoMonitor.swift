@@ -36,20 +36,52 @@ enum BrowserVideoMonitor {
         return out
     }
 
+    /// Fast path for 1 Hz polling: extracts only PIDs holding a recognized playback assertion
+    /// without allocating `VideoSignal.Holder` entries for unrelated system assertions.
+    private static func activePlaybackPIDs() -> [pid_t] {
+        var dictRef: Unmanaged<CFDictionary>?
+        guard IOPMCopyAssertionsByProcess(&dictRef) == kIOReturnSuccess,
+              let dict = dictRef?.takeRetainedValue() as? [AnyHashable: Any] else { return [] }
+        var out: [pid_t] = []
+        for (k, v) in dict {
+            guard let list = v as? [[String: Any]] else { continue }
+            var matched = false
+            for a in list {
+                let type = a[kIOPMAssertionTypeKey as String] as? String
+                let name = a[kIOPMAssertionNameKey as String] as? String
+                if VideoSignal.isPlayback(type: type, name: name) {
+                    matched = true
+                    break
+                }
+            }
+            guard matched else { continue }
+            let pid: pid_t? = (k as? NSNumber).map { pid_t($0.int32Value) } ?? (k as? Int).map { pid_t($0) }
+            if let pid { out.append(pid) }
+        }
+        return out
+    }
+
     /// True if `pid` (a helper or the app itself) belongs to `app`.
     static func pid(_ pid: pid_t, belongsTo app: NSRunningApplication) -> Bool {
-        if ProcessLineage.lineage(of: pid).contains(app.processIdentifier) { return true }
-        guard let path = ProcessLineage.path(of: pid) else { return false }
-        if let outer = ProcessLineage.outerAppBundle(path), app.bundleURL?.path == outer { return true }
+        let appPID = app.processIdentifier
+        if ProcessLineage.lineage(of: pid).contains(appPID) { return true }
+        guard let pidInfo = ProcessInfoCache.lookup(pid, resolveApp: false),
+              let path = pidInfo.path else { return false }
+        let appInfo = ProcessInfoCache.lookup(appPID, resolveApp: true)
+        let appBundlePath = appInfo?.bundlePath ?? app.bundleURL?.path
+        if let outer = pidInfo.outerBundlePath, appBundlePath == outer { return true }
+        let appBundleID = appInfo?.bundleID ?? app.bundleIdentifier
         // Safari's WebKit XPC services are launchd children, shared by every WebKit app.
-        return path.contains("com.apple.WebKit") && app.bundleIdentifier?.hasPrefix("com.apple.Safari") == true
+        return path.contains("com.apple.WebKit") && appBundleID?.hasPrefix("com.apple.Safari") == true
     }
 
     /// The frontmost app, if it is playing video: it (or a helper of it) holds a "Video Wake Lock".
     /// No browser list: any app that asks for that assertion by that name is playing a <video>
     /// (Chrome, Aside, other Chromium builds), and only the frontmost one counts.
     static func check(snapshot: DetectionSnapshot? = nil) -> NSRunningApplication? {
-        guard let front = (snapshot ?? DetectionSnapshot()).frontmostApp else { return nil }
-        return VideoSignal.frontIsPlaying(holders()) { pid($0, belongsTo: front) } ? front : nil
+        let pids = activePlaybackPIDs()
+        guard !pids.isEmpty,
+              let front = (snapshot ?? DetectionSnapshot()).frontmostApp else { return nil }
+        return pids.contains { pid($0, belongsTo: front) } ? front : nil
     }
 }
