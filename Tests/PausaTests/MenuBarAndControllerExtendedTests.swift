@@ -421,6 +421,31 @@ final class MenuBarAndControllerExtendedTests: XCTestCase {
         }
     }
 
+    func testBreakOverlayWindowsKeepActiveAppearanceForGlassWhenNotKey() {
+        _ = NSApplication.shared
+        let sel = NSSelectorFromString("_hasActiveAppearanceIgnoringKeyFocus")
+        let longWindow = LongBreakWindow(
+            contentRect: NSRect(x: -5000, y: -5000, width: 200, height: 120),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        longWindow.isReleasedWhenClosed = false
+        let shortPanel = ShortBreakPanel(
+            contentRect: NSRect(x: -5000, y: -5000, width: 200, height: 120),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        shortPanel.isReleasedWhenClosed = false
+
+        for window in [longWindow, shortPanel] as [NSWindow] {
+            XCTAssertFalse(window.isKeyWindow)
+            XCTAssertTrue(window.responds(to: sel))
+            XCTAssertEqual(window.value(forKey: "_hasActiveAppearanceIgnoringKeyFocus") as? Bool, true)
+        }
+    }
+
     func testBundledChimeFilesLoadAsStereoAcousticSounds() throws {
         let repoRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()

@@ -228,11 +228,11 @@ public final class BreakOverlayController {
         longQuote = RestQuotes.next(daypart)
         holdToSkip.cancel(animated: false)
         holdToSkip.onComplete = { [weak self] in self?.skip() }
-        buildLongWindows(options: options, hasUrgent: hasUrgent)
+        let primaryWindow = buildLongWindows(options: options, hasUrgent: hasUrgent)
         longWindows.forEach { $0.alphaValue = 0 }   // no full-opacity frame before the fade-in
         fadeIn(longWindows, short: false)
         NSApp.activate(ignoringOtherApps: true)
-        takeKey(longWindows.first { $0.screen == NSScreen.main } ?? longWindows.first)
+        takeKey(primaryWindow)
         shownAt = ProcessInfo.processInfo.systemUptime; installKeyMonitor()
         cd.start()
     }
@@ -363,11 +363,13 @@ public final class BreakOverlayController {
         }
     }
 
-    private func buildLongWindows(options: LongOptions, hasUrgent: Bool) {
-        guard let cd = countdown else { return }
+    @discardableResult
+    private func buildLongWindows(options: LongOptions, hasUrgent: Bool) -> NSWindow? {
+        guard let cd = countdown else { return nil }
         let mouse = NSEvent.mouseLocation
         let primary = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         let currentTheme = ThemeChoice.current
+        var primaryWindow: NSWindow?
         longWindows = NSScreen.screens.map { screen in
             let sid = SystemWallpaper.displayID(for: screen)
             let usesSoftDesktop = currentTheme == .softDesktop ||
@@ -399,8 +401,10 @@ public final class BreakOverlayController {
             base.addSubview(host)
             w.contentView = base
             w.alphaValue = 0
+            if screen == primary { primaryWindow = w }
             return w
         }
+        return primaryWindow ?? longWindows.first
     }
 
     /// Short-break backdrop: full-screen frosted glass of whatever is behind the window + light tint.
@@ -605,6 +609,10 @@ final class LongBreakWindow: NSWindow {
     }
     override func resignKey() { super.resignKey(); hold?.cancel(animated: true) }
     override func cancelOperation(_ sender: Any?) {}
+    /// Keep macOS 26+ Liquid Glass (`.glassEffect`) active across non-key displays and app
+    /// deactivation so clock/quote glyphs and controls never flatten to inactive gray.
+    @objc(_hasActiveAppearanceIgnoringKeyFocus)
+    nonisolated private func keepsActiveAppearanceForGlass() -> Bool { true }
 }
 
 /// Short-break panel: non-activating, but may become key so it hears Space while the user's app stays active.
@@ -619,6 +627,10 @@ final class ShortBreakPanel: NSPanel {
     }
     override func resignKey() { super.resignKey(); hold?.cancel(animated: true) }
     override func cancelOperation(_ sender: Any?) {}
+    /// Keep macOS 26+ Liquid Glass (`.glassEffect`) active when click-through or the bottom
+    /// skip capsule takes key focus away, so break text never flattens to inactive gray.
+    @objc(_hasActiveAppearanceIgnoringKeyFocus)
+    nonisolated private func keepsActiveAppearanceForGlass() -> Bool { true }
 }
 
 /// Progress of a held Space, 0…1. Reaching 1 calls `onComplete` once.
