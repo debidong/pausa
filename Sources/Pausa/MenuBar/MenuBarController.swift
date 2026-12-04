@@ -766,10 +766,9 @@ struct AppearanceSection: View {
 struct AboutPage: View {
     @ObservedObject var settings: Settings
     private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0" }
-    @Environment(\.colorScheme) private var scheme
     var body: some View {
         // The card is its section's row background, so it takes exactly the grouped section's frame
-        // (same width as the version box); the note is the section footer, outside the box.
+        // (same width as the version box); quiet Website & GitHub icon links sit centered below the update box.
         Form {
             Section {
                 // The grouped row keeps a 10 pt content inset even with zero listRowInsets; bleed
@@ -778,105 +777,327 @@ struct AboutPage: View {
                     .padding(-10)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
-            } footer: {
-                Text(L("about.medical"))   // wording pending medical review
-                    .font(.system(size: 11))
-                    // Not .secondary: measured below 4.5:1 on the window background.
-                    .foregroundStyle(scheme == .dark ? Color(white: 0.68) : Color(white: 0.38))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 2)
             }
             Section {
                 UpdateRow(model: .shared, version: version)
+            } footer: {
+                AboutLinksRow()
             }
         }
         .formStyle(.grouped)
     }
 }
 
-/// About top card: watercolor lotus pond (App/about, 1440x600 crops of the day/night art) filling the
-/// card, lotus on the left; bottom-right Square Fold brand lockup ("Pausa" linking to official site + "by debidong").
+/// About top card: cool botanical sage card synced with the official website, centered interactive
+/// porcelain-to-watercolor lotus (click to bloom from the tap point), Satisfy "Pausa" wordmark, and tagline.
 struct AboutCard: View {
     @Environment(\.colorScheme) private var scheme
     static let height: CGFloat = 220
-    /// Soft botanical sage-pine so the wordmark blends into the watercolor wash instead of reading as stark black.
-    static let inkLight = Color(red: 0x2C / 255, green: 0x45 / 255, blue: 0x38 / 255)   // #2C4538
-    static let cream = Color(red: 0xF0 / 255, green: 0xEB / 255, blue: 0xDF / 255)      // #F0EBDF
+    static let lotusSize = CGSize(width: 158, height: 107)
     static let websiteURL = URL(string: "https://debidong.github.io/pausa/")!
+    static let githubURL = URL(string: "https://github.com/debidong/pausa")!
 
-    private static let fontsReady: Bool = {
-        for name in ["InstrumentSerif-Regular", "Archivo-Light"] {
-            if let url = Bundle.main.url(forResource: name, withExtension: "ttf")
-                ?? URL(fileURLWithPath: "App/about/\(name).ttf") as URL?,
-               FileManager.default.fileExists(atPath: url.path) {
-                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-            }
+    private static let fontReady: Bool = {
+        if let url = Bundle.main.url(forResource: "Satisfy-Regular", withExtension: "ttf")
+            ?? URL(fileURLWithPath: "App/about/Satisfy-Regular.ttf") as URL?,
+           FileManager.default.fileExists(atPath: url.path) {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
         return true
     }()
 
-    /// Builds an un-dilated CoreText vector path for "Pausa" so macOS synthetic font smoothing never thickens its stems.
-    private static let pausaGlyphs: (path: Path, size: CGSize) = {
-        _ = fontsReady
-        let ctFont = CTFontCreateWithName("InstrumentSerif-Regular" as CFString, 50, nil)
-        let chars = Array("Pausa".utf16)
-        var glyphs = [CGGlyph](repeating: 0, count: chars.count)
-        CTFontGetGlyphsForCharacters(ctFont, chars, &glyphs, chars.count)
-        var advances = [CGSize](repeating: .zero, count: chars.count)
-        CTFontGetAdvancesForGlyphs(ctFont, .horizontal, glyphs, &advances, chars.count)
-        let cap = CTFontGetCapHeight(ctFont)
-        let tracking: CGFloat = -0.75
-        let combined = CGMutablePath()
-        var x: CGFloat = 0
-        for i in 0..<glyphs.count {
-            if let gp = CTFontCreatePathForGlyph(ctFont, glyphs[i], nil) {
-                let t = CGAffineTransform(translationX: x, y: cap).scaledBy(x: 1, y: -1)
-                combined.addPath(gp, transform: t)
-            }
-            x += advances[i].width + (i < glyphs.count - 1 ? tracking : 0)
-        }
-        return (Path(combined), CGSize(width: x, height: cap + 2))
-    }()
+    private static let lotusMonoImage: NSImage? = loadImage("about-lotus-mono")
+    private static let lotusColorImage: NSImage? = loadImage("about-lotus-color")
 
-    private static func image(dark: Bool) -> NSImage? {
-        let name = dark ? "about-pond-dark" : "about-pond-light"
-        return Bundle.main.url(forResource: name, withExtension: "jpg").flatMap(NSImage.init(contentsOf:))
-            ?? NSImage(contentsOfFile: "App/about/\(name).jpg")
+    private static func loadImage(_ name: String) -> NSImage? {
+        Bundle.main.url(forResource: name, withExtension: "png").flatMap(NSImage.init(contentsOf:))
+            ?? NSImage(contentsOfFile: "App/about/\(name).png")
     }
 
+    @State private var bloomed = true
+    @State private var bloomOrigin = CGPoint(x: lotusSize.width / 2, y: lotusSize.height / 2)
+    @State private var lotusHover = false
     @State private var linkHover = false
+
+    var body: some View {
+        let _ = Self.fontReady
+        let dark = scheme == .dark
+        let wordmarkColor = dark
+            ? Color(red: 0xDC / 255, green: 0xEB / 255, blue: 0xE2 / 255)   // #DCEBE2
+            : Color(red: 0x26 / 255, green: 0x4D / 255, blue: 0x3D / 255)   // #264D3D
+        let taglineColor = dark
+            ? Color(red: 0xD6 / 255, green: 0xE8 / 255, blue: 0xDE / 255).opacity(0.54)
+            : Color(red: 0x26 / 255, green: 0x4D / 255, blue: 0x3D / 255).opacity(0.62)
+
+        ZStack {
+            cardBackdrop(dark: dark)
+
+            VStack(spacing: 0) {
+                lotusView(dark: dark)
+                    .padding(.bottom, 2)
+
+                Link(destination: Self.websiteURL) {
+                    Text("Pausa")
+                        .font(.custom("Satisfy-Regular", fixedSize: 35))
+                        .foregroundStyle(wordmarkColor.opacity(linkHover ? 1.0 : 0.92))
+                        .padding(.horizontal, 6)
+                        .overlay(alignment: .bottom) {
+                            Rectangle()
+                                .fill(wordmarkColor.opacity(dark ? 0.40 : 0.36))
+                                .frame(height: 0.75)
+                                .padding(.horizontal, 8)
+                                // Satisfy has a 17.1 pt descender metric at 35 pt; "Pausa" sits on the baseline.
+                                .offset(y: -12)
+                                .scaleEffect(x: linkHover ? 1 : 0.35, y: 1, anchor: .center)
+                                .opacity(linkHover ? 1 : 0)
+                        }
+                        .contentShape(Rectangle())
+                        .animation(.easeOut(duration: 0.18), value: linkHover)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, -2)
+                .padding(.bottom, -10)
+                .pointingHandCursor { linkHover = $0 }
+                .accessibilityLabel("Pausa")
+
+                Text(L("about.tagline"))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(taglineColor)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.height)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(
+                    dark
+                        ? Color.white.opacity(0.09)
+                        : Color(red: 0x2A / 255, green: 0x59 / 255, blue: 0x46 / 255).opacity(0.12),
+                    lineWidth: 0.5
+                )
+        )
+    }
+
+    @ViewBuilder
+    private func cardBackdrop(dark: Bool) -> some View {
+        if dark {
+            ZStack {
+                Color(red: 0x15 / 255, green: 0x1E / 255, blue: 0x1A / 255)
+                RadialGradient(
+                    colors: [
+                        Color(red: 0x2D / 255, green: 0x46 / 255, blue: 0x3A / 255).opacity(0.42),
+                        Color(red: 0x18 / 255, green: 0x22 / 255, blue: 0x1D / 255).opacity(0.95),
+                        Color(red: 0x15 / 255, green: 0x1E / 255, blue: 0x1A / 255),
+                    ],
+                    center: UnitPoint(x: 0.5, y: 0.42),
+                    startRadius: 10,
+                    endRadius: 230
+                )
+                RadialGradient(
+                    colors: [
+                        Color(red: 0xA4 / 255, green: 0xCE / 255, blue: 0xB8 / 255).opacity(0.14),
+                        Color.clear,
+                    ],
+                    center: UnitPoint(x: 0.5, y: 0.34),
+                    startRadius: 6,
+                    endRadius: 120
+                )
+            }
+        } else {
+            ZStack {
+                Color(red: 0xE8 / 255, green: 0xF0 / 255, blue: 0xEB / 255)
+                RadialGradient(
+                    colors: [
+                        Color.white.opacity(0.94),
+                        Color(red: 0xEF / 255, green: 0xF5 / 255, blue: 0xF1 / 255).opacity(0.86),
+                        Color(red: 0xE8 / 255, green: 0xF0 / 255, blue: 0xEB / 255),
+                    ],
+                    center: UnitPoint(x: 0.5, y: 0.42),
+                    startRadius: 8,
+                    endRadius: 230
+                )
+            }
+        }
+    }
+
+    private func lotusView(dark: Bool) -> some View {
+        ZStack {
+            if let mono = Self.lotusMonoImage {
+                Image(nsImage: mono)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .brightness(dark ? -0.04 : 0)
+                    .opacity(dark ? 0.68 : 0.88)
+                    .shadow(
+                        color: dark
+                            ? Color.black.opacity(0.38)
+                            : Color(red: 0x18 / 255, green: 0x34 / 255, blue: 0x28 / 255).opacity(0.10),
+                        radius: dark ? 8 : 6,
+                        y: dark ? 5 : 4
+                    )
+            }
+            if let color = Self.lotusColorImage {
+                Image(nsImage: color)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .brightness(dark ? -0.08 : 0)
+                    .contrast(dark ? 1.05 : 1.0)
+                    .saturation(dark ? 0.92 : 1.0)
+                    .opacity(bloomed ? 1 : 0)
+                    .mask(
+                        RadialRevealMask(center: bloomOrigin, radius: bloomed ? 200 : 0)
+                    )
+                    .shadow(
+                        color: dark
+                            ? Color.black.opacity(0.42)
+                            : Color(red: 0x18 / 255, green: 0x34 / 255, blue: 0x28 / 255).opacity(0.11),
+                        radius: dark ? 9 : 7,
+                        y: dark ? 6 : 5
+                    )
+            }
+        }
+        .frame(width: Self.lotusSize.width, height: Self.lotusSize.height)
+        .scaleEffect(lotusHover ? 1.018 : 1.0)
+        .offset(y: lotusHover ? -1.5 : 0)
+        .animation(.easeOut(duration: 0.22), value: lotusHover)
+        .contentShape(Rectangle())
+        .gesture(
+            SpatialTapGesture(coordinateSpace: .local)
+                .onEnded { value in
+                    let x = min(max(value.location.x, 0), Self.lotusSize.width)
+                    let y = min(max(value.location.y, 0), Self.lotusSize.height)
+                    bloomOrigin = CGPoint(x: x, y: y)
+                    withAnimation(.easeOut(duration: 0.62)) {
+                        bloomed.toggle()
+                    }
+                }
+        )
+        .pointingHandCursor { lotusHover = $0 }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct RadialRevealMask: Shape {
+    var center: CGPoint
+    var radius: CGFloat
+    var animatableData: CGFloat {
+        get { radius }
+        set { radius = newValue }
+    }
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let r = max(0, radius)
+        p.addEllipse(in: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
+        return p
+    }
+}
+
+/// Quiet icon-only links below the version box: globe (official website) on the left, GitHub beside it.
+private struct AboutLinksRow: View {
+    var body: some View {
+        HStack(spacing: 10) {
+            AboutIconLink(url: AboutCard.websiteURL, label: L("about.website")) {
+                Image(systemName: "globe")
+                    .font(.system(size: 14.5, weight: .regular))
+            }
+            AboutIconLink(url: AboutCard.githubURL, label: "GitHub") {
+                GitHubMarkShape()
+                    .frame(width: 14.5, height: 14.5)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 6)
+    }
+}
+
+private struct AboutIconLink<Icon: View>: View {
+    let url: URL
+    let label: String
+    @ViewBuilder let icon: () -> Icon
+    @Environment(\.colorScheme) private var scheme
+    @State private var hover = false
+
+    var body: some View {
+        let dark = scheme == .dark
+        let idleColor = dark ? Color.white.opacity(0.46) : Color.black.opacity(0.42)
+        let hoverColor = dark
+            ? Color(red: 0x8C / 255, green: 0xC9 / 255, blue: 0xAD / 255)   // #8CC9AD
+            : Color(red: 0x2A / 255, green: 0x59 / 255, blue: 0x46 / 255)   // #2A5946
+        let hoverFill = dark ? Color.white.opacity(0.09) : Color.black.opacity(0.06)
+
+        Link(destination: url) {
+            icon()
+                .foregroundStyle(hover ? hoverColor : idleColor)
+                .frame(width: 30, height: 30)
+                .background(
+                    Circle()
+                        .fill(hover ? hoverFill : Color.clear)
+                )
+                .contentShape(Circle())
+                .animation(.easeOut(duration: 0.16), value: hover)
+        }
+        .buttonStyle(.plain)
+        .pointingHandCursor { hover = $0 }
+        .help(label)
+        .accessibilityLabel(label)
+    }
+}
+
+/// Official GitHub Octicons 24×24 mark path normalized to any target rect.
+private struct GitHubMarkShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let side = min(rect.width, rect.height)
+        let scale = side / 24.0
+        let ox = rect.minX + (rect.width - side) / 2.0
+        let oy = rect.minY + (rect.height - side) / 2.0
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: ox + x * scale, y: oy + y * scale)
+        }
+        var p = Path()
+        p.move(to: pt(12.000, 1.000))
+        p.addCurve(to: pt(1.000, 12.000), control1: pt(5.923, 1.000), control2: pt(1.000, 5.923))
+        p.addCurve(to: pt(8.521, 22.436), control1: pt(1.000, 16.867), control2: pt(4.149, 20.979))
+        p.addCurve(to: pt(9.277, 21.914), control1: pt(9.071, 22.532), control2: pt(9.277, 22.203))
+        p.addCurve(to: pt(9.264, 19.865), control1: pt(9.277, 21.652), control2: pt(9.264, 20.786))
+        p.addCurve(to: pt(5.565, 18.573), control1: pt(6.500, 20.374), control2: pt(5.785, 19.191))
+        p.addCurve(to: pt(4.438, 17.019), control1: pt(5.441, 18.256), control2: pt(4.905, 17.280))
+        p.addCurve(to: pt(4.424, 16.290), control1: pt(4.053, 16.812), control2: pt(3.502, 16.304))
+        p.addCurve(to: pt(6.115, 17.418), control1: pt(5.290, 16.276), control2: pt(5.909, 17.087))
+        p.addCurve(to: pt(9.319, 18.325), control1: pt(7.105, 19.081), control2: pt(8.686, 18.614))
+        p.addCurve(to: pt(10.020, 16.854), control1: pt(9.415, 17.610), control2: pt(9.704, 17.129))
+        p.addCurve(to: pt(5.015, 11.422), control1: pt(7.572, 16.579), control2: pt(5.015, 15.630))
+        p.addCurve(to: pt(6.143, 8.466), control1: pt(5.015, 10.226), control2: pt(5.441, 9.236))
+        p.addCurve(to: pt(6.253, 5.551), control1: pt(6.032, 8.191), control2: pt(5.647, 7.064))
+        p.addCurve(to: pt(9.277, 6.679), control1: pt(6.253, 5.551), control2: pt(7.174, 5.263))
+        p.addCurve(to: pt(12.027, 6.308), control1: pt(10.172, 6.431), control2: pt(11.098, 6.306))
+        p.addCurve(to: pt(14.777, 6.679), control1: pt(12.963, 6.308), control2: pt(13.898, 6.431))
+        p.addCurve(to: pt(17.802, 5.551), control1: pt(16.881, 5.249), control2: pt(17.802, 5.551))
+        p.addCurve(to: pt(17.913, 8.466), control1: pt(18.407, 7.064), control2: pt(18.023, 8.191))
+        p.addCurve(to: pt(19.040, 11.422), control1: pt(18.614, 9.236), control2: pt(19.040, 10.213))
+        p.addCurve(to: pt(14.021, 16.854), control1: pt(19.040, 15.644), control2: pt(16.469, 16.579))
+        p.addCurve(to: pt(14.764, 18.889), control1: pt(14.420, 17.198), control2: pt(14.764, 17.858))
+        p.addCurve(to: pt(14.750, 21.914), control1: pt(14.764, 20.360), control2: pt(14.750, 21.543))
+        p.addCurve(to: pt(15.506, 22.436), control1: pt(14.750, 22.203), control2: pt(14.956, 22.546))
+        p.addCurve(to: pt(23.000, 12.000), control1: pt(19.851, 20.979), control2: pt(23.000, 16.854))
+        p.addCurve(to: pt(12.000, 1.000), control1: pt(23.000, 5.923), control2: pt(18.078, 1.000))
+        p.closeSubpath()
+        return p
+    }
+}
+
+private struct PointingHandModifier: ViewModifier {
+    var onHoverChange: ((Bool) -> Void)?
     @State private var pushedCursor = false
 
-    private func signature(dark: Bool) -> some View {
-        let _ = Self.fontsReady
-        let wordmark = Self.pausaGlyphs
-        let baseInk = dark ? Self.cream : Self.inkLight
-        let wordmarkOpacity = linkHover ? (dark ? 0.90 : 0.86) : 0.65
-        let underlineOpacity = dark ? 0.42 : 0.36
-
-        return VStack(alignment: .trailing, spacing: 8) {
-            Link(destination: Self.websiteURL) {
-                wordmark.path
-                    .fill(baseInk.opacity(wordmarkOpacity))
-                    .frame(width: wordmark.size.width, height: wordmark.size.height)
-                    .overlay(alignment: .bottom) {
-                        Rectangle()
-                            .fill(baseInk.opacity(underlineOpacity))
-                            .frame(height: 0.75)
-                            .padding(.horizontal, 1.5)
-                            .offset(y: 4)
-                            .scaleEffect(x: linkHover ? 1 : 0, y: 1, anchor: .trailing)
-                            .opacity(linkHover ? 1 : 0)
-                    }
-                    .contentShape(Rectangle())
-                    .animation(.easeOut(duration: 0.18), value: linkHover)
-            }
-            .buttonStyle(.plain)
-            .blendMode(dark ? .normal : .multiply)
+    func body(content: Content) -> some View {
+        content
             .onHover { hovering in
-                linkHover = hovering
+                onHoverChange?(hovering)
                 if hovering && !pushedCursor {
                     NSCursor.pointingHand.push()
                     pushedCursor = true
@@ -891,38 +1112,12 @@ struct AboutCard: View {
                     pushedCursor = false
                 }
             }
-            .accessibilityLabel("Pausa")
-
-            Text("by debidong")
-                .font(.custom("Archivo-Light", fixedSize: 11.5))
-                .tracking(0.48)
-                .foregroundStyle(baseInk.opacity(dark ? 0.44 : 0.46))
-                .blendMode(dark ? .normal : .multiply)
-                .padding(.trailing, 1.5)
-        }
-        .padding(.trailing, 34)
-        .padding(.bottom, 24)
     }
+}
 
-    var body: some View {
-        let dark = scheme == .dark
-        GeometryReader { g in
-            ZStack(alignment: .bottomTrailing) {
-                if let img = Self.image(dark: dark) {
-                    Image(nsImage: img).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
-                        .frame(width: g.size.width, height: g.size.height).clipped()
-                } else {
-                    (dark ? Color(white: 0.15) : Color(red: 0.98, green: 0.96, blue: 0.9))
-                }
-                signature(dark: dark)
-            }
-        }
-        .frame(height: Self.height)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(dark ? Color.white.opacity(0.09) : Color.black.opacity(0.06), lineWidth: 0.5)
-        )
+private extension View {
+    func pointingHandCursor(onHover: ((Bool) -> Void)? = nil) -> some View {
+        modifier(PointingHandModifier(onHoverChange: onHover))
     }
 }
 

@@ -1,16 +1,16 @@
 {
-  "about.medical": {
-    "zh-Hans": "若眼部持续不适，请及时就医。Pausa 不能替代专业治疗。",
-    "zh-Hant": "若眼部持續不適，請及時就醫。Pausa 不能取代專業治療。",
-    "en": "If eye discomfort persists, see a doctor. Pausa is not a treatment.",
-    "es": "Si las molestias en los ojos persisten, acude al médico sin demora. Pausa no sustituye un tratamiento profesional.",
-    "ru": "Если дискомфорт в глазах не проходит, своевременно обратитесь к врачу. Pausa не заменяет профессиональное лечение.",
-    "fr": "Si la gêne oculaire persiste, consultez rapidement un médecin. Pausa ne remplace pas un traitement professionnel.",
-    "vi": "Nếu mắt vẫn tiếp tục khó chịu, hãy đi khám bác sĩ kịp thời. Pausa không thể thay thế việc điều trị chuyên môn.",
-    "th": "หากดวงตายังรู้สึกไม่สบายอย่างต่อเนื่อง โปรดไปพบแพทย์โดยเร็ว Pausa ไม่สามารถใช้แทนการรักษาจากผู้เชี่ยวชาญได้",
-    "de": "Bei anhaltenden Augenbeschwerden lass das bitte ärztlich abklären. Pausa ersetzt keine medizinische Behandlung.",
-    "ja": "目の不調が続く場合は、早めに眼科を受診してください。Pausa は医療行為や治療に代わるものではありません。",
-    "uk": "Якщо дискомфорт в очах не минає, вчасно зверніться до лікаря. Pausa не замінює фахового лікування."
+  "about.tagline": {
+    "zh-Hans": "安静的 macOS 护眼休息提醒",
+    "zh-Hant": "安靜的 macOS 護眼休息提醒",
+    "en": "Quiet eye breaks for macOS",
+    "es": "Pausas visuales tranquilas para macOS",
+    "ru": "Тихие перерывы для глаз на macOS",
+    "fr": "Des pauses visuelles calmes pour macOS",
+    "vi": "Nghỉ mắt nhẹ nhàng cho macOS",
+    "th": "พักสายตาอย่างเงียบสงบสำหรับ macOS",
+    "de": "Ruhige Augenpausen für macOS",
+    "ja": "macOS のための静かな目の休憩",
+    "uk": "Тихі перерви для очей на macOS"
   },
   "about.version": {
     "zh-Hans": "版本 %@",
@@ -24,6 +24,19 @@
     "de": "Version %@",
     "ja": "バージョン %@",
     "uk": "Версія %@"
+  },
+  "about.website": {
+    "zh-Hans": "官方网站",
+    "zh-Hant": "官方網站",
+    "en": "Website",
+    "es": "Sitio web",
+    "ru": "Веб-сайт",
+    "fr": "Site web",
+    "vi": "Trang web",
+    "th": "เว็บไซต์",
+    "de": "Website",
+    "ja": "公式サイト",
+    "uk": "Вебсайт"
   },
   "appearance.dark": {
     "zh-Hans": "深色",
