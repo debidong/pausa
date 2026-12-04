@@ -685,17 +685,16 @@
         0 28px 60px -28px rgba(31, 35, 30, 0.34),
         0 4px 12px -4px rgba(31, 35, 30, 0.12),
         0 0 0 1px rgba(31, 35, 30, 0.10);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Archivo", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
       user-select: none;
       -webkit-user-select: none;
       --pt: 0.8px;
-      --clock-size: calc(96 * var(--pt));
+      --clock-size: calc(98.4 * var(--pt));
       --extra-dim: 0.00;
       --scene-dim: 0.12;
       --midnight-dim: 0;
       --text-fill: 0.62;
       --text-backing: 0.36;
-      --rim-alpha: 0.40;
     }
 
     .break-stage[data-mode="short"] {
@@ -712,20 +711,19 @@
     .break-stage[data-daypart="midnight"] {
       --scene-dim: 0.35;
       --midnight-dim: 0.50;
-      --text-fill: 0.22;
-      --text-backing: 0.30;
-      --rim-alpha: 0.12;
+      --text-fill: 0.18;
+      --text-backing: 0.28;
     }
 
     .scene-stack {
       position: absolute;
       inset: 0;
       z-index: 0;
-      transition: filter 0.45s ease, transform 0.45s ease;
+      transition: filter 0.5s ease, transform 0.5s ease;
     }
 
     .break-stage[data-mode="short"] .scene-stack {
-      filter: blur(11px) saturate(106%);
+      filter: blur(calc(11 * var(--pt))) saturate(106%);
       transform: scale(1.04);
     }
 
@@ -736,20 +734,142 @@
       height: 100%;
       object-fit: cover;
       object-position: center;
-      opacity: 0;
-      transform: scale(1.03);
-      transition: opacity 0.65s ease;
+      transition: opacity 0.5s ease;
       pointer-events: none;
-      animation: horizon-drift 120s ease-in-out infinite alternate;
     }
 
-    .scene-img.is-active {
+    .scene-img-day { opacity: 1; }
+    .scene-img-night { opacity: 0; }
+    .break-stage:not([data-daypart="day"]) .scene-img-day { opacity: 0; }
+    .break-stage:not([data-daypart="day"]) .scene-img-night { opacity: 1; }
+
+    /* Calm neutral mock macOS Notes window rendered behind short-break blur */
+    .mock-app-window {
+      position: absolute;
+      inset: calc(46 * var(--pt)) calc(76 * var(--pt)) calc(38 * var(--pt));
+      display: grid;
+      grid-template-columns: 26% 1fr;
+      border-radius: calc(14 * var(--pt));
+      overflow: hidden;
+      background: #f9f9f7;
+      border: 0.5px solid rgba(0, 0, 0, 0.10);
+      box-shadow: 0 calc(18 * var(--pt)) calc(44 * var(--pt)) rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    .break-stage[data-mode="short"] .mock-app-window {
       opacity: 1;
     }
 
-    @keyframes horizon-drift {
-      from { transform: scale(1.035) translate3d(-0.6%, 0, 0); }
-      to   { transform: scale(1.035) translate3d(0.6%, 0, 0); }
+    .mock-app-sidebar {
+      background: #efefe9;
+      border-right: 0.5px solid rgba(0, 0, 0, 0.07);
+      padding: calc(16 * var(--pt)) calc(14 * var(--pt));
+      display: flex;
+      flex-direction: column;
+      gap: calc(14 * var(--pt));
+    }
+
+    .mock-app-dots {
+      display: flex;
+      gap: calc(7 * var(--pt));
+      align-items: center;
+    }
+
+    .mock-app-dots span {
+      width: calc(10 * var(--pt));
+      height: calc(10 * var(--pt));
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.14);
+    }
+
+    .mock-app-list {
+      display: flex;
+      flex-direction: column;
+      gap: calc(8 * var(--pt));
+      margin-top: calc(6 * var(--pt));
+    }
+
+    .mock-app-item {
+      padding: calc(9 * var(--pt)) calc(10 * var(--pt));
+      border-radius: calc(7 * var(--pt));
+      display: flex;
+      flex-direction: column;
+      gap: calc(6 * var(--pt));
+    }
+
+    .mock-app-item.is-selected {
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    .mock-app-main {
+      background: #fafaf8;
+      padding: calc(28 * var(--pt)) calc(38 * var(--pt));
+      display: flex;
+      flex-direction: column;
+      gap: calc(14 * var(--pt));
+    }
+
+    .mock-line {
+      display: block;
+      height: calc(8 * var(--pt));
+      border-radius: calc(4 * var(--pt));
+      background: rgba(30, 32, 34, 0.13);
+    }
+
+    .mock-line.is-title {
+      height: calc(14 * var(--pt));
+      width: 44%;
+      background: rgba(30, 32, 34, 0.22);
+      margin-bottom: calc(6 * var(--pt));
+    }
+
+    .mock-line.is-sub {
+      height: calc(7 * var(--pt));
+      background: rgba(30, 32, 34, 0.09);
+    }
+
+    .mock-app-para {
+      display: flex;
+      flex-direction: column;
+      gap: calc(9 * var(--pt));
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-app-window {
+      background: #1c1e22;
+      border-color: rgba(255, 255, 255, 0.09);
+      box-shadow: 0 calc(18 * var(--pt)) calc(44 * var(--pt)) rgba(0, 0, 0, 0.45);
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-app-sidebar {
+      background: #22252a;
+      border-right-color: rgba(255, 255, 255, 0.07);
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-app-main {
+      background: #1a1c20;
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-app-dots span {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-app-item.is-selected {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-line {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-line.is-title {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-line.is-sub {
+      background: rgba(255, 255, 255, 0.09);
     }
 
     .shade-contrast,
@@ -761,7 +881,7 @@
       z-index: 1;
       background: #000;
       pointer-events: none;
-      transition: opacity 0.7s ease;
+      transition: opacity 0.5s ease;
     }
 
     .shade-contrast { opacity: var(--extra-dim); }
@@ -772,11 +892,9 @@
     .break-stage[data-mode="short"] .shade-contrast,
     .break-stage[data-mode="short"] .shade-daypart,
     .break-stage[data-mode="short"] .shade-midnight,
-    .break-stage[data-mode="short"] .shade-bottom,
     .break-stage[data-mode="heads-up"] .shade-contrast,
     .break-stage[data-mode="heads-up"] .shade-daypart,
     .break-stage[data-mode="heads-up"] .shade-midnight,
-    .break-stage[data-mode="heads-up"] .shade-bottom,
     .break-stage[data-mode="heads-up"] .shade-short {
       opacity: 0;
     }
@@ -785,20 +903,8 @@
       opacity: 0.20;
     }
 
-    .shade-bottom {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 30%;
-      z-index: 1;
-      background: linear-gradient(
-        to top,
-        rgba(0, 0, 0, 0.38) 0%,
-        rgba(0, 0, 0, 0.14) 52%,
-        transparent 100%
-      );
-      pointer-events: none;
+    .break-stage[data-mode="short"]:not([data-daypart="day"]) .shade-short {
+      opacity: 0.22;
     }
 
     .sr-only {
@@ -821,12 +927,26 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      padding: calc(36 * var(--pt));
+      padding: calc(40 * var(--pt));
       text-align: center;
-      transition: opacity 0.4s ease;
+      transition: opacity 0.5s ease;
     }
 
     .break-stage.is-dismissed .break-overlay {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .long-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 100%;
+      transition: opacity 0.5s ease;
+    }
+
+    .break-stage[data-mode="short"] .long-content {
       opacity: 0;
       pointer-events: none;
     }
@@ -838,10 +958,8 @@
       isolation: isolate;
       margin: 0;
       color: rgba(255, 255, 255, var(--text-fill));
-      -webkit-text-stroke: 0.5px rgba(255, 255, 255, var(--rim-alpha));
       font-weight: 600;
       line-height: 1.18;
-      letter-spacing: -0.015em;
     }
 
     .glass-text::before,
@@ -851,7 +969,6 @@
       inset: 0;
       pointer-events: none;
       font: inherit;
-      letter-spacing: inherit;
       line-height: inherit;
       text-align: inherit;
       white-space: inherit;
@@ -860,29 +977,25 @@
     .glass-text::before {
       z-index: -1;
       color: rgba(0, 0, 0, var(--text-backing));
-      -webkit-text-stroke: 0;
       filter: blur(0.06em);
     }
 
     .glass-text::after {
       color: transparent;
       -webkit-text-fill-color: transparent;
-      -webkit-text-stroke: 0;
       background: linear-gradient(
-        166deg,
-        rgba(255, 255, 255, 0.46) 0%,
-        rgba(255, 255, 255, 0.12) 22%,
-        transparent 36%,
-        transparent 68%,
-        rgba(255, 255, 255, 0.20) 88%,
-        transparent 96%
+        180deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.08) 45%,
+        rgba(255, 255, 255, 0.04) 75%,
+        rgba(255, 255, 255, 0.12) 100%
       );
       background-clip: text;
       -webkit-background-clip: text;
     }
 
     .break-stage[data-daypart="midnight"] .glass-text::after {
-      opacity: 0.32;
+      opacity: 0.25;
     }
 
     .break-clock {
@@ -892,7 +1005,7 @@
       white-space: nowrap;
     }
 
-    /* Per-digit spring wheel */
+    /* Per-digit spring wheel (RollingDigits.swift) */
     .roll-row {
       display: inline-flex;
       align-items: baseline;
@@ -903,10 +1016,15 @@
       position: relative;
       display: inline-grid;
       place-items: center;
+      box-sizing: content-box;
       overflow: hidden;
       height: 1.18em;
       line-height: 1.18;
+      padding-block: 0.24em;
+      margin-block: -0.24em;
       vertical-align: bottom;
+      -webkit-mask-image: linear-gradient(transparent 0, #000 14%, #000 86%, transparent 100%);
+      mask-image: linear-gradient(transparent 0, #000 14%, #000 86%, transparent 100%);
     }
 
     .roll-slot > span {
@@ -915,80 +1033,184 @@
     }
 
     .roll-enter {
-      animation: digit-roll-in 0.42s cubic-bezier(0.22, 1.18, 0.36, 1) both;
+      animation: digit-roll-in 0.5s cubic-bezier(0.3, 1.25, 0.5, 1) both;
     }
 
     .roll-exit {
       pointer-events: none;
-      animation: digit-roll-out 0.34s cubic-bezier(0.32, 0, 0.38, 1) both;
+      animation: digit-roll-out 0.5s cubic-bezier(0.3, 1.25, 0.5, 1) both;
     }
 
     @keyframes digit-roll-in {
-      from { transform: translateY(-88%); opacity: 0; filter: blur(1.5px); }
-      to   { transform: translateY(0); opacity: 1; filter: blur(0); }
+      0%   { transform: translateY(-0.88em); opacity: 0; }
+      80%  { opacity: 1; }
+      100% { transform: translateY(0); opacity: 1; }
     }
 
     @keyframes digit-roll-out {
-      from { transform: translateY(0); opacity: 1; filter: blur(0); }
-      to   { transform: translateY(88%); opacity: 0; filter: blur(1.5px); }
+      0%   { transform: translateY(0); opacity: 1; }
+      87%  { opacity: 0; }
+      100% { transform: translateY(0.88em); opacity: 0; }
     }
 
     .break-quote {
       margin: calc(16 * var(--pt)) 0 0;
       font-size: calc(var(--clock-size) / 3);
-      max-width: min(92%, calc(var(--clock-size) * 9.2));
-      text-wrap: balance;
+      max-width: min(92%, calc(var(--clock-size) * 9));
       cursor: pointer;
     }
 
+    .break-quote .glass-text {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
+
     .short-prompt {
-      display: none;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      max-width: calc(100% - calc(80 * var(--pt)));
       margin: 0;
       font-size: calc(var(--clock-size) * 0.7);
       white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
       --wipe: -0.25;
       -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--wipe) * 100%), #000 calc((var(--wipe) + 0.25) * 100%));
       mask-image: linear-gradient(90deg, transparent calc(var(--wipe) * 100%), #000 calc((var(--wipe) + 0.25) * 100%));
     }
 
-    .break-stage[data-mode="short"] .break-clock,
-    .break-stage[data-mode="short"] .break-quote { display: none; }
-    .break-stage[data-mode="short"] .short-prompt { display: block; cursor: pointer; }
+    .break-stage[data-mode="short"] .short-prompt {
+      opacity: 1;
+      pointer-events: auto;
+      cursor: pointer;
+    }
     .break-stage[data-mode="heads-up"] .break-overlay { opacity: 0; pointer-events: none; }
 
-    /* Pre-Break Dynamic Island & Frosted Cursor Pill */
+    /* Pre-Break Dynamic Island, macOS Menu Bar Strip & Frosted Cursor Pill */
     .prebreak-layer {
       position: absolute;
       inset: 0;
       z-index: 2;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.22s ease;
+      transition: opacity 0.5s ease;
     }
 
     .break-stage[data-mode="heads-up"]:not(.is-dismissed) .prebreak-layer { opacity: 1; }
+
+    .stage-menubar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: calc(32 * var(--pt));
+      padding: 0 calc(16 * var(--pt));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(246, 248, 250, 0.40);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      box-shadow: inset 0 -0.5px 0 rgba(0, 0, 0, 0.08);
+      color: rgba(20, 22, 26, 0.84);
+      font-size: max(10px, calc(12.5 * var(--pt)));
+      font-weight: 500;
+      line-height: 1;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .break-stage:not([data-daypart="day"]) .stage-menubar {
+      background: rgba(16, 20, 28, 0.44);
+      box-shadow: inset 0 -0.5px 0 rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.84);
+    }
+
+    .stage-menubar-left,
+    .stage-menubar-right {
+      display: flex;
+      align-items: center;
+      gap: calc(14 * var(--pt));
+      white-space: nowrap;
+    }
+
+    .stage-menubar-app {
+      font-weight: 600;
+    }
+
+    .stage-menubar-time {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage-menubar-ring {
+      width: calc(13 * var(--pt));
+      height: calc(13 * var(--pt));
+      display: block;
+    }
 
     .island-shell {
       position: absolute;
       top: 0;
       left: 50%;
-      width: min(92%, max(312px, calc(376 * var(--pt))));
-      padding: calc(20 * var(--pt)) calc(16 * var(--pt)) calc(16 * var(--pt));
+      z-index: 1;
+      width: min(calc(100% - 24px), calc(360 * var(--pt)));
+      padding: calc(42 * var(--pt)) calc(20 * var(--pt)) calc(20 * var(--pt));
       background: #000;
-      border-radius: 0 0 calc(22 * var(--pt)) calc(22 * var(--pt));
-      box-shadow: inset 0 -0.75px 0 rgba(255, 255, 255, 0.16), 0 calc(12 * var(--pt)) calc(32 * var(--pt)) rgba(0, 0, 0, 0.42);
+      border-radius: 0 0 calc(24 * var(--pt)) calc(24 * var(--pt));
+      box-shadow: 0 calc(12 * var(--pt)) calc(32 * var(--pt)) rgba(0, 0, 0, 0.4);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: calc(12 * var(--pt));
-      transform: translateX(-50%) scaleX(0.56) scaleY(0.5);
-      transform-origin: top center;
-      transition: transform 0.42s cubic-bezier(0.22, 1.14, 0.36, 1);
+      transform: translateX(-50%) translateY(calc(-16 * var(--pt)));
+      opacity: 0;
+      transition: transform 0.42s cubic-bezier(0.28, 1.22, 0.5, 1), opacity 0.26s ease-out;
       pointer-events: auto;
     }
 
     .break-stage[data-mode="heads-up"]:not(.is-dismissed) .island-shell {
-      transform: translateX(-50%) scale(1);
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .island-rim {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 0 1px 1px;
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0) 12%,
+        rgba(255, 255, 255, 0.07) 42%,
+        rgba(255, 255, 255, 0.16) 100%
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .island-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: calc(14 * var(--pt));
+      width: 100%;
+      transform-origin: top center;
+      transform: translateY(calc(-10 * var(--pt))) scale(0.86);
+      opacity: 0;
+      transition: transform 0.40s cubic-bezier(0.28, 1.22, 0.5, 1), opacity 0.22s ease-out 0.03s;
+    }
+
+    .break-stage[data-mode="heads-up"]:not(.is-dismissed) .island-content {
+      transform: translateY(0) scale(1);
+      opacity: 1;
     }
 
     .island-shell::before,
@@ -1013,31 +1235,32 @@
 
     .island-sentence {
       margin: 0;
+      height: calc(26 * var(--pt));
       display: inline-flex;
       align-items: baseline;
-      font-size: max(12px, calc(14.5 * var(--pt)));
+      font-size: calc(14.5 * var(--pt));
       font-weight: 500;
       color: rgba(255, 255, 255, 0.78);
       line-height: 1.2;
       white-space: nowrap;
-      font-variant-numeric: tabular-nums;
     }
 
     .island-num {
       display: inline-flex;
       justify-content: center;
-      min-width: 1.45em;
-      font-size: max(15px, calc(19 * var(--pt)));
+      min-width: calc(26 * var(--pt));
+      font-size: calc(19 * var(--pt));
       font-weight: 600;
       color: #fff;
+      font-variant-numeric: tabular-nums;
     }
 
     .island-actions {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       justify-content: center;
       align-items: center;
-      gap: calc(7 * var(--pt));
+      gap: 0;
     }
 
     .island-btn {
@@ -1045,53 +1268,92 @@
       margin: 0;
       border: 0;
       border-radius: 999px;
-      height: max(26px, calc(32 * var(--pt)));
-      padding: 0 calc(13 * var(--pt));
+      height: calc(32 * var(--pt));
+      padding: 0 calc(12 * var(--pt));
       font-family: inherit;
-      font-size: max(11px, calc(13 * var(--pt)));
+      font-size: calc(13 * var(--pt));
       font-weight: 500;
       line-height: 1;
       white-space: nowrap;
       cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.22, 1.2, 0.36, 1), background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
     }
 
-    .island-btn.skip { background: transparent; color: rgba(255, 255, 255, 0.54); }
-    .island-btn.skip:hover { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.88); }
-    .island-btn.snooze { background: rgba(255, 255, 255, 0.10); color: rgba(255, 255, 255, 0.88); box-shadow: inset 0 0 0 0.6px rgba(255, 255, 255, 0.15); }
-    .island-btn.snooze:hover { background: rgba(255, 255, 255, 0.17); color: #fff; }
-    .island-btn.now { padding: 0 calc(18 * var(--pt)); background: #fff; color: #000; font-weight: 600; }
-    .island-btn.now:hover { background: #eaeaea; }
+    .island-btn:active { transform: scale(0.94); }
+    .island-btn.skip { background: transparent; color: rgba(255, 255, 255, 0.52); }
+    .island-btn.skip:hover { background: rgba(255, 255, 255, 0.07); color: rgba(255, 255, 255, 0.85); }
+    .island-btn.snooze {
+      margin-left: calc(6 * var(--pt));
+      background: rgba(255, 255, 255, 0.10);
+      color: rgba(255, 255, 255, 0.86);
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+    }
+    .island-btn.snooze:hover {
+      background: rgba(255, 255, 255, 0.17);
+      color: rgba(255, 255, 255, 0.98);
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.25);
+    }
+    .island-btn.now {
+      margin-left: calc(8 * var(--pt));
+      padding: 0 calc(18 * var(--pt));
+      background: #fff;
+      color: #000;
+      font-weight: 600;
+    }
+    .island-btn.now:hover { background: rgba(255, 255, 255, 0.91); }
 
     .cursor-pill {
       position: absolute;
-      left: var(--pill-x, 62%);
-      top: var(--pill-y, 62%);
-      transform: translate(-50%, -50%);
+      left: var(--pill-x, 58%);
+      top: var(--pill-y, 54%);
       display: inline-flex;
       align-items: baseline;
-      padding: calc(5.5 * var(--pt)) calc(11 * var(--pt));
+      padding: calc(5 * var(--pt)) calc(10 * var(--pt));
       border-radius: 999px;
-      background: rgba(14, 16, 20, 0.54);
-      box-shadow: inset 0 0 0 0.6px rgba(255, 255, 255, 0.22), 0 4px 16px rgba(0, 0, 0, 0.28);
-      backdrop-filter: blur(14px) saturate(145%);
-      -webkit-backdrop-filter: blur(14px) saturate(145%);
-      color: rgba(255, 255, 255, 0.95);
-      font-size: max(11px, calc(12 * var(--pt)));
+      background: rgba(255, 255, 255, 0.42);
+      box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(0, 0, 0, 0.14);
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      color: #1d1d1f;
+      font-size: max(10.5px, calc(12 * var(--pt)));
       font-weight: 600;
       line-height: 1.2;
       white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-      transition: left 0.14s ease-out, top 0.14s ease-out;
       pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
     }
 
-    .pill-num { display: inline-flex; justify-content: center; min-width: 1.25em; }
+    .cursor-pill.is-visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .break-stage:not([data-daypart="day"]) .cursor-pill {
+      background: rgba(22, 24, 28, 0.52);
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18), 0 4px 16px rgba(0, 0, 0, 0.32);
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .cursor-pill {
+        background: rgba(22, 24, 28, 0.52);
+        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18), 0 4px 16px rgba(0, 0, 0, 0.32);
+        color: rgba(255, 255, 255, 0.92);
+      }
+    }
+
+    .pill-num {
+      display: inline-flex;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
 
     .break-controls {
       position: absolute;
       left: calc(16 * var(--pt));
       right: calc(16 * var(--pt));
-      bottom: calc(36 * var(--pt));
+      bottom: calc(40 * var(--pt));
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
@@ -1106,49 +1368,50 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: calc(5 * var(--pt));
+      gap: calc(4 * var(--pt));
       margin: 0;
       border: 0;
       border-radius: 999px;
-      padding: calc(7.5 * var(--pt)) calc(16 * var(--pt));
+      padding: calc(7 * var(--pt)) calc(16 * var(--pt));
       font-family: inherit;
-      font-size: max(11px, calc(13.5 * var(--pt)));
+      font-size: max(10.5px, calc(13 * var(--pt)));
       font-weight: 500;
       line-height: 1.2;
       white-space: nowrap;
-      color: rgba(255, 255, 255, 0.94);
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.22) 0%,
-        rgba(255, 255, 255, 0.11) 100%
-      );
+      color: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.12);
       box-shadow:
-        inset 0 1px 0.75px rgba(255, 255, 255, 0.50),
-        inset 0 -0.75px 0.75px rgba(255, 255, 255, 0.18),
-        0 0 0 0.6px rgba(255, 255, 255, 0.22),
-        0 6px 18px -4px rgba(0, 0, 0, 0.28);
-      backdrop-filter: blur(18px) saturate(180%);
-      -webkit-backdrop-filter: blur(18px) saturate(180%);
+        inset 0 1px 0.75px rgba(255, 255, 255, 0.24),
+        0 0 0 0.6px rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(18px) saturate(1.2);
+      -webkit-backdrop-filter: blur(18px) saturate(1.2);
       cursor: pointer;
       touch-action: none;
     }
 
-    .glass-btn:hover { background: rgba(255, 255, 255, 0.19); }
+    .glass-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .glass-btn:active { background: rgba(255, 255, 255, 0.22); }
     .glass-btn kbd {
       display: inline-block;
       padding: 1px 5px;
       border-radius: 4px;
-      border: 0.75px solid rgba(255, 255, 255, 0.62);
+      border: 0.75px solid rgba(255, 255, 255, 0.6);
       font-family: inherit;
-      font-size: 0.9em;
+      font-size: calc(12 / 13 * 1em);
+      font-weight: 500;
       line-height: 1.15;
+    }
+
+    .break-stage[data-mode="short"] .hold-btn {
+      background-color: rgba(0, 0, 0, 0.24);
+      background-image: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12));
     }
 
     .hold-fill {
       position: absolute;
       inset: 0;
       z-index: -1;
-      background: rgba(255, 255, 255, 0.30);
+      background: rgba(255, 255, 255, 0.28);
       transform: scaleX(0);
       transform-origin: left center;
       transition: transform 0.25s ease-out;
@@ -1166,10 +1429,10 @@
 
     .hardline-copy {
       margin: 0;
-      font-size: max(12px, calc(13.5 * var(--pt)));
+      font-size: max(10.5px, calc(13 * var(--pt)));
       font-weight: 500;
-      color: rgba(255, 255, 255, 0.88);
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+      color: rgba(255, 255, 255, 0.85);
+      text-shadow: none;
     }
 
     .break-stage[data-mode="short"] .snooze-btn { display: none; }
@@ -2667,35 +2930,93 @@
 
         <div class="break-stage" id="break-stage" data-scene="sonoma" data-daypart="day" data-mode="long" tabindex="0">
           <div class="scene-stack" aria-hidden="true">
-            <img class="scene-img is-active" data-scene-img="sonoma" src="./assets/wall-sonoma.webp" alt="" />
+            <img class="scene-img scene-img-day" data-scene-img="sonoma-day" src="./assets/wall-sonoma.webp" alt="" />
+            <img class="scene-img scene-img-night" data-scene-img="sonoma-night" src="./assets/wall-sonoma-night.webp" alt="" loading="lazy" />
+
+            <div class="mock-app-window">
+              <div class="mock-app-sidebar">
+                <div class="mock-app-dots"><span></span><span></span><span></span></div>
+                <div class="mock-app-list">
+                  <div class="mock-app-item is-selected">
+                    <span class="mock-line" style="width: 74%;"></span>
+                    <span class="mock-line is-sub" style="width: 52%;"></span>
+                  </div>
+                  <div class="mock-app-item">
+                    <span class="mock-line" style="width: 66%;"></span>
+                    <span class="mock-line is-sub" style="width: 44%;"></span>
+                  </div>
+                  <div class="mock-app-item">
+                    <span class="mock-line" style="width: 58%;"></span>
+                    <span class="mock-line is-sub" style="width: 48%;"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="mock-app-main">
+                <span class="mock-line is-title"></span>
+                <div class="mock-app-para">
+                  <span class="mock-line" style="width: 92%;"></span>
+                  <span class="mock-line" style="width: 86%;"></span>
+                  <span class="mock-line" style="width: 78%;"></span>
+                </div>
+                <div class="mock-app-para">
+                  <span class="mock-line" style="width: 88%;"></span>
+                  <span class="mock-line" style="width: 94%;"></span>
+                  <span class="mock-line" style="width: 64%;"></span>
+                </div>
+                <div class="mock-app-para">
+                  <span class="mock-line" style="width: 82%;"></span>
+                  <span class="mock-line" style="width: 70%;"></span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="shade-contrast" aria-hidden="true"></div>
           <div class="shade-daypart" aria-hidden="true"></div>
           <div class="shade-midnight" aria-hidden="true"></div>
           <div class="shade-short" aria-hidden="true"></div>
-          <div class="shade-bottom" aria-hidden="true"></div>
 
           <div class="prebreak-layer" id="prebreak-layer">
+            <div class="stage-menubar" aria-hidden="true">
+              <div class="stage-menubar-left">
+                <span class="stage-menubar-app">Notes</span>
+                <span>File</span>
+                <span>Edit</span>
+                <span>View</span>
+              </div>
+              <div class="stage-menubar-right">
+                <svg class="stage-menubar-ring" viewBox="0 0 16 16" fill="none">
+                  <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4" opacity="0.82"/>
+                  <path d="M8 4.2 A3.8 3.8 0 1 1 5.3 10.7 L8 8 Z" fill="currentColor" opacity="0.82"/>
+                </svg>
+                <span class="stage-menubar-time">10:42</span>
+              </div>
+            </div>
+
             <div class="island-shell" role="group" aria-label="Pre-break notch reminder">
-              <p class="island-sentence">
-                <span>Long break in&nbsp;</span><span class="island-num" id="island-sec">10</span><span>&nbsp;s</span>
-              </p>
-              <div class="island-actions">
-                <button type="button" class="island-btn skip" id="island-skip">Skip Break</button>
-                <button type="button" class="island-btn snooze" id="island-snooze">Snooze 5 Min</button>
-                <button type="button" class="island-btn now" id="island-now">Break now</button>
+              <div class="island-rim" aria-hidden="true"></div>
+              <div class="island-content">
+                <p class="island-sentence">
+                  <span>Short break in&nbsp;</span><span class="island-num" id="island-sec">15</span><span>&nbsp;s</span>
+                </p>
+                <div class="island-actions">
+                  <button type="button" class="island-btn skip" id="island-skip">Skip Break</button>
+                  <button type="button" class="island-btn snooze" id="island-snooze">Snooze 5 Min</button>
+                  <button type="button" class="island-btn now" id="island-now">Break now</button>
+                </div>
               </div>
             </div>
 
             <div class="cursor-pill" id="cursor-pill" aria-hidden="true">
-              <span>Long break in&nbsp;</span><span class="pill-num" id="pill-sec">10</span><span>&nbsp;s</span>
+              <span>Short break in&nbsp;</span><span class="pill-num" id="pill-sec">10</span><span>&nbsp;s</span>
             </div>
           </div>
 
           <div class="break-overlay">
-            <p class="break-clock" id="break-clock"><span class="sr-only">4:47</span><span class="roll-row" aria-hidden="true"></span></p>
-            <p class="break-quote" id="break-quote" title="Click for another rest prompt"><span class="sr-only">Look far. Then a little farther.</span><span class="glass-text" aria-hidden="true" data-text="Look far. Then a little farther.">Look far. Then a little farther.</span></p>
+            <div class="long-content">
+              <p class="break-clock" id="break-clock"><span class="sr-only">4:47</span><span class="roll-row" aria-hidden="true"></span></p>
+              <p class="break-quote" id="break-quote" title="Click for another rest prompt"><span class="sr-only">Look far. Then a little farther.</span><span class="glass-text" aria-hidden="true" data-text="Look far. Then a little farther.">Look far. Then a little farther.</span></p>
+            </div>
             <p class="short-prompt" id="short-prompt" title="Click for another short prompt"><span class="sr-only">Look far away</span><span class="glass-text" aria-hidden="true" data-text="Look far away">Look far away</span></p>
 
             <div class="break-controls">
@@ -3066,30 +3387,31 @@
           "The light is good outside. Go borrow a little.",
           "Clouds are never in a hurry, and never late.",
           "Drink some water. Your brain is mostly made of it.",
-          "Stand up and stretch, as unapologetically as a cat.",
-          "Drop your shoulders. Yes, like that."
+          "Stand up and stretch, unapologetically like a cat.",
+          "Drop your shoulders. Yes, right there."
         ],
         evening: [
           "You've covered plenty of ground today. Rest a bit.",
           "Stretch slowly and let half the day's tension slide off.",
           "Have a sip of warm water. Nothing on screen is running away.",
-          "Evenings are for going slow.",
-          "Make a warm tea. Maybe skip the coffee.",
-          "The night outside is quiet. You can be too."
+          "Evening work goes smoother at half a beat slower.",
+          "Make a warm herbal tea; late coffee only borrows from tomorrow.",
+          "The street outside has quieted down. Let your breathing match it."
         ],
         midnight: [
           "It's late. Leave tomorrow's knots for a rested mind.",
           "Hit save, close the lid, and call it a night.",
           "It's quiet enough to hear the cooling fan. Time to rest your eyes.",
-          "Sleeping now is the best gift to tomorrow's you.",
-          "That's all for today. Good night."
+          "A pillow beats a monitor at this hour, hands down.",
+          "That's all for today. Good night.",
+          "The night is deep. Hand the rest over to tomorrow and sleep well."
         ],
         short: [
           "Look far away",
           "Blink slowly",
           "Drop your shoulders",
           "Unclench your jaw",
-          "Take one slow breath",
+          "Take a slow breath",
           "Soften your gaze"
         ]
       };
@@ -3097,11 +3419,11 @@
       const CAPTIONS = {
         long: {
           day: "Mirrors your macOS wallpaper or live Aerial video, softly dimmed so Liquid Glass stays easy on the eyes.",
-          evening: "After 18:00, Pausa gently dims the canvas and shifts prompts toward winding down.",
+          evening: "After 18:00, Pausa switches to the dark wallpaper frame and shifts prompts toward winding down.",
           midnight: "After 23:00, late-night glass lowers screen brightness and nudges you to call it a night."
         },
-        short: "Short break (20 seconds every 20 minutes): blurs the screen click-through and wipes the prompt left to right.",
-        "heads-up": "30 seconds before a break: a Dynamic Island notch bar joined at 10s by a frosted pill near your cursor (move mouse over stage).",
+        short: "Short break (20 seconds every 20 minutes): blurs your active window click-through and wipes the prompt left to right.",
+        "heads-up": "30 seconds before a break: a notch bar drops in, joined for the last 10 seconds by a frosted pill near your cursor (demo loops 15 s).",
         hardline: "Past 90 minutes of continuous screen time, Snooze and Space-to-skip step aside so a real rest finally happens."
       };
 
@@ -3119,24 +3441,34 @@
       const urgentBtn = document.getElementById("urgent-btn");
       const islandSecEl = document.getElementById("island-sec");
       const pillSecEl = document.getElementById("pill-sec");
+      const cursorPill = document.getElementById("cursor-pill");
       const islandSkipBtn = document.getElementById("island-skip");
       const islandSnoozeBtn = document.getElementById("island-snooze");
       const islandNowBtn = document.getElementById("island-now");
 
-      let daypart = "day";
+      const initialDaypart = () => {
+        const h = new Date().getHours();
+        if (h >= 5 && h <= 17) return "day";
+        if (h >= 18 && h <= 22) return "evening";
+        return "midnight";
+      };
+
+      let daypart = initialDaypart();
       let mode = "long";
       let quoteIdx = { day: 0, evening: 0, midnight: 0, short: 0 };
       let remaining = 4 * 60 + 47;
-      let preBreakSec = 10;
+      let preBreakSec = 15;
       let shortStart = performance.now();
       let shortRaf = 0;
+      let modeShownAt = performance.now();
       let dismissed = false;
       let pointerInsideStage = false;
+      let stagePt = 0.8;
 
       const syncScale = () => {
         const h = stage.clientHeight || 520;
-        const pt = Math.max(0.54, Math.min(1.05, h / 820));
-        stage.style.setProperty("--pt", pt.toFixed(3) + "px");
+        stagePt = Math.max(0.54, Math.min(1.05, h / 820));
+        stage.style.setProperty("--pt", stagePt.toFixed(3) + "px");
       };
       syncScale();
       if ("ResizeObserver" in window) {
@@ -3175,7 +3507,7 @@
             if (prevChars[i] === nextChars[i]) continue;
             const slot = slots[i];
             if (!slot) continue;
-            const delayMs = staggerIdx * 18;
+            const delayMs = staggerIdx * 26;
             staggerIdx++;
             Array.from(slot.querySelectorAll(".roll-exit")).forEach((n) => n.remove());
             const oldSpan = slot.firstElementChild;
@@ -3201,13 +3533,18 @@
       const islandRow = document.createElement("span");
       islandRow.className = "roll-row";
       islandSecEl.appendChild(islandRow);
-      const islandRoller = createRoller(islandRow, "10", false);
+      const islandRoller = createRoller(islandRow, "15", false);
 
       pillSecEl.textContent = "";
       const pillRow = document.createElement("span");
       pillRow.className = "roll-row";
       pillSecEl.appendChild(pillRow);
       const pillRoller = createRoller(pillRow, "10", false);
+
+      const syncCursorPillVisibility = () => {
+        const show = mode === "heads-up" && !dismissed && preBreakSec <= 10;
+        cursorPill.classList.toggle("is-visible", show);
+      };
 
       const setGlassText = (el, text) => {
         const sr = el.querySelector(".sr-only");
@@ -3258,11 +3595,14 @@
 
       const resumeStage = () => {
         dismissed = false;
+        modeShownAt = performance.now();
         stage.classList.remove("is-dismissed");
+        syncCursorPillVisibility();
         if (mode === "short") { shortStart = performance.now(); runShortWipe(); }
       };
 
       const HOLD_MS = 2000;
+      const SPACE_GRACE_MS = 500;
       let holdStart = 0, holdRaf = 0, holding = false;
 
       const cancelHold = () => {
@@ -3277,6 +3617,7 @@
         dismissed = true;
         cancelHold();
         stage.classList.add("is-dismissed");
+        syncCursorPillVisibility();
         afterMsg.textContent = msg;
       };
 
@@ -3304,16 +3645,23 @@
         updateQuote(false);
         updateCaption();
         if (dismissed) resumeStage();
+        syncCursorPillVisibility();
         if (mode === "short") { shortStart = performance.now(); runShortWipe(); }
         else cancelAnimationFrame(shortRaf);
       };
 
+      applyState();
+
       setInterval(() => {
         if (reduceMotion || dismissed || document.hidden) return;
         if (mode === "heads-up") {
-          preBreakSec = preBreakSec > 1 ? preBreakSec - 1 : 10;
+          const prevSec = preBreakSec;
+          preBreakSec = preBreakSec > 1 ? preBreakSec - 1 : 15;
           islandRoller.set(String(preBreakSec), true);
-          pillRoller.set(String(preBreakSec), true);
+          if (preBreakSec <= 10) {
+            pillRoller.set(String(preBreakSec), prevSec <= 10 && prevSec > 1);
+          }
+          syncCursorPillVisibility();
           return;
         }
         if (mode === "short") return;
@@ -3324,10 +3672,11 @@
       document.querySelectorAll("[data-daypart-btn]").forEach((b) => b.addEventListener("click", () => { daypart = b.dataset.daypartBtn; applyState(); }));
       document.querySelectorAll("[data-mode-btn]").forEach((b) => b.addEventListener("click", () => {
         mode = b.dataset.modeBtn;
+        modeShownAt = performance.now();
         remaining = 4 * 60 + 47;
-        preBreakSec = 10;
+        preBreakSec = 15;
         clockRoller.set(formatClock(remaining), false);
-        islandRoller.set("10", false);
+        islandRoller.set("15", false);
         pillRoller.set("10", false);
         applyState();
       }));
@@ -3336,9 +3685,9 @@
       shortEl.addEventListener("click", () => updateQuote(true));
       quoteCycleBtn.addEventListener("click", () => updateQuote(true));
       resetBtn.addEventListener("click", resumeStage);
-      islandSkipBtn.addEventListener("click", () => dismissStage("Break skipped from the heads-up bar."));
+      islandSkipBtn.addEventListener("click", () => dismissStage("Short break skipped from the heads-up bar."));
       islandSnoozeBtn.addEventListener("click", () => dismissStage("Snoozed 5 min without leaving your window."));
-      islandNowBtn.addEventListener("click", () => { mode = "long"; remaining = 5 * 60; clockRoller.set(formatClock(remaining), false); applyState(); });
+      islandNowBtn.addEventListener("click", () => { mode = "short"; modeShownAt = performance.now(); applyState(); });
       document.querySelectorAll("[data-snooze]").forEach((b) => b.addEventListener("click", () => dismissStage(`Snoozed ${b.dataset.snooze} min within your 30-minute budget.`)));
       urgentBtn.addEventListener("click", () => dismissStage("Reminders paused for an urgent task."));
 
@@ -3348,13 +3697,24 @@
       holdBtn.addEventListener("lostpointercapture", cancelHold);
 
       stage.addEventListener("pointerenter", () => { pointerInsideStage = true; });
-      stage.addEventListener("pointerleave", () => { pointerInsideStage = false; stage.style.setProperty("--pill-x", "62%"); stage.style.setProperty("--pill-y", "62%"); });
+      stage.addEventListener("pointerleave", () => { pointerInsideStage = false; stage.style.setProperty("--pill-x", "58%"); stage.style.setProperty("--pill-y", "54%"); });
       stage.addEventListener("pointermove", (e) => {
         if (mode !== "heads-up" || reduceMotion) return;
         const r = stage.getBoundingClientRect();
         if (!r.width || !r.height) return;
-        stage.style.setProperty("--pill-x", Math.min(84, Math.max(18, ((e.clientX - r.left + 44) / r.width) * 100)).toFixed(1) + "%");
-        stage.style.setProperty("--pill-y", Math.min(86, Math.max(36, ((e.clientY - r.top + 26) / r.height) * 100)).toFixed(1) + "%");
+        const offX = 16 * stagePt;
+        const offY = 20 * stagePt;
+        const pw = cursorPill.offsetWidth || 120;
+        const ph = cursorPill.offsetHeight || 26;
+        const pad = 8;
+        let x = e.clientX - r.left + offX;
+        let y = e.clientY - r.top + offY;
+        if (x + pw > r.width - pad) x = e.clientX - r.left - offX - pw;
+        if (y + ph > r.height - pad) y = e.clientY - r.top - offY - ph;
+        x = Math.min(Math.max(x, pad), Math.max(pad, r.width - pw - pad));
+        y = Math.min(Math.max(y, pad), Math.max(pad, r.height - ph - pad));
+        stage.style.setProperty("--pill-x", `${x.toFixed(1)}px`);
+        stage.style.setProperty("--pill-y", `${y.toFixed(1)}px`);
       });
 
       window.addEventListener("keydown", (e) => {
@@ -3362,7 +3722,7 @@
         if (!pointerInsideStage && !stage.contains(document.activeElement)) return;
         if (mode === "heads-up") return;
         e.preventDefault();
-        if (!e.repeat) beginHold();
+        if (!e.repeat && performance.now() - modeShownAt >= SPACE_GRACE_MS) beginHold();
       });
       window.addEventListener("keyup", (e) => { if (e.code === "Space") cancelHold(); });
       window.addEventListener("blur", cancelHold);
