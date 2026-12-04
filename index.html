@@ -86,6 +86,14 @@
       --p-body-track: 0em;
       --p-rond: 0;
 
+      /* Unified 6-tier marketing typography scale (50 / 40 / 18 / 15 / 13.5 / 12px) */
+      --t-hero: clamp(2.35rem, 4.4vw, 3.125rem);
+      --t-h2: clamp(1.85rem, 3.1vw, 2.5rem);
+      --t-lead: 1.125rem;
+      --t-body: 0.9375rem;
+      --t-sm: 0.84375rem;
+      --t-xs: 0.75rem;
+
       /* Confirmed Full Botanical Pond Sage Palette (全荷青, zero harsh black) */
       --p-canvas: #f5f7f6;
       --p-header-bg: rgba(245, 247, 246, 0.74);
@@ -236,7 +244,7 @@
 
     .p-dl-btn.is-docked {
       padding: 0.48rem 1.02rem;
-      font-size: 0.82rem;
+      font-size: var(--t-sm);
       gap: 0.4rem;
       box-shadow: 0 8px 20px -12px rgba(26, 62, 48, 0.36);
     }
@@ -289,7 +297,7 @@
     .p-h1 {
       margin: 0;
       font-family: var(--p-sans);
-      font-size: clamp(2.35rem, 3.6vw, 3.15rem);
+      font-size: var(--t-hero);
       font-weight: var(--p-h-weight);
       line-height: 1.06;
       letter-spacing: var(--p-h-track);
@@ -305,7 +313,7 @@
       display: none;
       margin: 0.78rem 0 0;
       font-family: var(--p-sans);
-      font-size: 0.96rem;
+      font-size: var(--t-body);
       font-weight: 400;
       line-height: 1.45;
       letter-spacing: -0.01em;
@@ -330,7 +338,7 @@
       background: var(--p-primary);
       color: var(--p-primary-fg);
       font-family: var(--p-sans);
-      font-size: 0.86rem;
+      font-size: var(--t-sm);
       font-weight: 500;
       letter-spacing: -0.01em;
       white-space: nowrap;
@@ -464,7 +472,7 @@
 
     .p-pillar {
       font-family: var(--p-sans);
-      font-size: 0.96rem;
+      font-size: var(--t-body);
       font-weight: 400;
       line-height: 1.38;
       letter-spacing: -0.01em;
@@ -481,35 +489,23 @@
 
     .p-pillar-sub {
       margin: 1.05rem 0 0;
-      font-size: 0.82rem;
+      font-size: var(--t-sm);
       line-height: 1.55;
       color: var(--p-muted);
       min-height: 2.55em;
     }
 
-    .p-eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-family: var(--p-sans);
-      font-size: 0.78rem;
-      font-weight: 500;
-      color: var(--p-accent);
-      letter-spacing: 0.01em;
-    }
-
     .p-dl-meta {
       color: var(--p-faint);
       font-family: var(--p-sans);
-      font-size: 0.82rem;
+      font-size: var(--t-sm);
     }
 
     /* =====================================================================
        SECTION 1: 1:1 FAITHFUL REAL PAUSA BREAK STAGE (WARM PAPER CHROME)
        ===================================================================== */
     .p-stage-section {
-      padding: 4.8rem 0 4.6rem;
-      border-top: 1px solid var(--p-border);
+      padding: 5.2rem 0 4.6rem;
       scroll-margin-top: 78px;
     }
 
@@ -521,16 +517,16 @@
     .p-h2-lg {
       margin: 0;
       font-family: var(--p-sans);
-      font-size: clamp(2rem, 3.5vw, 2.75rem);
+      font-size: var(--t-h2);
       font-weight: var(--p-h-weight);
-      line-height: 1.08;
+      line-height: 1.1;
       letter-spacing: var(--p-h2-track);
       color: var(--p-ink);
     }
 
     .p-twotone {
       margin: 0;
-      font-size: 1.1rem;
+      font-size: var(--t-lead);
       line-height: 1.5;
       letter-spacing: -0.012em;
       color: var(--p-muted);
@@ -541,16 +537,9 @@
       color: var(--p-ink);
     }
 
-    .p-feat-k {
-      margin: 1.8rem 0 0.75rem;
-      font-size: 0.76rem;
-      font-weight: 500;
-      color: var(--p-faint);
-    }
-
     .p-feat-list {
       list-style: none;
-      margin: 0;
+      margin: 1.75rem 0 0;
       padding: 0;
       display: grid;
       gap: 0.95rem;
@@ -558,7 +547,7 @@
 
     .p-feat-list li strong {
       display: block;
-      font-size: 0.92rem;
+      font-size: var(--t-body);
       font-weight: 500;
       color: var(--p-ink);
       letter-spacing: -0.01em;
@@ -567,7 +556,7 @@
     .p-feat-list li span {
       display: block;
       margin-top: 0.14rem;
-      font-size: 0.83rem;
+      font-size: var(--t-sm);
       line-height: 1.52;
       color: var(--p-muted);
     }
@@ -601,7 +590,7 @@
       background: transparent;
       color: var(--p-muted);
       font-family: var(--p-sans);
-      font-size: 0.82rem;
+      font-size: var(--t-sm);
       font-weight: 500;
       cursor: pointer;
       transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
@@ -634,7 +623,7 @@
     .ctrl-label {
       color: var(--p-faint);
       font-family: var(--p-sans);
-      font-size: 0.76rem;
+      font-size: var(--t-xs);
       font-weight: 500;
       margin-right: 0.28rem;
     }
@@ -648,7 +637,7 @@
       background: transparent;
       color: var(--p-muted);
       font-family: var(--p-sans);
-      font-size: 0.79rem;
+      font-size: var(--t-xs);
       font-weight: 500;
       letter-spacing: -0.005em;
       cursor: pointer;
@@ -685,17 +674,16 @@
         0 28px 60px -28px rgba(31, 35, 30, 0.34),
         0 4px 12px -4px rgba(31, 35, 30, 0.12),
         0 0 0 1px rgba(31, 35, 30, 0.10);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Archivo", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
       user-select: none;
       -webkit-user-select: none;
       --pt: 0.8px;
-      --clock-size: calc(96 * var(--pt));
+      --clock-size: calc(98.4 * var(--pt));
       --extra-dim: 0.00;
       --scene-dim: 0.12;
       --midnight-dim: 0;
       --text-fill: 0.62;
       --text-backing: 0.36;
-      --rim-alpha: 0.40;
     }
 
     .break-stage[data-mode="short"] {
@@ -712,20 +700,19 @@
     .break-stage[data-daypart="midnight"] {
       --scene-dim: 0.35;
       --midnight-dim: 0.50;
-      --text-fill: 0.22;
-      --text-backing: 0.30;
-      --rim-alpha: 0.12;
+      --text-fill: 0.18;
+      --text-backing: 0.28;
     }
 
     .scene-stack {
       position: absolute;
       inset: 0;
       z-index: 0;
-      transition: filter 0.45s ease, transform 0.45s ease;
+      transition: filter 0.5s ease, transform 0.5s ease;
     }
 
     .break-stage[data-mode="short"] .scene-stack {
-      filter: blur(11px) saturate(106%);
+      filter: blur(calc(11 * var(--pt))) saturate(106%);
       transform: scale(1.04);
     }
 
@@ -736,20 +723,142 @@
       height: 100%;
       object-fit: cover;
       object-position: center;
-      opacity: 0;
-      transform: scale(1.03);
-      transition: opacity 0.65s ease;
+      transition: opacity 0.5s ease;
       pointer-events: none;
-      animation: horizon-drift 120s ease-in-out infinite alternate;
     }
 
-    .scene-img.is-active {
+    .scene-img-day { opacity: 1; }
+    .scene-img-night { opacity: 0; }
+    .break-stage:not([data-daypart="day"]) .scene-img-day { opacity: 0; }
+    .break-stage:not([data-daypart="day"]) .scene-img-night { opacity: 1; }
+
+    /* Calm neutral mock macOS Notes window rendered behind short-break blur */
+    .mock-app-window {
+      position: absolute;
+      inset: calc(46 * var(--pt)) calc(76 * var(--pt)) calc(38 * var(--pt));
+      display: grid;
+      grid-template-columns: 26% 1fr;
+      border-radius: calc(14 * var(--pt));
+      overflow: hidden;
+      background: #f9f9f7;
+      border: 0.5px solid rgba(0, 0, 0, 0.10);
+      box-shadow: 0 calc(18 * var(--pt)) calc(44 * var(--pt)) rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    .break-stage[data-mode="short"] .mock-app-window {
       opacity: 1;
     }
 
-    @keyframes horizon-drift {
-      from { transform: scale(1.035) translate3d(-0.6%, 0, 0); }
-      to   { transform: scale(1.035) translate3d(0.6%, 0, 0); }
+    .mock-app-sidebar {
+      background: #efefe9;
+      border-right: 0.5px solid rgba(0, 0, 0, 0.07);
+      padding: calc(16 * var(--pt)) calc(14 * var(--pt));
+      display: flex;
+      flex-direction: column;
+      gap: calc(14 * var(--pt));
+    }
+
+    .mock-app-dots {
+      display: flex;
+      gap: calc(7 * var(--pt));
+      align-items: center;
+    }
+
+    .mock-app-dots span {
+      width: calc(10 * var(--pt));
+      height: calc(10 * var(--pt));
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.14);
+    }
+
+    .mock-app-list {
+      display: flex;
+      flex-direction: column;
+      gap: calc(8 * var(--pt));
+      margin-top: calc(6 * var(--pt));
+    }
+
+    .mock-app-item {
+      padding: calc(9 * var(--pt)) calc(10 * var(--pt));
+      border-radius: calc(7 * var(--pt));
+      display: flex;
+      flex-direction: column;
+      gap: calc(6 * var(--pt));
+    }
+
+    .mock-app-item.is-selected {
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    .mock-app-main {
+      background: #fafaf8;
+      padding: calc(28 * var(--pt)) calc(38 * var(--pt));
+      display: flex;
+      flex-direction: column;
+      gap: calc(14 * var(--pt));
+    }
+
+    .mock-line {
+      display: block;
+      height: calc(8 * var(--pt));
+      border-radius: calc(4 * var(--pt));
+      background: rgba(30, 32, 34, 0.13);
+    }
+
+    .mock-line.is-title {
+      height: calc(14 * var(--pt));
+      width: 44%;
+      background: rgba(30, 32, 34, 0.22);
+      margin-bottom: calc(6 * var(--pt));
+    }
+
+    .mock-line.is-sub {
+      height: calc(7 * var(--pt));
+      background: rgba(30, 32, 34, 0.09);
+    }
+
+    .mock-app-para {
+      display: flex;
+      flex-direction: column;
+      gap: calc(9 * var(--pt));
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-app-window {
+      background: #1c1e22;
+      border-color: rgba(255, 255, 255, 0.09);
+      box-shadow: 0 calc(18 * var(--pt)) calc(44 * var(--pt)) rgba(0, 0, 0, 0.45);
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-app-sidebar {
+      background: #22252a;
+      border-right-color: rgba(255, 255, 255, 0.07);
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-app-main {
+      background: #1a1c20;
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-app-dots span {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-app-item.is-selected {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-line {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-line.is-title {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .break-stage:not([data-daypart="day"]) .mock-line.is-sub {
+      background: rgba(255, 255, 255, 0.09);
     }
 
     .shade-contrast,
@@ -761,7 +870,7 @@
       z-index: 1;
       background: #000;
       pointer-events: none;
-      transition: opacity 0.7s ease;
+      transition: opacity 0.5s ease;
     }
 
     .shade-contrast { opacity: var(--extra-dim); }
@@ -772,11 +881,9 @@
     .break-stage[data-mode="short"] .shade-contrast,
     .break-stage[data-mode="short"] .shade-daypart,
     .break-stage[data-mode="short"] .shade-midnight,
-    .break-stage[data-mode="short"] .shade-bottom,
     .break-stage[data-mode="heads-up"] .shade-contrast,
     .break-stage[data-mode="heads-up"] .shade-daypart,
     .break-stage[data-mode="heads-up"] .shade-midnight,
-    .break-stage[data-mode="heads-up"] .shade-bottom,
     .break-stage[data-mode="heads-up"] .shade-short {
       opacity: 0;
     }
@@ -785,20 +892,8 @@
       opacity: 0.20;
     }
 
-    .shade-bottom {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 30%;
-      z-index: 1;
-      background: linear-gradient(
-        to top,
-        rgba(0, 0, 0, 0.38) 0%,
-        rgba(0, 0, 0, 0.14) 52%,
-        transparent 100%
-      );
-      pointer-events: none;
+    .break-stage[data-mode="short"]:not([data-daypart="day"]) .shade-short {
+      opacity: 0.22;
     }
 
     .sr-only {
@@ -821,12 +916,26 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      padding: calc(36 * var(--pt));
+      padding: calc(40 * var(--pt));
       text-align: center;
-      transition: opacity 0.4s ease;
+      transition: opacity 0.5s ease;
     }
 
     .break-stage.is-dismissed .break-overlay {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .long-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 100%;
+      transition: opacity 0.5s ease;
+    }
+
+    .break-stage[data-mode="short"] .long-content {
       opacity: 0;
       pointer-events: none;
     }
@@ -838,10 +947,8 @@
       isolation: isolate;
       margin: 0;
       color: rgba(255, 255, 255, var(--text-fill));
-      -webkit-text-stroke: 0.5px rgba(255, 255, 255, var(--rim-alpha));
       font-weight: 600;
       line-height: 1.18;
-      letter-spacing: -0.015em;
     }
 
     .glass-text::before,
@@ -851,7 +958,6 @@
       inset: 0;
       pointer-events: none;
       font: inherit;
-      letter-spacing: inherit;
       line-height: inherit;
       text-align: inherit;
       white-space: inherit;
@@ -860,29 +966,25 @@
     .glass-text::before {
       z-index: -1;
       color: rgba(0, 0, 0, var(--text-backing));
-      -webkit-text-stroke: 0;
       filter: blur(0.06em);
     }
 
     .glass-text::after {
       color: transparent;
       -webkit-text-fill-color: transparent;
-      -webkit-text-stroke: 0;
       background: linear-gradient(
-        166deg,
-        rgba(255, 255, 255, 0.46) 0%,
-        rgba(255, 255, 255, 0.12) 22%,
-        transparent 36%,
-        transparent 68%,
-        rgba(255, 255, 255, 0.20) 88%,
-        transparent 96%
+        180deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.08) 45%,
+        rgba(255, 255, 255, 0.04) 75%,
+        rgba(255, 255, 255, 0.12) 100%
       );
       background-clip: text;
       -webkit-background-clip: text;
     }
 
     .break-stage[data-daypart="midnight"] .glass-text::after {
-      opacity: 0.32;
+      opacity: 0.25;
     }
 
     .break-clock {
@@ -892,7 +994,7 @@
       white-space: nowrap;
     }
 
-    /* Per-digit spring wheel */
+    /* Per-digit spring wheel (RollingDigits.swift) */
     .roll-row {
       display: inline-flex;
       align-items: baseline;
@@ -903,10 +1005,15 @@
       position: relative;
       display: inline-grid;
       place-items: center;
+      box-sizing: content-box;
       overflow: hidden;
       height: 1.18em;
       line-height: 1.18;
+      padding-block: 0.24em;
+      margin-block: -0.24em;
       vertical-align: bottom;
+      -webkit-mask-image: linear-gradient(transparent 0, #000 14%, #000 86%, transparent 100%);
+      mask-image: linear-gradient(transparent 0, #000 14%, #000 86%, transparent 100%);
     }
 
     .roll-slot > span {
@@ -915,80 +1022,184 @@
     }
 
     .roll-enter {
-      animation: digit-roll-in 0.42s cubic-bezier(0.22, 1.18, 0.36, 1) both;
+      animation: digit-roll-in 0.5s cubic-bezier(0.3, 1.25, 0.5, 1) both;
     }
 
     .roll-exit {
       pointer-events: none;
-      animation: digit-roll-out 0.34s cubic-bezier(0.32, 0, 0.38, 1) both;
+      animation: digit-roll-out 0.5s cubic-bezier(0.3, 1.25, 0.5, 1) both;
     }
 
     @keyframes digit-roll-in {
-      from { transform: translateY(-88%); opacity: 0; filter: blur(1.5px); }
-      to   { transform: translateY(0); opacity: 1; filter: blur(0); }
+      0%   { transform: translateY(-0.88em); opacity: 0; }
+      80%  { opacity: 1; }
+      100% { transform: translateY(0); opacity: 1; }
     }
 
     @keyframes digit-roll-out {
-      from { transform: translateY(0); opacity: 1; filter: blur(0); }
-      to   { transform: translateY(88%); opacity: 0; filter: blur(1.5px); }
+      0%   { transform: translateY(0); opacity: 1; }
+      87%  { opacity: 0; }
+      100% { transform: translateY(0.88em); opacity: 0; }
     }
 
     .break-quote {
       margin: calc(16 * var(--pt)) 0 0;
       font-size: calc(var(--clock-size) / 3);
-      max-width: min(92%, calc(var(--clock-size) * 9.2));
-      text-wrap: balance;
+      max-width: min(92%, calc(var(--clock-size) * 9));
       cursor: pointer;
     }
 
+    .break-quote .glass-text {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
+
     .short-prompt {
-      display: none;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      max-width: calc(100% - calc(80 * var(--pt)));
       margin: 0;
       font-size: calc(var(--clock-size) * 0.7);
       white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
       --wipe: -0.25;
       -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--wipe) * 100%), #000 calc((var(--wipe) + 0.25) * 100%));
       mask-image: linear-gradient(90deg, transparent calc(var(--wipe) * 100%), #000 calc((var(--wipe) + 0.25) * 100%));
     }
 
-    .break-stage[data-mode="short"] .break-clock,
-    .break-stage[data-mode="short"] .break-quote { display: none; }
-    .break-stage[data-mode="short"] .short-prompt { display: block; cursor: pointer; }
+    .break-stage[data-mode="short"] .short-prompt {
+      opacity: 1;
+      pointer-events: auto;
+      cursor: pointer;
+    }
     .break-stage[data-mode="heads-up"] .break-overlay { opacity: 0; pointer-events: none; }
 
-    /* Pre-Break Dynamic Island & Frosted Cursor Pill */
+    /* Pre-Break Dynamic Island, macOS Menu Bar Strip & Frosted Cursor Pill */
     .prebreak-layer {
       position: absolute;
       inset: 0;
       z-index: 2;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.22s ease;
+      transition: opacity 0.5s ease;
     }
 
     .break-stage[data-mode="heads-up"]:not(.is-dismissed) .prebreak-layer { opacity: 1; }
+
+    .stage-menubar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: calc(32 * var(--pt));
+      padding: 0 calc(16 * var(--pt));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(246, 248, 250, 0.40);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      box-shadow: inset 0 -0.5px 0 rgba(0, 0, 0, 0.08);
+      color: rgba(20, 22, 26, 0.84);
+      font-size: max(10px, calc(12.5 * var(--pt)));
+      font-weight: 500;
+      line-height: 1;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .break-stage:not([data-daypart="day"]) .stage-menubar {
+      background: rgba(16, 20, 28, 0.44);
+      box-shadow: inset 0 -0.5px 0 rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.84);
+    }
+
+    .stage-menubar-left,
+    .stage-menubar-right {
+      display: flex;
+      align-items: center;
+      gap: calc(14 * var(--pt));
+      white-space: nowrap;
+    }
+
+    .stage-menubar-app {
+      font-weight: 600;
+    }
+
+    .stage-menubar-time {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage-menubar-ring {
+      width: calc(13 * var(--pt));
+      height: calc(13 * var(--pt));
+      display: block;
+    }
 
     .island-shell {
       position: absolute;
       top: 0;
       left: 50%;
-      width: min(92%, max(312px, calc(376 * var(--pt))));
-      padding: calc(20 * var(--pt)) calc(16 * var(--pt)) calc(16 * var(--pt));
+      z-index: 1;
+      width: min(calc(100% - 24px), calc(360 * var(--pt)));
+      padding: calc(42 * var(--pt)) calc(20 * var(--pt)) calc(20 * var(--pt));
       background: #000;
-      border-radius: 0 0 calc(22 * var(--pt)) calc(22 * var(--pt));
-      box-shadow: inset 0 -0.75px 0 rgba(255, 255, 255, 0.16), 0 calc(12 * var(--pt)) calc(32 * var(--pt)) rgba(0, 0, 0, 0.42);
+      border-radius: 0 0 calc(24 * var(--pt)) calc(24 * var(--pt));
+      box-shadow: 0 calc(12 * var(--pt)) calc(32 * var(--pt)) rgba(0, 0, 0, 0.4);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: calc(12 * var(--pt));
-      transform: translateX(-50%) scaleX(0.56) scaleY(0.5);
-      transform-origin: top center;
-      transition: transform 0.42s cubic-bezier(0.22, 1.14, 0.36, 1);
+      transform: translateX(-50%) translateY(calc(-16 * var(--pt)));
+      opacity: 0;
+      transition: transform 0.42s cubic-bezier(0.28, 1.22, 0.5, 1), opacity 0.26s ease-out;
       pointer-events: auto;
     }
 
     .break-stage[data-mode="heads-up"]:not(.is-dismissed) .island-shell {
-      transform: translateX(-50%) scale(1);
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .island-rim {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 0 1px 1px;
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0) 12%,
+        rgba(255, 255, 255, 0.07) 42%,
+        rgba(255, 255, 255, 0.16) 100%
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .island-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: calc(14 * var(--pt));
+      width: 100%;
+      transform-origin: top center;
+      transform: translateY(calc(-10 * var(--pt))) scale(0.86);
+      opacity: 0;
+      transition: transform 0.40s cubic-bezier(0.28, 1.22, 0.5, 1), opacity 0.22s ease-out 0.03s;
+    }
+
+    .break-stage[data-mode="heads-up"]:not(.is-dismissed) .island-content {
+      transform: translateY(0) scale(1);
+      opacity: 1;
     }
 
     .island-shell::before,
@@ -1013,31 +1224,32 @@
 
     .island-sentence {
       margin: 0;
+      height: calc(26 * var(--pt));
       display: inline-flex;
       align-items: baseline;
-      font-size: max(12px, calc(14.5 * var(--pt)));
+      font-size: calc(14.5 * var(--pt));
       font-weight: 500;
       color: rgba(255, 255, 255, 0.78);
       line-height: 1.2;
       white-space: nowrap;
-      font-variant-numeric: tabular-nums;
     }
 
     .island-num {
       display: inline-flex;
       justify-content: center;
-      min-width: 1.45em;
-      font-size: max(15px, calc(19 * var(--pt)));
+      min-width: calc(26 * var(--pt));
+      font-size: calc(19 * var(--pt));
       font-weight: 600;
       color: #fff;
+      font-variant-numeric: tabular-nums;
     }
 
     .island-actions {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       justify-content: center;
       align-items: center;
-      gap: calc(7 * var(--pt));
+      gap: 0;
     }
 
     .island-btn {
@@ -1045,53 +1257,92 @@
       margin: 0;
       border: 0;
       border-radius: 999px;
-      height: max(26px, calc(32 * var(--pt)));
-      padding: 0 calc(13 * var(--pt));
+      height: calc(32 * var(--pt));
+      padding: 0 calc(12 * var(--pt));
       font-family: inherit;
-      font-size: max(11px, calc(13 * var(--pt)));
+      font-size: calc(13 * var(--pt));
       font-weight: 500;
       line-height: 1;
       white-space: nowrap;
       cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.22, 1.2, 0.36, 1), background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
     }
 
-    .island-btn.skip { background: transparent; color: rgba(255, 255, 255, 0.54); }
-    .island-btn.skip:hover { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.88); }
-    .island-btn.snooze { background: rgba(255, 255, 255, 0.10); color: rgba(255, 255, 255, 0.88); box-shadow: inset 0 0 0 0.6px rgba(255, 255, 255, 0.15); }
-    .island-btn.snooze:hover { background: rgba(255, 255, 255, 0.17); color: #fff; }
-    .island-btn.now { padding: 0 calc(18 * var(--pt)); background: #fff; color: #000; font-weight: 600; }
-    .island-btn.now:hover { background: #eaeaea; }
+    .island-btn:active { transform: scale(0.94); }
+    .island-btn.skip { background: transparent; color: rgba(255, 255, 255, 0.52); }
+    .island-btn.skip:hover { background: rgba(255, 255, 255, 0.07); color: rgba(255, 255, 255, 0.85); }
+    .island-btn.snooze {
+      margin-left: calc(6 * var(--pt));
+      background: rgba(255, 255, 255, 0.10);
+      color: rgba(255, 255, 255, 0.86);
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+    }
+    .island-btn.snooze:hover {
+      background: rgba(255, 255, 255, 0.17);
+      color: rgba(255, 255, 255, 0.98);
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.25);
+    }
+    .island-btn.now {
+      margin-left: calc(8 * var(--pt));
+      padding: 0 calc(18 * var(--pt));
+      background: #fff;
+      color: #000;
+      font-weight: 600;
+    }
+    .island-btn.now:hover { background: rgba(255, 255, 255, 0.91); }
 
     .cursor-pill {
       position: absolute;
-      left: var(--pill-x, 62%);
-      top: var(--pill-y, 62%);
-      transform: translate(-50%, -50%);
+      left: var(--pill-x, 58%);
+      top: var(--pill-y, 54%);
       display: inline-flex;
       align-items: baseline;
-      padding: calc(5.5 * var(--pt)) calc(11 * var(--pt));
+      padding: calc(5 * var(--pt)) calc(10 * var(--pt));
       border-radius: 999px;
-      background: rgba(14, 16, 20, 0.54);
-      box-shadow: inset 0 0 0 0.6px rgba(255, 255, 255, 0.22), 0 4px 16px rgba(0, 0, 0, 0.28);
-      backdrop-filter: blur(14px) saturate(145%);
-      -webkit-backdrop-filter: blur(14px) saturate(145%);
-      color: rgba(255, 255, 255, 0.95);
-      font-size: max(11px, calc(12 * var(--pt)));
+      background: rgba(255, 255, 255, 0.42);
+      box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(0, 0, 0, 0.14);
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      color: #1d1d1f;
+      font-size: max(10.5px, calc(12 * var(--pt)));
       font-weight: 600;
       line-height: 1.2;
       white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-      transition: left 0.14s ease-out, top 0.14s ease-out;
       pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
     }
 
-    .pill-num { display: inline-flex; justify-content: center; min-width: 1.25em; }
+    .cursor-pill.is-visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .break-stage:not([data-daypart="day"]) .cursor-pill {
+      background: rgba(22, 24, 28, 0.52);
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18), 0 4px 16px rgba(0, 0, 0, 0.32);
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .cursor-pill {
+        background: rgba(22, 24, 28, 0.52);
+        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18), 0 4px 16px rgba(0, 0, 0, 0.32);
+        color: rgba(255, 255, 255, 0.92);
+      }
+    }
+
+    .pill-num {
+      display: inline-flex;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
 
     .break-controls {
       position: absolute;
       left: calc(16 * var(--pt));
       right: calc(16 * var(--pt));
-      bottom: calc(36 * var(--pt));
+      bottom: calc(40 * var(--pt));
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
@@ -1106,49 +1357,50 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: calc(5 * var(--pt));
+      gap: calc(4 * var(--pt));
       margin: 0;
       border: 0;
       border-radius: 999px;
-      padding: calc(7.5 * var(--pt)) calc(16 * var(--pt));
+      padding: calc(7 * var(--pt)) calc(16 * var(--pt));
       font-family: inherit;
-      font-size: max(11px, calc(13.5 * var(--pt)));
+      font-size: max(10.5px, calc(13 * var(--pt)));
       font-weight: 500;
       line-height: 1.2;
       white-space: nowrap;
-      color: rgba(255, 255, 255, 0.94);
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.22) 0%,
-        rgba(255, 255, 255, 0.11) 100%
-      );
+      color: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.12);
       box-shadow:
-        inset 0 1px 0.75px rgba(255, 255, 255, 0.50),
-        inset 0 -0.75px 0.75px rgba(255, 255, 255, 0.18),
-        0 0 0 0.6px rgba(255, 255, 255, 0.22),
-        0 6px 18px -4px rgba(0, 0, 0, 0.28);
-      backdrop-filter: blur(18px) saturate(180%);
-      -webkit-backdrop-filter: blur(18px) saturate(180%);
+        inset 0 1px 0.75px rgba(255, 255, 255, 0.24),
+        0 0 0 0.6px rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(18px) saturate(1.2);
+      -webkit-backdrop-filter: blur(18px) saturate(1.2);
       cursor: pointer;
       touch-action: none;
     }
 
-    .glass-btn:hover { background: rgba(255, 255, 255, 0.19); }
+    .glass-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .glass-btn:active { background: rgba(255, 255, 255, 0.22); }
     .glass-btn kbd {
       display: inline-block;
       padding: 1px 5px;
       border-radius: 4px;
-      border: 0.75px solid rgba(255, 255, 255, 0.62);
+      border: 0.75px solid rgba(255, 255, 255, 0.6);
       font-family: inherit;
-      font-size: 0.9em;
+      font-size: calc(12 / 13 * 1em);
+      font-weight: 500;
       line-height: 1.15;
+    }
+
+    .break-stage[data-mode="short"] .hold-btn {
+      background-color: rgba(0, 0, 0, 0.24);
+      background-image: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12));
     }
 
     .hold-fill {
       position: absolute;
       inset: 0;
       z-index: -1;
-      background: rgba(255, 255, 255, 0.30);
+      background: rgba(255, 255, 255, 0.28);
       transform: scaleX(0);
       transform-origin: left center;
       transition: transform 0.25s ease-out;
@@ -1166,10 +1418,10 @@
 
     .hardline-copy {
       margin: 0;
-      font-size: max(12px, calc(13.5 * var(--pt)));
+      font-size: max(10.5px, calc(13 * var(--pt)));
       font-weight: 500;
-      color: rgba(255, 255, 255, 0.88);
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+      color: rgba(255, 255, 255, 0.85);
+      text-shadow: none;
     }
 
     .break-stage[data-mode="short"] .snooze-btn { display: none; }
@@ -1218,7 +1470,7 @@
       align-items: baseline;
       gap: 0.5rem 1.5rem;
       color: var(--p-muted);
-      font-size: 0.86rem;
+      font-size: var(--t-sm);
     }
 
     .quote-cycle {
@@ -1228,7 +1480,7 @@
       background: none;
       color: var(--p-accent);
       font-family: var(--p-sans);
-      font-size: 0.78rem;
+      font-size: var(--t-xs);
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
@@ -1240,13 +1492,12 @@
        SECTION 2: OPEN TYPOGRAPHIC CADENCE STRIP + FLIPPED STATS SHOWCASE
        ===================================================================== */
     .p-sec {
-      padding: 4.2rem 0;
-      border-top: 1px solid var(--p-border);
+      padding: 5.5rem 0;
       scroll-margin-top: 78px;
     }
 
     .p-sec.is-cadence {
-      padding: 2.8rem 0;
+      padding: 2.2rem 0 3.2rem;
     }
 
     .p-sec-head {
@@ -1254,24 +1505,24 @@
     }
 
     .p-h2 {
-      margin: 0.45rem 0 0;
+      margin: 0;
       font-family: var(--p-sans);
-      font-size: clamp(1.68rem, 2.8vw, 2.15rem);
+      font-size: var(--t-h2);
       font-weight: var(--p-h-weight);
-      line-height: 1.15;
-      letter-spacing: -0.028em;
+      line-height: 1.1;
+      letter-spacing: var(--p-h2-track);
       color: var(--p-ink);
       text-wrap: balance;
     }
 
     .p-sec-desc {
-      margin: 0.7rem 0 0;
+      margin: 0.75rem 0 0;
       color: var(--p-muted);
-      font-size: 0.94rem;
+      font-size: var(--t-body);
       line-height: 1.62;
     }
 
-    /* Frameless Open Typographic Spec Strip (Replaces generic 3-box SaaS cards) */
+    /* Frameless Open Typographic Spec Strip (Pure whitespace separation) */
     .p-metrics {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1288,7 +1539,6 @@
 
     .p-metric-card + .p-metric-card {
       padding-left: 2rem;
-      border-left: 1px solid var(--p-border-soft);
     }
 
     .p-metric-card:last-child {
@@ -1296,7 +1546,7 @@
     }
 
     .p-metric-k {
-      font-size: 0.78rem;
+      font-size: var(--t-xs);
       font-weight: 600;
       letter-spacing: 0.01em;
       color: var(--p-accent);
@@ -1305,18 +1555,18 @@
     .p-metric-v {
       margin-top: 0.25rem;
       font-family: var(--p-sans);
-      font-size: 2.7rem;
+      font-size: var(--t-h2);
       font-weight: var(--p-h-weight);
       font-variant-numeric: tabular-nums;
-      line-height: 1.04;
-      letter-spacing: -0.04em;
+      line-height: 1.06;
+      letter-spacing: var(--p-h2-track);
       color: var(--p-ink);
     }
 
     .p-metric-unit {
       margin-left: 0.32rem;
       font-family: var(--p-sans);
-      font-size: 0.84rem;
+      font-size: var(--t-sm);
       font-weight: 450;
       letter-spacing: -0.005em;
       color: var(--p-faint);
@@ -1324,7 +1574,7 @@
 
     .p-metric-s {
       margin: 0.6rem 0 0;
-      font-size: 0.85rem;
+      font-size: var(--t-sm);
       line-height: 1.58;
       color: var(--p-muted);
       max-width: 30ch;
@@ -1334,7 +1584,7 @@
     .p-split {
       margin-top: 2.4rem;
       display: grid;
-      grid-template-columns: 526px minmax(0, 1fr);
+      grid-template-columns: 500px minmax(0, 1fr);
       gap: 2.6rem 3.8rem;
       align-items: center;
     }
@@ -1433,7 +1683,7 @@
       display: flex;
       align-items: center;
       gap: 0.42rem;
-      font-size: 0.87rem;
+      font-size: var(--t-sm);
       font-weight: 600;
       color: var(--p-ink);
       line-height: 1.25;
@@ -1460,18 +1710,17 @@
     .signal-note {
       display: block;
       margin-top: 0.28rem;
-      font-size: 0.79rem;
+      font-size: var(--t-xs);
       line-height: 1.48;
       color: var(--p-muted);
     }
 
-    /* Compact 2-column collapsible technical disclosures */
+    /* Stacked collapsible technical disclosures */
     .p-disclosures {
       margin-top: 2.6rem;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.85rem;
-      align-items: start;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
     }
 
     .p-details {
@@ -1486,7 +1735,7 @@
     .p-details summary {
       cursor: pointer;
       list-style: none;
-      font-size: 0.84rem;
+      font-size: var(--t-body);
       font-weight: 500;
       color: var(--p-ink);
       display: flex;
@@ -1499,7 +1748,7 @@
       content: "+";
       color: var(--p-faint);
       font-family: var(--p-sans);
-      font-size: 0.98rem;
+      font-size: var(--t-body);
       font-weight: 400;
       flex: none;
     }
@@ -1508,14 +1757,15 @@
 
     .p-details-body {
       margin-top: 0.65rem;
-      font-size: 0.81rem;
+      padding-right: 2rem;
+      font-size: var(--t-sm);
       line-height: 1.62;
       color: var(--p-muted);
     }
 
     .p-details-body code {
       font-family: var(--p-mono);
-      font-size: 0.76rem;
+      font-size: var(--t-xs);
       padding: 0.08rem 0.3rem;
       border-radius: 4px;
       background: var(--p-surface-recessed);
@@ -1543,14 +1793,13 @@
 
       position: relative;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", sans-serif;
-      border-radius: 16px;
+      border-radius: 19px;
       background: var(--ms-win-bg);
       border: 1px solid rgba(0, 0, 0, 0.085);
       box-shadow:
         0 24px 56px -22px rgba(15, 23, 42, 0.18),
         0 4px 14px -2px rgba(15, 23, 42, 0.06);
       color: var(--ms-ink);
-      font-variant-numeric: tabular-nums;
       user-select: none;
       overflow: hidden;
     }
@@ -1558,13 +1807,13 @@
     /* Native macOS Settings Titlebar + Toolbar Tabs */
     .ms-chrome {
       background: #ffffff;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.065);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
     }
 
     .ms-titlebar {
       position: relative;
-      height: 28px;
-      padding: 0 12px;
+      height: 30px;
+      padding: 0 13px;
       display: flex;
       align-items: center;
     }
@@ -1572,14 +1821,14 @@
     .ms-lights {
       display: inline-flex;
       align-items: center;
-      gap: 7.5px;
+      gap: 8px;
     }
 
     .ms-light {
-      width: 11.5px;
-      height: 11.5px;
+      width: 13.5px;
+      height: 13.5px;
       border-radius: 50%;
-      box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+      box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14);
     }
 
     .ms-light.is-red    { background: #ff5f57; }
@@ -1592,7 +1841,6 @@
       transform: translateX(-50%);
       font-size: 13px;
       font-weight: 600;
-      letter-spacing: -0.01em;
       color: var(--ms-ink);
     }
 
@@ -1600,8 +1848,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 2px 14px 9px;
+      gap: 5px;
+      padding: 2px 14px 10px;
     }
 
     .ms-tab {
@@ -1611,8 +1859,9 @@
       justify-content: center;
       gap: 3.5px;
       min-width: 60px;
-      padding: 6px 12px 5px;
-      border-radius: 10px;
+      padding: 6px 11px 5px;
+      border-radius: 9.5px;
+      border: 0.5px solid transparent;
       color: #636366;
       font-size: 11px;
       font-weight: 450;
@@ -1620,8 +1869,9 @@
     }
 
     .ms-tab.is-active {
-      background: #f4f4f5;
-      box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+      background: #fafafa;
+      border-color: rgba(0, 0, 0, 0.09);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
       color: var(--ms-blue);
       font-weight: 500;
     }
@@ -1632,11 +1882,16 @@
       display: block;
     }
 
+    .ms-window-body {
+      position: relative;
+      display: flow-root;
+    }
+
     /* SwiftUI Form .formStyle(.grouped) Section Card */
     .ms-sheet {
-      margin: 14px 16px 6px;
+      margin: 20px 20px 6px;
       background: var(--ms-group-bg);
-      border-radius: 10px;
+      border-radius: 12px;
       border: 0.5px solid rgba(0, 0, 0, 0.045);
       overflow: hidden;
     }
@@ -1646,12 +1901,21 @@
       border-bottom: 1px solid var(--ms-divider);
     }
 
+    .ms-sec[hidden] {
+      display: none;
+    }
+
     .ms-sec:first-child {
       padding-top: 14px;
       padding-bottom: 15px;
     }
 
-    .ms-sec:last-child {
+    .mac-stats.is-empty .ms-sec:first-child {
+      padding-bottom: 10px;
+    }
+
+    .ms-sec:last-child,
+    .ms-sec.is-last {
       border-bottom: 0;
       padding-bottom: 15px;
     }
@@ -1667,7 +1931,6 @@
     .ms-date {
       font-size: 13.5px;
       font-weight: 600;
-      letter-spacing: -0.012em;
       color: var(--ms-ink);
     }
 
@@ -1699,30 +1962,39 @@
       gap: 8px;
     }
 
+    .ms-kpis[hidden] {
+      display: none;
+    }
+
     .ms-kpi {
       background: var(--ms-tile);
       border-radius: 8px;
-      padding: 10px 11px 9px;
+      padding: 10px 10px 9px;
     }
 
     .ms-kpi-k {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 500;
-      letter-spacing: -0.01em;
+      line-height: 14px;
       color: var(--ms-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
+    /* Matches SwiftUI .minimumScaleFactor(0.82) on "Longest stretch" at 500px window width */
+    .ms-kpi:last-child .ms-kpi-k {
+      font-size: 10px;
+    }
+
     .ms-kpi-v {
       margin-top: 4px;
-      font-size: 21px;
+      font-size: 21.5px;
       font-weight: 600;
       line-height: 1.12;
-      letter-spacing: -0.025em;
       color: var(--ms-ink);
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     .ms-kpi-u {
@@ -1774,28 +2046,30 @@
 
     .ms-stretch-pill {
       height: 100%;
+      min-width: 2px;
       border-radius: 4.5px;
       background: var(--ms-blue-bar);
-      border: 0;
-      padding: 0;
-      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-family: inherit;
       font-size: 10px;
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
       color: transparent;
-      transition: background-color 0.14s ease;
-    }
-
-    .ms-stretch-pill:hover {
-      background: var(--ms-blue-bar-hover);
+      overflow: hidden;
+      white-space: nowrap;
+      cursor: default;
     }
 
     .ms-stretch-pill.is-long {
       background: var(--ms-blue);
       color: #ffffff;
+    }
+
+    .ms-stretch-line {
+      height: 1px;
+      background: var(--ms-soft-line);
+      min-width: 0;
     }
 
     /* StatsTrendSection rangePicker: outer 6px, inner active 4.5px */
@@ -1842,6 +2116,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      font-variant-numeric: tabular-nums;
     }
 
     .ms-gridline {
@@ -1867,18 +2142,25 @@
       height: 140px;
       display: grid;
       align-items: end;
-      padding-top: 18px;
+      padding-top: 0;
       padding-bottom: 22px;
+      outline: none;
+    }
+
+    .ms-bars:focus-visible {
+      outline: 2px solid rgba(0, 122, 255, 0.35);
+      outline-offset: 2px;
+      border-radius: 6px;
     }
 
     .ms-bars.is-7d {
       grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 6px;
+      gap: 0;
     }
 
     .ms-bars.is-30d {
       grid-template-columns: repeat(30, minmax(0, 1fr));
-      gap: 3px;
+      gap: 0;
     }
 
     .ms-bar-col {
@@ -1893,11 +2175,23 @@
       align-items: center;
       cursor: pointer;
       position: relative;
+      font-family: inherit;
+    }
+
+    .ms-bar-col:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    .ms-bar-col:focus-visible {
+      outline: 2px solid rgba(0, 122, 255, 0.45);
+      outline-offset: -1px;
+      border-radius: 4px;
     }
 
     .ms-bar-val {
       font-size: 10px;
       font-weight: 400;
+      font-variant-numeric: tabular-nums;
       color: var(--ms-faint);
       margin-bottom: 3px;
       line-height: 1;
@@ -1911,21 +2205,34 @@
 
     /* TopRounded(radius: 4.5) in 7D, TopRounded(radius: 2.0) in 30D */
     .ms-bar-stick {
-      width: 100%;
+      width: 56%;
       max-width: 24px;
-      min-height: 2px;
+      min-height: 4px;
       border-radius: 4.5px 4.5px 0 0;
       background: var(--ms-blue-bar);
       transition: height 0.22s ease, background-color 0.14s ease;
     }
 
     .ms-bars.is-30d .ms-bar-stick {
+      width: 58%;
+      min-width: 3.5px;
       max-width: 7.5px;
       border-radius: 2px 2px 0 0;
     }
 
+    .ms-bar-stick.is-zero {
+      height: 2px !important;
+      min-height: 2px;
+      border-radius: 1px;
+      background: var(--ms-divider);
+    }
+
     .ms-bar-col:hover .ms-bar-stick {
       background: var(--ms-blue-bar-hover);
+    }
+
+    .ms-bar-col:hover .ms-bar-stick.is-zero {
+      background: rgba(0, 0, 0, 0.18);
     }
 
     .ms-bar-col.is-selected .ms-bar-stick {
@@ -1935,7 +2242,7 @@
     .ms-bar-lbl {
       position: absolute;
       bottom: -20px;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 400;
       color: var(--ms-muted);
       white-space: nowrap;
@@ -1947,19 +2254,27 @@
     }
 
     .ms-axis-30 {
-      display: flex;
-      justify-content: space-between;
-      margin-top: -19px;
+      position: relative;
+      height: 22px;
+      margin-top: -22px;
       font-size: 10px;
       color: var(--ms-muted);
-      padding-right: 2px;
+      pointer-events: none;
     }
 
     .ms-axis-30[hidden] {
       display: none !important;
     }
 
-    .ms-axis-30 .is-today {
+    .ms-axis-30 span {
+      position: absolute;
+      bottom: 2px;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .ms-axis-30 span.is-selected {
       color: var(--ms-ink);
       font-weight: 600;
     }
@@ -1974,7 +2289,7 @@
 
     .ms-app-row {
       display: grid;
-      grid-template-columns: minmax(0, 194px) minmax(0, 1fr) 52px;
+      grid-template-columns: minmax(0, 198px) minmax(0, 1fr) 56px;
       align-items: center;
       gap: 12px;
       height: 22px;
@@ -1998,6 +2313,12 @@
       overflow: hidden;
     }
 
+    .ms-app-icon svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
     .ms-app-name {
       font-size: 12px;
       font-weight: 500;
@@ -2011,6 +2332,7 @@
     .ms-skip-badge {
       font-size: 10.5px;
       font-weight: 500;
+      font-variant-numeric: tabular-nums;
       color: var(--ms-blue);
       background: var(--ms-blue-pill-bg);
       padding: 2px 6.5px;
@@ -2029,10 +2351,15 @@
 
     .ms-app-fill {
       height: 100%;
+      min-width: 5.5px;
       border-radius: 999px;
       background: var(--ms-blue);
       opacity: 0.56;
       transition: width 0.24s ease;
+    }
+
+    .ms-app-fill.is-zero {
+      min-width: 0;
     }
 
     .ms-app-row:first-child .ms-app-fill {
@@ -2042,6 +2369,7 @@
     .ms-app-dur {
       font-size: 11.5px;
       font-weight: 500;
+      font-variant-numeric: tabular-nums;
       color: var(--ms-muted);
       text-align: right;
       white-space: nowrap;
@@ -2052,9 +2380,59 @@
       font-weight: 600;
     }
 
+    /* Real StatsPage empty state after Clear History… */
+    .ms-empty {
+      min-height: 212px;
+      padding: 24px 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .ms-empty[hidden] {
+      display: none;
+    }
+
+    .ms-empty-title {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--ms-ink);
+    }
+
+    .ms-empty-msg {
+      margin-top: 6px;
+      max-width: 300px;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--ms-muted);
+    }
+
+    .ms-restore-btn {
+      margin-top: 14px;
+      appearance: none;
+      border: 0;
+      padding: 4px 11px;
+      border-radius: 6px;
+      background: var(--ms-blue-pill-bg);
+      color: var(--ms-blue);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    .ms-restore-btn:hover {
+      background: rgba(0, 122, 255, 0.17);
+    }
+
     /* Footer sits directly on #FFFFFF macOS window margin below the #F7F7F7 grouped section */
     .ms-footer {
-      padding: 6px 18px 14px;
+      padding: 6px 30px 14px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -2074,20 +2452,162 @@
       cursor: pointer;
     }
 
+    .ms-clear-btn:disabled {
+      color: rgba(0, 0, 0, 0.26);
+      cursor: default;
+    }
+
+    /* macOS NSAlert warning sheet attached under toolbar inside .mac-stats */
+    .ms-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 20px 24px;
+      background: rgba(0, 0, 0, 0.15);
+      backdrop-filter: blur(1.5px);
+      -webkit-backdrop-filter: blur(1.5px);
+      animation: ms-fade-in 0.16s ease both;
+    }
+
+    .ms-modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .ms-alert {
+      width: 268px;
+      max-width: 100%;
+      padding: 18px 18px 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 0.5px solid rgba(0, 0, 0, 0.12);
+      box-shadow:
+        0 22px 48px -12px rgba(0, 0, 0, 0.24),
+        0 4px 12px rgba(0, 0, 0, 0.08);
+      text-align: left;
+      animation: ms-sheet-drop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes ms-fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes ms-sheet-drop {
+      from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ms-modal-backdrop,
+      .ms-alert {
+        animation: none;
+      }
+    }
+
+    .ms-alert-icon {
+      width: 52px;
+      height: 52px;
+      display: block;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      object-fit: cover;
+    }
+
+    .ms-alert-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ms-ink);
+    }
+
+    .ms-alert-body {
+      margin: 6px 0 0;
+      font-size: 11.5px;
+      font-weight: 400;
+      line-height: 1.42;
+      color: rgba(0, 0, 0, 0.78);
+    }
+
+    .ms-alert-actions {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .ms-alert-btn {
+      appearance: none;
+      border: 0;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .ms-alert-btn.is-destructive {
+      background: rgba(255, 59, 48, 0.14);
+      color: #ff3b30;
+    }
+
+    .ms-alert-btn.is-destructive:hover {
+      background: rgba(255, 59, 48, 0.22);
+    }
+
+    .ms-alert-btn.is-default {
+      background: var(--ms-blue);
+      color: #ffffff;
+    }
+
+    .ms-alert-btn.is-default:hover {
+      background: #006be0;
+    }
+
     /* 2) 1:1 macOS Tahoe Light Mode Liquid Glass Menu Bar + Popover over Sonoma */
+    #quiet .signal-list {
+      margin-top: 1.25rem;
+      gap: 0.54rem;
+    }
+
+    #quiet .signal-btn {
+      padding: 0.62rem 0.8rem;
+      border-radius: 12px;
+    }
+
+    #quiet .signal-name {
+      font-size: var(--t-sm);
+    }
+
+    #quiet .signal-note {
+      margin-top: 0.22rem;
+      font-size: var(--t-xs);
+      line-height: 1.42;
+    }
+
     .mac-pop-stage {
       position: relative;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", sans-serif;
       border-radius: 16px;
       overflow: hidden;
-      padding-bottom: 24px;
+      min-height: 318px;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 16px;
       background: #233327;
       border: 1px solid rgba(0, 0, 0, 0.10);
       box-shadow:
         0 24px 56px -22px rgba(15, 23, 42, 0.22),
         0 4px 14px -2px rgba(15, 23, 42, 0.08);
       user-select: none;
-      font-variant-numeric: tabular-nums;
     }
 
     /* Real Sonoma macOS desktop wallpaper behind the translucent menu bar & Liquid Glass popover */
@@ -2123,7 +2643,7 @@
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
       column-gap: 14px;
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 500;
       color: rgba(24, 26, 30, 0.90);
     }
@@ -2143,6 +2663,12 @@
       justify-self: start;
     }
 
+    .mp-mb-time {
+      font-size: 13px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
     .mp-mb-icon {
       opacity: 0.88;
       display: inline-flex;
@@ -2154,14 +2680,23 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      height: 20px;
-      padding: 0 9px;
+      height: 22px;
+      padding: 0 8px;
       border-radius: 999px;
       background: rgba(0, 0, 0, 0.09);
       box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.5);
-      color: #1d1d1f;
-      font-weight: 600;
-      font-size: 11px;
+      color: rgba(24, 26, 30, 0.92);
+      font-weight: 400;
+      font-size: 13px;
+      transition: color 0.16s ease;
+    }
+
+    .mp-mb-pausa.is-warning {
+      color: #007aff;
+    }
+
+    #mp-mb-clock {
+      font-variant-numeric: tabular-nums;
     }
 
     /* Exact MenuPopoverView.width = 300px, pixel-accurate 20px Tahoe corners + smooth curved beak */
@@ -2226,7 +2761,7 @@
       position: relative;
       z-index: 2;
       padding: 12px 14px 14px;
-      color: #1d1d1f;
+      color: rgba(0, 0, 0, 0.78);
     }
 
     .mp-head {
@@ -2239,41 +2774,57 @@
     .mp-brand {
       font-size: 13px;
       font-weight: 600;
-      letter-spacing: -0.01em;
-      color: #1d1d1f;
+      color: rgba(0, 0, 0, 0.78);
     }
 
+    /* Exact MenuPopover.swift vertical spacing: status top 12, warn/badge top 4, buttons top 10, divider top 12 */
     .mp-body {
       padding: 12px 0 12px;
       text-align: center;
-      min-height: 98px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
     }
 
     .mp-status {
       font-size: 15px;
       font-weight: 600;
-      letter-spacing: -0.018em;
       line-height: 1.24;
-      color: #1d1d1f;
-      margin-bottom: 4px;
+      color: rgba(0, 0, 0, 0.78);
+      margin: 0;
+    }
+
+    .mp-status.is-countdown {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .mp-clock {
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .mp-clock .roll-slot {
+      height: 1.24em;
+      line-height: 1.24;
+      vertical-align: middle;
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+      mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
     }
 
     .mp-status.is-paused {
-      color: rgba(29, 29, 31, 0.62);
-      margin-bottom: 0;
+      color: rgba(0, 0, 0, 0.50);
     }
 
     .mp-warn {
       font-size: 11px;
-      font-weight: 500;
-      color: #c2640a;
-      margin-top: -2px;
-      margin-bottom: 4px;
+      font-weight: 400;
+      line-height: 1.3;
+      color: #ef8200;
+      margin-top: 4px;
     }
 
     .mp-app-badge {
@@ -2282,8 +2833,24 @@
       gap: 6px;
       font-size: 13px;
       font-weight: 400;
-      color: rgba(29, 29, 31, 0.62);
-      margin-bottom: 4px;
+      line-height: 1.25;
+      color: rgba(0, 0, 0, 0.50);
+      margin-top: 4px;
+    }
+
+    .mp-app-badge svg {
+      width: 16px;
+      height: 16px;
+      flex: none;
+      display: block;
+    }
+
+    .mp-actions {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
     }
 
     .mp-btn-row {
@@ -2293,46 +2860,50 @@
       gap: 6px;
     }
 
-    /* Exact macOS Tahoe .controlSize(.small) .buttonStyle(.bordered / .borderedProminent) */
+    /* Calibrated to real macOS popover screenshot: 5px radius, 20px height, 11px regular */
     .mp-btn {
       appearance: none;
-      height: 23px;
-      padding: 0 10.5px;
-      border-radius: 999px;
+      height: 20px;
+      padding: 0 10px;
+      border-radius: 5px;
       border: 0;
-      background: rgba(0, 122, 255, 0.11);
-      box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.55);
-      color: #007aff;
+      background: rgba(55, 85, 155, 0.095);
+      box-shadow: none;
+      color: #006ee6;
       font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 500;
+      font-size: 11px;
+      font-weight: 400;
       line-height: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background-color 0.12s ease;
+      transition: background-color 0.12s ease, color 0.12s ease;
     }
 
-    .mp-btn:hover {
-      background: rgba(0, 122, 255, 0.17);
+    .mp-btn:hover:not(:disabled) {
+      background: rgba(55, 85, 155, 0.155);
+    }
+
+    .mp-btn:disabled {
+      background: rgba(0, 0, 0, 0.04);
+      color: rgba(0, 0, 0, 0.28);
+      cursor: default;
     }
 
     .mp-btn.is-primary {
       background: #007aff;
       color: #ffffff;
-      box-shadow:
-        inset 0 0.5px 0 rgba(255, 255, 255, 0.32),
-        0 1.5px 4px rgba(0, 122, 255, 0.30);
+      box-shadow: none;
     }
 
-    .mp-btn.is-primary:hover {
+    .mp-btn.is-primary:hover:not(:disabled) {
       background: #006be0;
     }
 
     /* Divider().padding(.top, 12) + HStack .padding(.top, 8) from MenuPopover.swift */
     .mp-foot {
-      border-top: 1px solid rgba(0, 0, 0, 0.08);
+      border-top: 1px solid rgba(0, 0, 0, 0.09);
       padding-top: 8px;
       display: flex;
       align-items: center;
@@ -2355,10 +2926,60 @@
       text-decoration: underline;
     }
 
+    .mp-stage-footer {
+      position: relative;
+      z-index: 3;
+      margin-top: auto;
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mp-kind-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.20);
+      border: 0.5px solid rgba(255, 255, 255, 0.34);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .mp-kind-toggle[hidden] {
+      display: none;
+    }
+
+    .mp-kind-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.88);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .mp-kind-btn:hover {
+      color: #ffffff;
+    }
+
+    .mp-kind-btn[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.88);
+      color: rgba(0, 0, 0, 0.78);
+    }
+
     .mp-toast {
       position: relative;
       z-index: 3;
-      margin-top: 10px;
       text-align: center;
       font-size: 10.5px;
       font-weight: 500;
@@ -2373,8 +2994,7 @@
     .p-closing {
       position: relative;
       margin: 0;
-      padding: 4.8rem 1.2rem 2.6rem;
-      border-top: 1px solid var(--p-border);
+      padding: 6rem 1.2rem 4rem;
       background: radial-gradient(56% 62% at 50% 42%, rgba(255, 255, 255, 0.72), transparent 76%);
       text-align: center;
       display: flex;
@@ -2393,9 +3013,9 @@
     .p-closing-quote {
       margin: 0;
       font-family: var(--p-sans);
-      font-size: clamp(1.65rem, 3.1vw, 2.25rem);
+      font-size: var(--t-h2);
       font-weight: var(--p-h-weight);
-      line-height: 1.18;
+      line-height: 1.1;
       letter-spacing: var(--p-h2-track);
       color: var(--p-ink);
       max-width: 24ch;
@@ -2404,7 +3024,7 @@
 
     .p-closing-punch {
       margin: 0.85rem 0 0;
-      font-size: 0.98rem;
+      font-size: var(--t-lead);
       color: var(--p-muted);
     }
 
@@ -2536,9 +3156,6 @@
         padding: 1.25rem 0;
         border-left: 0;
       }
-      .p-metric-card + .p-metric-card {
-        border-top: 1px solid var(--p-border-soft);
-      }
       .p-metric-k {
         grid-column: 1;
         grid-row: 1;
@@ -2554,6 +3171,12 @@
         margin: 0.1rem 0 0;
         max-width: none;
         align-self: center;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .stage-menubar-left > span:nth-child(n+3) {
+        display: none;
       }
     }
 
@@ -2578,6 +3201,16 @@
         padding: 0.36rem 0.66rem;
         font-size: 0.78rem;
         white-space: nowrap;
+      }
+      .ms-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .ms-kpi:last-child .ms-kpi-k {
+        font-size: 11.5px;
+      }
+      .ms-app-row {
+        grid-template-columns: minmax(0, 152px) minmax(0, 1fr) 48px;
+        gap: 8px;
       }
     }
   </style>
@@ -2667,35 +3300,93 @@
 
         <div class="break-stage" id="break-stage" data-scene="sonoma" data-daypart="day" data-mode="long" tabindex="0">
           <div class="scene-stack" aria-hidden="true">
-            <img class="scene-img is-active" data-scene-img="sonoma" src="./assets/wall-sonoma.webp" alt="" />
+            <img class="scene-img scene-img-day" data-scene-img="sonoma-day" src="./assets/wall-sonoma.webp" alt="" />
+            <img class="scene-img scene-img-night" data-scene-img="sonoma-night" src="./assets/wall-sonoma-night.webp" alt="" loading="lazy" />
+
+            <div class="mock-app-window">
+              <div class="mock-app-sidebar">
+                <div class="mock-app-dots"><span></span><span></span><span></span></div>
+                <div class="mock-app-list">
+                  <div class="mock-app-item is-selected">
+                    <span class="mock-line" style="width: 74%;"></span>
+                    <span class="mock-line is-sub" style="width: 52%;"></span>
+                  </div>
+                  <div class="mock-app-item">
+                    <span class="mock-line" style="width: 66%;"></span>
+                    <span class="mock-line is-sub" style="width: 44%;"></span>
+                  </div>
+                  <div class="mock-app-item">
+                    <span class="mock-line" style="width: 58%;"></span>
+                    <span class="mock-line is-sub" style="width: 48%;"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="mock-app-main">
+                <span class="mock-line is-title"></span>
+                <div class="mock-app-para">
+                  <span class="mock-line" style="width: 92%;"></span>
+                  <span class="mock-line" style="width: 86%;"></span>
+                  <span class="mock-line" style="width: 78%;"></span>
+                </div>
+                <div class="mock-app-para">
+                  <span class="mock-line" style="width: 88%;"></span>
+                  <span class="mock-line" style="width: 94%;"></span>
+                  <span class="mock-line" style="width: 64%;"></span>
+                </div>
+                <div class="mock-app-para">
+                  <span class="mock-line" style="width: 82%;"></span>
+                  <span class="mock-line" style="width: 70%;"></span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="shade-contrast" aria-hidden="true"></div>
           <div class="shade-daypart" aria-hidden="true"></div>
           <div class="shade-midnight" aria-hidden="true"></div>
           <div class="shade-short" aria-hidden="true"></div>
-          <div class="shade-bottom" aria-hidden="true"></div>
 
           <div class="prebreak-layer" id="prebreak-layer">
+            <div class="stage-menubar" aria-hidden="true">
+              <div class="stage-menubar-left">
+                <span class="stage-menubar-app">Notes</span>
+                <span>File</span>
+                <span>Edit</span>
+                <span>View</span>
+              </div>
+              <div class="stage-menubar-right">
+                <svg class="stage-menubar-ring" viewBox="0 0 16 16" fill="none">
+                  <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4" opacity="0.82"/>
+                  <path d="M8 4.2 A3.8 3.8 0 1 1 5.3 10.7 L8 8 Z" fill="currentColor" opacity="0.82"/>
+                </svg>
+                <span class="stage-menubar-time">10:42</span>
+              </div>
+            </div>
+
             <div class="island-shell" role="group" aria-label="Pre-break notch reminder">
-              <p class="island-sentence">
-                <span>Long break in&nbsp;</span><span class="island-num" id="island-sec">10</span><span>&nbsp;s</span>
-              </p>
-              <div class="island-actions">
-                <button type="button" class="island-btn skip" id="island-skip">Skip Break</button>
-                <button type="button" class="island-btn snooze" id="island-snooze">Snooze 5 Min</button>
-                <button type="button" class="island-btn now" id="island-now">Break now</button>
+              <div class="island-rim" aria-hidden="true"></div>
+              <div class="island-content">
+                <p class="island-sentence">
+                  <span>Short break in&nbsp;</span><span class="island-num" id="island-sec">15</span><span>&nbsp;s</span>
+                </p>
+                <div class="island-actions">
+                  <button type="button" class="island-btn skip" id="island-skip">Skip Break</button>
+                  <button type="button" class="island-btn snooze" id="island-snooze">Snooze 5 Min</button>
+                  <button type="button" class="island-btn now" id="island-now">Break now</button>
+                </div>
               </div>
             </div>
 
             <div class="cursor-pill" id="cursor-pill" aria-hidden="true">
-              <span>Long break in&nbsp;</span><span class="pill-num" id="pill-sec">10</span><span>&nbsp;s</span>
+              <span>Short break in&nbsp;</span><span class="pill-num" id="pill-sec">10</span><span>&nbsp;s</span>
             </div>
           </div>
 
           <div class="break-overlay">
-            <p class="break-clock" id="break-clock"><span class="sr-only">4:47</span><span class="roll-row" aria-hidden="true"></span></p>
-            <p class="break-quote" id="break-quote" title="Click for another rest prompt"><span class="sr-only">Look far. Then a little farther.</span><span class="glass-text" aria-hidden="true" data-text="Look far. Then a little farther.">Look far. Then a little farther.</span></p>
+            <div class="long-content">
+              <p class="break-clock" id="break-clock"><span class="sr-only">4:47</span><span class="roll-row" aria-hidden="true"></span></p>
+              <p class="break-quote" id="break-quote" title="Click for another rest prompt"><span class="sr-only">Look far. Then a little farther.</span><span class="glass-text" aria-hidden="true" data-text="Look far. Then a little farther.">Look far. Then a little farther.</span></p>
+            </div>
             <p class="short-prompt" id="short-prompt" title="Click for another short prompt"><span class="sr-only">Look far away</span><span class="glass-text" aria-hidden="true" data-text="Look far away">Look far away</span></p>
 
             <div class="break-controls">
@@ -2766,11 +3457,11 @@
               </div>
               <div class="ms-tabs">
                 <div class="ms-tab">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5.4 8.2h10.2v3.9a5.1 5.1 0 0 1-10.2 0V8.2z"/>
-                    <ellipse cx="10.5" cy="8.2" rx="5.1" ry="1.45" fill="currentColor" fill-opacity="0.22"/>
-                    <path d="M15.6 9.3h1.6a2 2 0 0 1 0 4h-1.8"/>
-                    <path d="M4.2 18.6h12.6"/>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="10.8" cy="7.6" rx="5.3" ry="1.55"/>
+                    <path d="M5.5 7.6v3.7c0 2.85 2.15 4.9 5.3 4.9s5.3-2.05 5.3-4.9V7.6"/>
+                    <path d="M16.1 9h1.6a2.05 2.05 0 0 1 0 4.1h-1.8"/>
+                    <path d="M3.5 16.5c1.5 1.85 4.15 2.75 7.3 2.75s5.8-.9 7.3-2.75"/>
                   </svg>
                   <span>Breaks</span>
                 </div>
@@ -2800,68 +3491,86 @@
               </div>
             </div>
 
-            <div class="ms-sheet">
-              <div class="ms-sec">
-                <div class="ms-top-row">
-                  <span class="ms-date" id="ms-date">Today · Mon, Oct 19</span>
-                  <button type="button" class="ms-back-btn" id="ms-back" hidden>Back to today</button>
+            <div class="ms-window-body">
+              <div class="ms-sheet">
+                <div class="ms-sec">
+                  <div class="ms-top-row">
+                    <span class="ms-date" id="ms-date">Today · Mon, Oct 19</span>
+                    <button type="button" class="ms-back-btn" id="ms-back" hidden>Back to today</button>
+                  </div>
+                  <div class="ms-kpis" id="ms-kpis">
+                    <div class="ms-kpi">
+                      <div class="ms-kpi-k">Rhythm score</div>
+                      <div class="ms-kpi-v" id="ms-score">82</div>
+                    </div>
+                    <div class="ms-kpi">
+                      <div class="ms-kpi-k">Screen time</div>
+                      <div class="ms-kpi-v" id="ms-screen">4<span class="ms-kpi-u">h</span> 42<span class="ms-kpi-u">m</span></div>
+                    </div>
+                    <div class="ms-kpi">
+                      <div class="ms-kpi-k">Breaks taken</div>
+                      <div class="ms-kpi-v" id="ms-breaks">14</div>
+                    </div>
+                    <div class="ms-kpi">
+                      <div class="ms-kpi-k">Longest stretch</div>
+                      <div class="ms-kpi-v" id="ms-longest">47<span class="ms-kpi-u">m</span></div>
+                    </div>
+                  </div>
                 </div>
-                <div class="ms-kpis">
-                  <div class="ms-kpi">
-                    <div class="ms-kpi-k">Rhythm score</div>
-                    <div class="ms-kpi-v" id="ms-score">78</div>
+
+                <div class="ms-empty" id="ms-empty" hidden>
+                  <div class="ms-empty-title">No breaks yet</div>
+                  <div class="ms-empty-msg">After your first break, you'll see your daily work time and breaks here.</div>
+                  <button type="button" class="ms-restore-btn" id="ms-restore">Restore preview</button>
+                </div>
+
+                <div class="ms-sec" id="ms-stretches-sec">
+                  <div class="ms-subhead">
+                    <span class="ms-title" id="ms-stretch-title">Focus stretches</span>
+                    <span class="ms-legend" id="ms-stretch-legend"><span class="ms-legend-dot"></span>Solid &gt; 40m</span>
                   </div>
-                  <div class="ms-kpi">
-                    <div class="ms-kpi-k">Screen time</div>
-                    <div class="ms-kpi-v" id="ms-screen">4<span class="ms-kpi-u">h</span> 42<span class="ms-kpi-u">m</span></div>
+                  <div class="ms-stretches" id="ms-stretches"></div>
+                </div>
+
+                <div class="ms-sec" id="ms-trend-sec">
+                  <div class="ms-subhead">
+                    <span class="ms-title">Screen trend</span>
+                    <div class="ms-seg" role="group" aria-label="Trend range">
+                      <button type="button" id="ms-range-7d" aria-pressed="true">7D</button>
+                      <button type="button" id="ms-range-30d" aria-pressed="false">30D</button>
+                    </div>
                   </div>
-                  <div class="ms-kpi">
-                    <div class="ms-kpi-k">Breaks taken</div>
-                    <div class="ms-kpi-v" id="ms-breaks">14</div>
+                  <div class="ms-chart-wrap">
+                    <div class="ms-gridlines" id="ms-gridlines"></div>
+                    <div class="ms-bars is-7d" id="ms-bars" tabindex="0" role="listbox" aria-label="Screen trend"></div>
+                    <div class="ms-axis-30" id="ms-axis-30" hidden></div>
                   </div>
-                  <div class="ms-kpi">
-                    <div class="ms-kpi-k">Longest stretch</div>
-                    <div class="ms-kpi-v" id="ms-longest">47<span class="ms-kpi-u">m</span></div>
+                </div>
+
+                <div class="ms-sec" id="ms-apps-sec">
+                  <div class="ms-subhead">
+                    <span class="ms-title">Apps</span>
                   </div>
+                  <div class="ms-apps" id="ms-apps"></div>
                 </div>
               </div>
 
-              <div class="ms-sec">
-                <div class="ms-subhead">
-                  <span class="ms-title" id="ms-stretch-title">Focus stretches</span>
-                  <span class="ms-legend" id="ms-stretch-legend"><span class="ms-legend-dot"></span>Solid &gt; 40m</span>
-                </div>
-                <div class="ms-stretches" id="ms-stretches"></div>
+              <div class="ms-footer">
+                <span id="ms-footer-note">Kept locally for 30 days</span>
+                <button type="button" class="ms-clear-btn" id="ms-clear">Clear History…</button>
               </div>
 
-              <div class="ms-sec">
-                <div class="ms-subhead">
-                  <span class="ms-title">Screen trend</span>
-                  <div class="ms-seg" role="group" aria-label="Trend range">
-                    <button type="button" id="ms-range-7d" aria-pressed="true">7D</button>
-                    <button type="button" id="ms-range-30d" aria-pressed="false">30D</button>
-                  </div>
-                </div>
-                <div class="ms-chart-wrap">
-                  <div class="ms-gridlines" id="ms-gridlines"></div>
-                  <div class="ms-bars is-7d" id="ms-bars"></div>
-                  <div class="ms-axis-30" id="ms-axis-30" hidden>
-                    <span>9/20</span><span>9/29</span><span>10/9</span><span class="is-today">Today</span>
+              <div class="ms-modal-backdrop" id="ms-clear-modal" hidden>
+                <div class="ms-alert" role="alertdialog" aria-modal="true" aria-labelledby="ms-alert-title" aria-describedby="ms-alert-body">
+                  <img class="ms-alert-icon" src="./assets/app-icon.webp" alt="" width="52" height="52" />
+                  <h3 class="ms-alert-title" id="ms-alert-title">Clear all break history?</h3>
+                  <p class="ms-alert-body" id="ms-alert-body">This permanently deletes the break history on this Mac.</p>
+                  <div class="ms-alert-actions">
+                    <button type="button" class="ms-alert-btn is-destructive" id="ms-alert-confirm">Clear</button>
+                    <button type="button" class="ms-alert-btn is-default" id="ms-alert-cancel">Cancel</button>
                   </div>
                 </div>
               </div>
-
-              <div class="ms-sec">
-                <div class="ms-subhead">
-                  <span class="ms-title">Apps</span>
-                </div>
-                <div class="ms-apps" id="ms-apps"></div>
-              </div>
-            </div>
-
-            <div class="ms-footer">
-              <span id="ms-footer-note">Kept locally for 30 days</span>
-              <button type="button" class="ms-clear-btn" id="ms-clear">Clear History...</button>
             </div>
           </div>
 
@@ -2870,7 +3579,6 @@
               <strong>Every stretch, break, and app skip</strong> stays strictly on your Mac for 30 days, helping you spot fatigue without a single byte leaving your machine.
             </p>
 
-            <div class="p-feat-k">Features</div>
             <ul class="p-feat-list">
               <li>
                 <strong>Heads-up notch bar</strong>
@@ -2889,17 +3597,28 @@
         </div>
       </section>
 
-      <!-- 3. QUIET WHEN BUSY (BALANCED 2x3 CHIPS LEFT + SONOMA POPOVER RIGHT) -->
+      <!-- 3. QUIET WHEN BUSY (BALANCED 2x4 CHIPS LEFT + SONOMA POPOVER RIGHT) -->
       <section class="p-sec" id="quiet">
         <div class="p-quiet-grid">
           <div class="p-quiet-col">
-            <div class="p-eyebrow">Zero privacy permissions</div>
             <h2 class="p-h2">Quiet when you're busy. Private by default.</h2>
             <p class="p-sec-desc">
               Pausa never asks for Screen Recording, Accessibility, or Input Monitoring. It reads public macOS state and tells you right in the menu bar why reminders are paused.
             </p>
 
-            <ul class="signal-list" role="tablist" aria-label="Auto-pause states">
+            <ul class="signal-list" role="tablist" aria-label="Menu bar and auto-pause states">
+              <li class="signal-row">
+                <button type="button" class="signal-btn" role="tab" aria-selected="true" data-pop-state="countdown">
+                  <span class="signal-name">Everyday menu bar</span>
+                  <span class="signal-note">Short or long countdown with Break, Snooze budget, and Pause.</span>
+                </button>
+              </li>
+              <li class="signal-row">
+                <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="hardline">
+                  <span class="signal-name">90m hard ceiling</span>
+                  <span class="signal-note">90 min since your last long break (adjustable).</span>
+                </button>
+              </li>
               <li class="signal-row">
                 <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="meeting">
                   <span class="signal-name">Meetings &amp; calls</span>
@@ -2909,7 +3628,7 @@
               <li class="signal-row">
                 <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="browser">
                   <span class="signal-name">Browser calls</span>
-                  <span class="signal-note">Google Meet &amp; web calls inside Chrome, Arc, or Safari.</span>
+                  <span class="signal-note">Web calls in Chrome, Arc, Edge, Brave, or Safari — shown as the browser.</span>
                 </button>
               </li>
               <li class="signal-row">
@@ -2919,21 +3638,21 @@
                 </button>
               </li>
               <li class="signal-row">
+                <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="sharing">
+                  <span class="signal-name">Screen sharing</span>
+                  <span class="signal-note">Stays quiet automatically while you share your screen.</span>
+                </button>
+              </li>
+              <li class="signal-row">
                 <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="fullscreen">
                   <span class="signal-name">Slides &amp; full screen</span>
-                  <span class="signal-note">Keynote decks, screen sharing, games, and Focus Filters.</span>
+                  <span class="signal-note">Keynote decks and full-screen apps or games.</span>
                 </button>
               </li>
               <li class="signal-row">
-                <button type="button" class="signal-btn" role="tab" aria-selected="true" data-pop-state="countdown">
-                  <span class="signal-name">Everyday menu bar</span>
-                  <span class="signal-note">Live countdown with one-click Break, Snooze, or Pause.</span>
-                </button>
-              </li>
-              <li class="signal-row">
-                <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="hardline">
-                  <span class="signal-name">90m hard ceiling</span>
-                  <span class="signal-note">Past 90 continuous minutes, Snooze steps aside for rest.</span>
+                <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="manual">
+                  <span class="signal-name">Manual pause</span>
+                  <span class="signal-note">Reminders paused until midnight, or until you resume.</span>
                 </button>
               </li>
             </ul>
@@ -2969,25 +3688,25 @@
                 <img class="mp-wall-img" id="mp-wall-img" src="" alt="" />
               </div>
 
-              <!-- Light Mode translucent macOS menu bar with Pausa pie-timer centered over beak -->
+              <!-- Light Mode translucent macOS menu bar with dynamic 16x16 Pausa pie-timer centered over beak -->
               <div class="mp-menubar" aria-hidden="true">
                 <span class="mp-mb-side mp-mb-left">
                   <span class="mp-mb-icon">
-                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="4" width="11" height="8" rx="2"/><path d="M13.8 6.5v3" stroke-linecap="round"/><rect x="3.2" y="5.7" width="6.2" height="4.6" rx="0.8" fill="currentColor" stroke="none"/></svg>
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="4" width="11" height="8" rx="2"/><path d="M13.8 6.5v3" stroke-linecap="round"/><rect x="3.2" y="5.7" width="6.2" height="4.6" rx="0.8" fill="currentColor" stroke="none"/></svg>
                   </span>
                 </span>
-                <span class="mp-mb-pausa">
-                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                    <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/>
-                    <path d="M8 8 L8 2 A6 6 0 0 1 13.2 11 Z" fill="currentColor"/>
+                <span class="mp-mb-pausa" id="mp-mb-pausa">
+                  <svg id="mp-mb-ring" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <circle id="mp-mb-circle" cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/>
+                    <path id="mp-mb-pie" d="M 8 8 L 8 3.5 A 4.5 4.5 0 0 1 12.5 8 Z" fill="currentColor"/>
                   </svg>
                   <span id="mp-mb-clock" style="display:none"></span>
                 </span>
                 <span class="mp-mb-side mp-mb-right">
                   <span class="mp-mb-icon">
-                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 6.2a8 8 0 0 1 11 0M4.8 8.8a4.7 4.7 0 0 1 6.4 0"/><circle cx="8" cy="11.5" r="1.1" fill="currentColor" stroke="none"/></svg>
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 6.2a8 8 0 0 1 11 0M4.8 8.8a4.7 4.7 0 0 1 6.4 0"/><circle cx="8" cy="11.5" r="1.1" fill="currentColor" stroke="none"/></svg>
                   </span>
-                  <span>2:14 PM</span>
+                  <span class="mp-mb-time">2:14 PM</span>
                 </span>
               </div>
 
@@ -3017,7 +3736,13 @@
                 </div>
               </div>
 
-              <div class="mp-toast" id="mp-toast"></div>
+              <div class="mp-stage-footer">
+                <div class="mp-kind-toggle" id="mp-kind-toggle" role="group" aria-label="Next break type">
+                  <button type="button" class="mp-kind-btn" data-pop-kind="short" aria-pressed="true">Short break</button>
+                  <button type="button" class="mp-kind-btn" data-pop-kind="long" aria-pressed="false">Long break</button>
+                </div>
+                <div class="mp-toast" id="mp-toast"></div>
+              </div>
           </div>
         </div>
 
@@ -3066,30 +3791,31 @@
           "The light is good outside. Go borrow a little.",
           "Clouds are never in a hurry, and never late.",
           "Drink some water. Your brain is mostly made of it.",
-          "Stand up and stretch, as unapologetically as a cat.",
-          "Drop your shoulders. Yes, like that."
+          "Stand up and stretch, unapologetically like a cat.",
+          "Drop your shoulders. Yes, right there."
         ],
         evening: [
           "You've covered plenty of ground today. Rest a bit.",
           "Stretch slowly and let half the day's tension slide off.",
           "Have a sip of warm water. Nothing on screen is running away.",
-          "Evenings are for going slow.",
-          "Make a warm tea. Maybe skip the coffee.",
-          "The night outside is quiet. You can be too."
+          "Evening work goes smoother at half a beat slower.",
+          "Make a warm herbal tea; late coffee only borrows from tomorrow.",
+          "The street outside has quieted down. Let your breathing match it."
         ],
         midnight: [
           "It's late. Leave tomorrow's knots for a rested mind.",
           "Hit save, close the lid, and call it a night.",
           "It's quiet enough to hear the cooling fan. Time to rest your eyes.",
-          "Sleeping now is the best gift to tomorrow's you.",
-          "That's all for today. Good night."
+          "A pillow beats a monitor at this hour, hands down.",
+          "That's all for today. Good night.",
+          "The night is deep. Hand the rest over to tomorrow and sleep well."
         ],
         short: [
           "Look far away",
           "Blink slowly",
           "Drop your shoulders",
           "Unclench your jaw",
-          "Take one slow breath",
+          "Take a slow breath",
           "Soften your gaze"
         ]
       };
@@ -3097,11 +3823,11 @@
       const CAPTIONS = {
         long: {
           day: "Mirrors your macOS wallpaper or live Aerial video, softly dimmed so Liquid Glass stays easy on the eyes.",
-          evening: "After 18:00, Pausa gently dims the canvas and shifts prompts toward winding down.",
+          evening: "After 18:00, Pausa switches to the dark wallpaper frame and shifts prompts toward winding down.",
           midnight: "After 23:00, late-night glass lowers screen brightness and nudges you to call it a night."
         },
-        short: "Short break (20 seconds every 20 minutes): blurs the screen click-through and wipes the prompt left to right.",
-        "heads-up": "30 seconds before a break: a Dynamic Island notch bar joined at 10s by a frosted pill near your cursor (move mouse over stage).",
+        short: "Short break (20 seconds every 20 minutes): blurs your active window click-through and wipes the prompt left to right.",
+        "heads-up": "30 seconds before a break: a notch bar drops in, joined for the last 10 seconds by a frosted pill near your cursor (demo loops 15 s).",
         hardline: "Past 90 minutes of continuous screen time, Snooze and Space-to-skip step aside so a real rest finally happens."
       };
 
@@ -3119,24 +3845,34 @@
       const urgentBtn = document.getElementById("urgent-btn");
       const islandSecEl = document.getElementById("island-sec");
       const pillSecEl = document.getElementById("pill-sec");
+      const cursorPill = document.getElementById("cursor-pill");
       const islandSkipBtn = document.getElementById("island-skip");
       const islandSnoozeBtn = document.getElementById("island-snooze");
       const islandNowBtn = document.getElementById("island-now");
 
-      let daypart = "day";
+      const initialDaypart = () => {
+        const h = new Date().getHours();
+        if (h >= 5 && h <= 17) return "day";
+        if (h >= 18 && h <= 22) return "evening";
+        return "midnight";
+      };
+
+      let daypart = initialDaypart();
       let mode = "long";
       let quoteIdx = { day: 0, evening: 0, midnight: 0, short: 0 };
       let remaining = 4 * 60 + 47;
-      let preBreakSec = 10;
+      let preBreakSec = 15;
       let shortStart = performance.now();
       let shortRaf = 0;
+      let modeShownAt = performance.now();
       let dismissed = false;
       let pointerInsideStage = false;
+      let stagePt = 0.8;
 
       const syncScale = () => {
         const h = stage.clientHeight || 520;
-        const pt = Math.max(0.54, Math.min(1.05, h / 820));
-        stage.style.setProperty("--pt", pt.toFixed(3) + "px");
+        stagePt = Math.max(0.54, Math.min(1.05, h / 820));
+        stage.style.setProperty("--pt", stagePt.toFixed(3) + "px");
       };
       syncScale();
       if ("ResizeObserver" in window) {
@@ -3175,7 +3911,7 @@
             if (prevChars[i] === nextChars[i]) continue;
             const slot = slots[i];
             if (!slot) continue;
-            const delayMs = staggerIdx * 18;
+            const delayMs = staggerIdx * 26;
             staggerIdx++;
             Array.from(slot.querySelectorAll(".roll-exit")).forEach((n) => n.remove());
             const oldSpan = slot.firstElementChild;
@@ -3201,13 +3937,18 @@
       const islandRow = document.createElement("span");
       islandRow.className = "roll-row";
       islandSecEl.appendChild(islandRow);
-      const islandRoller = createRoller(islandRow, "10", false);
+      const islandRoller = createRoller(islandRow, "15", false);
 
       pillSecEl.textContent = "";
       const pillRow = document.createElement("span");
       pillRow.className = "roll-row";
       pillSecEl.appendChild(pillRow);
       const pillRoller = createRoller(pillRow, "10", false);
+
+      const syncCursorPillVisibility = () => {
+        const show = mode === "heads-up" && !dismissed && preBreakSec <= 10;
+        cursorPill.classList.toggle("is-visible", show);
+      };
 
       const setGlassText = (el, text) => {
         const sr = el.querySelector(".sr-only");
@@ -3258,11 +3999,14 @@
 
       const resumeStage = () => {
         dismissed = false;
+        modeShownAt = performance.now();
         stage.classList.remove("is-dismissed");
+        syncCursorPillVisibility();
         if (mode === "short") { shortStart = performance.now(); runShortWipe(); }
       };
 
       const HOLD_MS = 2000;
+      const SPACE_GRACE_MS = 500;
       let holdStart = 0, holdRaf = 0, holding = false;
 
       const cancelHold = () => {
@@ -3277,6 +4021,7 @@
         dismissed = true;
         cancelHold();
         stage.classList.add("is-dismissed");
+        syncCursorPillVisibility();
         afterMsg.textContent = msg;
       };
 
@@ -3304,16 +4049,23 @@
         updateQuote(false);
         updateCaption();
         if (dismissed) resumeStage();
+        syncCursorPillVisibility();
         if (mode === "short") { shortStart = performance.now(); runShortWipe(); }
         else cancelAnimationFrame(shortRaf);
       };
 
+      applyState();
+
       setInterval(() => {
         if (reduceMotion || dismissed || document.hidden) return;
         if (mode === "heads-up") {
-          preBreakSec = preBreakSec > 1 ? preBreakSec - 1 : 10;
+          const prevSec = preBreakSec;
+          preBreakSec = preBreakSec > 1 ? preBreakSec - 1 : 15;
           islandRoller.set(String(preBreakSec), true);
-          pillRoller.set(String(preBreakSec), true);
+          if (preBreakSec <= 10) {
+            pillRoller.set(String(preBreakSec), prevSec <= 10 && prevSec > 1);
+          }
+          syncCursorPillVisibility();
           return;
         }
         if (mode === "short") return;
@@ -3324,10 +4076,11 @@
       document.querySelectorAll("[data-daypart-btn]").forEach((b) => b.addEventListener("click", () => { daypart = b.dataset.daypartBtn; applyState(); }));
       document.querySelectorAll("[data-mode-btn]").forEach((b) => b.addEventListener("click", () => {
         mode = b.dataset.modeBtn;
+        modeShownAt = performance.now();
         remaining = 4 * 60 + 47;
-        preBreakSec = 10;
+        preBreakSec = 15;
         clockRoller.set(formatClock(remaining), false);
-        islandRoller.set("10", false);
+        islandRoller.set("15", false);
         pillRoller.set("10", false);
         applyState();
       }));
@@ -3336,9 +4089,9 @@
       shortEl.addEventListener("click", () => updateQuote(true));
       quoteCycleBtn.addEventListener("click", () => updateQuote(true));
       resetBtn.addEventListener("click", resumeStage);
-      islandSkipBtn.addEventListener("click", () => dismissStage("Break skipped from the heads-up bar."));
+      islandSkipBtn.addEventListener("click", () => dismissStage("Short break skipped from the heads-up bar."));
       islandSnoozeBtn.addEventListener("click", () => dismissStage("Snoozed 5 min without leaving your window."));
-      islandNowBtn.addEventListener("click", () => { mode = "long"; remaining = 5 * 60; clockRoller.set(formatClock(remaining), false); applyState(); });
+      islandNowBtn.addEventListener("click", () => { mode = "short"; modeShownAt = performance.now(); applyState(); });
       document.querySelectorAll("[data-snooze]").forEach((b) => b.addEventListener("click", () => dismissStage(`Snoozed ${b.dataset.snooze} min within your 30-minute budget.`)));
       urgentBtn.addEventListener("click", () => dismissStage("Reminders paused for an urgent task."));
 
@@ -3348,13 +4101,24 @@
       holdBtn.addEventListener("lostpointercapture", cancelHold);
 
       stage.addEventListener("pointerenter", () => { pointerInsideStage = true; });
-      stage.addEventListener("pointerleave", () => { pointerInsideStage = false; stage.style.setProperty("--pill-x", "62%"); stage.style.setProperty("--pill-y", "62%"); });
+      stage.addEventListener("pointerleave", () => { pointerInsideStage = false; stage.style.setProperty("--pill-x", "58%"); stage.style.setProperty("--pill-y", "54%"); });
       stage.addEventListener("pointermove", (e) => {
         if (mode !== "heads-up" || reduceMotion) return;
         const r = stage.getBoundingClientRect();
         if (!r.width || !r.height) return;
-        stage.style.setProperty("--pill-x", Math.min(84, Math.max(18, ((e.clientX - r.left + 44) / r.width) * 100)).toFixed(1) + "%");
-        stage.style.setProperty("--pill-y", Math.min(86, Math.max(36, ((e.clientY - r.top + 26) / r.height) * 100)).toFixed(1) + "%");
+        const offX = 16 * stagePt;
+        const offY = 20 * stagePt;
+        const pw = cursorPill.offsetWidth || 120;
+        const ph = cursorPill.offsetHeight || 26;
+        const pad = 8;
+        let x = e.clientX - r.left + offX;
+        let y = e.clientY - r.top + offY;
+        if (x + pw > r.width - pad) x = e.clientX - r.left - offX - pw;
+        if (y + ph > r.height - pad) y = e.clientY - r.top - offY - ph;
+        x = Math.min(Math.max(x, pad), Math.max(pad, r.width - pw - pad));
+        y = Math.min(Math.max(y, pad), Math.max(pad, r.height - ph - pad));
+        stage.style.setProperty("--pill-x", `${x.toFixed(1)}px`);
+        stage.style.setProperty("--pill-y", `${y.toFixed(1)}px`);
       });
 
       window.addEventListener("keydown", (e) => {
@@ -3362,7 +4126,7 @@
         if (!pointerInsideStage && !stage.contains(document.activeElement)) return;
         if (mode === "heads-up") return;
         e.preventDefault();
-        if (!e.repeat) beginHold();
+        if (!e.repeat && performance.now() - modeShownAt >= SPACE_GRACE_MS) beginHold();
       });
       window.addEventListener("keyup", (e) => { if (e.code === "Space") cancelHold(); });
       window.addEventListener("blur", cancelHold);
@@ -3379,46 +4143,54 @@
         keynote:`<svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#007aff"/><rect x="6" y="6" width="12" height="7" rx="1.4" fill="#ffffff"/><path d="M12 13v5M8.5 18h7" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="9.5" r="2" fill="#34c759"/></svg>`
       };
 
-      // Realistic 30-day dataset anchored on exact real screenshots (Mon Oct 19 = Today, Thu Oct 15 = 100 score!)
+      // Exact replica of Sources/Pausa/Debug/StatsSnapshot.swift rows(example) + Stats.swift math (now = Mon 2026-10-19 15:00).
+      // stretches in (fractional) minutes; app minutes = floor(seconds/60) as the app displays; [key,name,mins,skips]; breakSec = completed short(20s)+long(300s).
       const DAYS_30 = [
-        { short: "9/20", title: "Sun, Sep 20", mins: 208, score: 86, breaks: 10, stretches: [19,20,18,22,20,19,21,18,20], apps: [["cursor","Cursor",104,0],["vscode","Visual Studio Code",62,1],["chrome","Google Chrome",42,0]] },
-        { short: "9/21", title: "Mon, Sep 21", mins: 274, score: 81, breaks: 13, stretches: [20,24,19,43,20,18,21,19,20,18], apps: [["cursor","Cursor",142,1],["vscode","Visual Studio Code",84,1],["chrome","Google Chrome",48,0]] },
-        { short: "9/22", title: "Tue, Sep 22", mins: 236, score: 92, breaks: 12, stretches: [18,20,19,21,20,18,20,19,20], apps: [["cursor","Cursor",118,0],["vscode","Visual Studio Code",70,0],["chrome","Google Chrome",48,0]] },
-        { short: "9/23", title: "Wed, Sep 23", mins: 312, score: 74, breaks: 14, stretches: [20,22,49,19,20,38,18,20,19,20], apps: [["cursor","Cursor",168,2],["vscode","Visual Studio Code",92,1],["chrome","Google Chrome",52,0]] },
-        { short: "9/24", title: "Thu, Sep 24", mins: 256, score: 88, breaks: 13, stretches: [19,20,21,18,22,19,20,18,20], apps: [["cursor","Cursor",130,0],["vscode","Visual Studio Code",78,1],["chrome","Google Chrome",48,0]] },
-        { short: "9/25", title: "Fri, Sep 25", mins: 34,  score: 100, breaks: 2, stretches: [16,18], apps: [["chrome","Google Chrome",22,0],["cursor","Cursor",12,0]] },
-        { short: "9/26", title: "Sat, Sep 26", mins: 12,  score: 100, breaks: 1, stretches: [12], apps: [["chrome","Google Chrome",12,0]] },
-        { short: "9/27", title: "Sun, Sep 27", mins: 262, score: 84, breaks: 12, stretches: [20,21,19,42,18,20,19,20,18], apps: [["cursor","Cursor",136,1],["vscode","Visual Studio Code",80,0],["chrome","Google Chrome",46,0]] },
-        { short: "9/28", title: "Mon, Sep 28", mins: 294, score: 79, breaks: 14, stretches: [19,22,45,20,18,21,19,20,18,20], apps: [["cursor","Cursor",154,1],["vscode","Visual Studio Code",88,1],["chrome","Google Chrome",52,0]] },
-        { short: "9/29", title: "Tue, Sep 29", mins: 224, score: 94, breaks: 11, stretches: [18,20,19,20,18,21,19,20], apps: [["cursor","Cursor",116,0],["vscode","Visual Studio Code",66,0],["chrome","Google Chrome",42,0]] },
-        { short: "9/30", title: "Wed, Sep 30", mins: 278, score: 85, breaks: 13, stretches: [20,19,21,36,20,18,20,19,20], apps: [["cursor","Cursor",144,1],["vscode","Visual Studio Code",84,0],["chrome","Google Chrome",50,0]] },
-        { short: "10/1", title: "Thu, Oct 1",  mins: 244, score: 90, breaks: 12, stretches: [19,20,18,20,21,19,18,20], apps: [["cursor","Cursor",126,0],["vscode","Visual Studio Code",74,1],["chrome","Google Chrome",44,0]] },
-        { short: "10/2", title: "Fri, Oct 2",  mins: 56,  score: 100, breaks: 3, stretches: [18,19,19], apps: [["chrome","Google Chrome",32,0],["cursor","Cursor",24,0]] },
-        { short: "10/3", title: "Sat, Oct 3",  mins: 22,  score: 100, breaks: 1, stretches: [20], apps: [["chrome","Google Chrome",22,0]] },
-        { short: "10/4", title: "Sun, Oct 4",  mins: 288, score: 82, breaks: 13, stretches: [20,21,44,19,18,20,20,19,18], apps: [["cursor","Cursor",152,1],["vscode","Visual Studio Code",86,1],["chrome","Google Chrome",50,0]] },
-        { short: "10/5", title: "Mon, Oct 5",  mins: 342, score: 71, breaks: 15, stretches: [20,24,52,19,20,41,18,20,19,20], apps: [["cursor","Cursor",184,2],["vscode","Visual Studio Code",102,2],["chrome","Google Chrome",56,0]] },
-        { short: "10/6", title: "Tue, Oct 6",  mins: 270, score: 87, breaks: 13, stretches: [19,20,21,28,19,20,18,20,19], apps: [["cursor","Cursor",140,1],["vscode","Visual Studio Code",82,0],["chrome","Google Chrome",48,0]] },
-        { short: "10/7", title: "Wed, Oct 7",  mins: 248, score: 91, breaks: 12, stretches: [18,20,19,20,18,21,20,19], apps: [["cursor","Cursor",128,0],["vscode","Visual Studio Code",76,0],["chrome","Google Chrome",44,0]] },
-        { short: "10/8", title: "Thu, Oct 8",  mins: 218, score: 95, breaks: 11, stretches: [18,19,20,19,18,20,19], apps: [["cursor","Cursor",112,0],["vscode","Visual Studio Code",66,0],["chrome","Google Chrome",40,0]] },
-        { short: "10/9", title: "Fri, Oct 9",  mins: 14,  score: 100, breaks: 1, stretches: [14], apps: [["chrome","Google Chrome",14,0]] },
-        { short: "10/10",title: "Sat, Oct 10", mins: 42,  score: 100, breaks: 2, stretches: [20,18], apps: [["chrome","Google Chrome",28,0],["cursor","Cursor",14,0]] },
-        { short: "10/11",title: "Sun, Oct 11", mins: 238, score: 89, breaks: 12, stretches: [19,20,18,24,20,19,18,20], apps: [["cursor","Cursor",124,0],["vscode","Visual Studio Code",70,1],["chrome","Google Chrome",44,0]] },
-        { short: "10/12",title: "Mon, Oct 12", mins: 268, score: 84, breaks: 13, stretches: [20,21,41,19,18,20,19,20], apps: [["cursor","Cursor",138,1],["vscode","Visual Studio Code",82,1],["chrome","Google Chrome",48,0]] },
-        // Exact Last 7 Days matching real macOS screenshots (Tue Oct 13 -> Today Mon Oct 19)
-        { short: "Tue",   title: "Tue, Oct 13", mins: 282, score: 83, breaks: 14, stretches: [20,19,42,20,18,21,19,20,18], apps: [["cursor","Cursor",146,1],["vscode","Visual Studio Code",86,1],["chrome","Google Chrome",50,0]] },
-        { short: "Wed",   title: "Wed, Oct 14", mins: 318, score: 75, breaks: 15, stretches: [20,24,51,19,20,18,22,19,20,18], apps: [["cursor","Cursor",168,2],["vscode","Visual Studio Code",96,1],["chrome","Google Chrome",54,0]] },
-        { short: "Thu",   title: "Thu, Oct 15", mins: 240, score: 100, breaks: 12, stretches: [18,18,17,18,18,17,18,17,18,18,17,18,16], apps: [["cursor","Cursor",120,0],["vscode","Visual Studio Code",74,0],["chrome","Google Chrome",45,0]] },
-        { short: "Fri",   title: "Fri, Oct 16", mins: 210, score: 91, breaks: 11, stretches: [19,20,18,22,19,18,20,19], apps: [["cursor","Cursor",108,0],["vscode","Visual Studio Code",62,1],["chrome","Google Chrome",40,0]] },
-        { short: "Sat",   title: "Sat, Oct 17", mins: 46,  score: 100, breaks: 3, stretches: [16,15,15], apps: [["chrome","Google Chrome",28,0],["cursor","Cursor",18,0]] },
-        { short: "Sun",   title: "Sun, Oct 18", mins: 102, score: 96, breaks: 5, stretches: [20,19,21,20,18], apps: [["cursor","Cursor",54,0],["chrome","Google Chrome",32,0],["vscode","Visual Studio Code",16,0]] },
-        { short: "Today", title: "Today · Mon, Oct 19", mins: 282, score: 78, breaks: 14, stretches: [16,32,16,16,16,16,47,16,16,16,16,16,16,16,16], apps: [["cursor","Cursor",141,1],["vscode","Visual Studio Code",87,2],["chrome","Google Chrome",53,0]] }
+        { short: "9/20", title: "Sun, Sep 20", mins: 245, score: 100, breaks: 9, skipped: 0, breakSec: 740, stretches: [24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5], apps: [["cursor","Cursor",122,0],["vscode","Visual Studio Code",75,0],["chrome","Google Chrome",46,0]] },
+        { short: "9/21", title: "Mon, Sep 21", mins: 310, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8], apps: [["cursor","Cursor",155,0],["vscode","Visual Studio Code",96,0],["chrome","Google Chrome",58,0]] },
+        { short: "9/22", title: "Tue, Sep 22", mins: 275, score: 100, breaks: 10, skipped: 0, breakSec: 760, stretches: [25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0], apps: [["cursor","Cursor",137,0],["vscode","Visual Studio Code",85,0],["chrome","Google Chrome",52,0]] },
+        { short: "9/23", title: "Wed, Sep 23", mins: 360, score: 90, breaks: 14, skipped: 1, breakSec: 1120, stretches: [22.5, 22.5, 22.5, 22.5, 22.5, 22.5, 45.0, 22.5, 22.5, 22.5, 22.5, 22.5, 22.5, 22.5, 22.5], apps: [["cursor","Cursor",180,1],["vscode","Visual Studio Code",111,0],["chrome","Google Chrome",68,0]] },
+        { short: "9/24", title: "Thu, Sep 24", mins: 290, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3], apps: [["cursor","Cursor",145,0],["vscode","Visual Studio Code",89,0],["chrome","Google Chrome",55,0]] },
+        { short: "9/25", title: "Fri, Sep 25", mins: 35, score: 100, breaks: 1, skipped: 0, breakSec: 20, stretches: [17.5, 17.5], apps: [["cursor","Cursor",21,0],["vscode","Visual Studio Code",13,0]] },
+        { short: "9/26", title: "Sat, Sep 26", mins: 0, score: 100, breaks: 0, skipped: 0, breakSec: 0, stretches: [], apps: [] },
+        { short: "9/27", title: "Sun, Sep 27", mins: 295, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7], apps: [["cursor","Cursor",147,0],["vscode","Visual Studio Code",91,0],["chrome","Google Chrome",56,0]] },
+        { short: "9/28", title: "Mon, Sep 28", mins: 340, score: 90, breaks: 13, skipped: 1, breakSec: 1100, stretches: [22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 45.3, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7], apps: [["cursor","Cursor",170,1],["vscode","Visual Studio Code",105,0],["chrome","Google Chrome",64,0]] },
+        { short: "9/29", title: "Tue, Sep 29", mins: 260, score: 100, breaks: 10, skipped: 0, breakSec: 760, stretches: [23.6, 23.6, 23.6, 23.6, 23.6, 23.6, 23.6, 23.6, 23.6, 23.6, 23.6], apps: [["cursor","Cursor",130,0],["vscode","Visual Studio Code",80,0],["chrome","Google Chrome",49,0]] },
+        { short: "9/30", title: "Wed, Sep 30", mins: 315, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2], apps: [["cursor","Cursor",157,0],["vscode","Visual Studio Code",97,0],["chrome","Google Chrome",59,0]] },
+        { short: "10/1", title: "Thu, Oct 1", mins: 280, score: 99, breaks: 10, skipped: 0, breakSec: 760, stretches: [25.45, 25.45, 25.45, 25.45, 25.45, 25.45, 25.45, 25.45, 25.45, 25.45, 25.45], apps: [["cursor","Cursor",140,0],["vscode","Visual Studio Code",86,0],["chrome","Google Chrome",53,0]] },
+        { short: "10/2", title: "Fri, Oct 2", mins: 60, score: 98, breaks: 1, skipped: 0, breakSec: 20, stretches: [30.0, 30.0], apps: [["cursor","Cursor",37,0],["vscode","Visual Studio Code",22,0]] },
+        { short: "10/3", title: "Sat, Oct 3", mins: 15, score: 100, breaks: 1, skipped: 0, breakSec: 20, stretches: [7.5, 7.5], apps: [["cursor","Cursor",9,0],["vscode","Visual Studio Code",5,0]] },
+        { short: "10/4", title: "Sun, Oct 4", mins: 330, score: 91, breaks: 13, skipped: 1, breakSec: 1100, stretches: [22.0, 22.0, 22.0, 22.0, 22.0, 22.0, 44.0, 22.0, 22.0, 22.0, 22.0, 22.0, 22.0, 22.0], apps: [["cursor","Cursor",165,1],["vscode","Visual Studio Code",102,0],["chrome","Google Chrome",62,0]] },
+        { short: "10/5", title: "Mon, Oct 5", mins: 390, score: 91, breaks: 16, skipped: 1, breakSec: 1440, stretches: [21.7, 21.7, 21.7, 21.7, 21.7, 21.7, 21.7, 43.3, 21.7, 21.7, 21.7, 21.7, 21.7, 21.7, 21.7, 21.7, 21.7], apps: [["cursor","Cursor",195,1],["vscode","Visual Studio Code",120,0],["chrome","Google Chrome",74,0]] },
+        { short: "10/6", title: "Tue, Oct 6", mins: 310, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8], apps: [["cursor","Cursor",155,0],["vscode","Visual Studio Code",96,0],["chrome","Google Chrome",58,0]] },
+        { short: "10/7", title: "Wed, Oct 7", mins: 285, score: 100, breaks: 11, skipped: 0, breakSec: 1060, stretches: [23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8], apps: [["cursor","Cursor",142,0],["vscode","Visual Studio Code",88,0],["chrome","Google Chrome",54,0]] },
+        { short: "10/8", title: "Thu, Oct 8", mins: 250, score: 100, breaks: 9, skipped: 0, breakSec: 740, stretches: [25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0], apps: [["cursor","Cursor",125,0],["vscode","Visual Studio Code",77,0],["chrome","Google Chrome",47,0]] },
+        { short: "10/9", title: "Fri, Oct 9", mins: 0, score: 100, breaks: 0, skipped: 0, breakSec: 0, stretches: [], apps: [] },
+        { short: "10/10", title: "Sat, Oct 10", mins: 40, score: 100, breaks: 1, skipped: 0, breakSec: 20, stretches: [20.0, 20.0], apps: [["cursor","Cursor",24,0],["vscode","Visual Studio Code",15,0]] },
+        { short: "10/11", title: "Sun, Oct 11", mins: 270, score: 100, breaks: 10, skipped: 0, breakSec: 760, stretches: [24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5], apps: [["cursor","Cursor",135,0],["vscode","Visual Studio Code",83,0],["chrome","Google Chrome",51,0]] },
+        { short: "10/12", title: "Mon, Oct 12", mins: 305, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [23.46, 23.46, 23.46, 23.46, 23.46, 23.46, 23.46, 23.46, 23.46, 23.46, 23.46, 23.46, 23.46], apps: [["cursor","Cursor",152,0],["vscode","Visual Studio Code",94,0],["chrome","Google Chrome",57,0]] },
+        { short: "Tue", title: "Tue, Oct 13", mins: 282, score: 93, breaks: 12, skipped: 1, breakSec: 1080, stretches: [20.1, 20.1, 20.1, 20.1, 20.1, 40.3, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1], apps: [["cursor","Cursor",141,1],["vscode","Visual Studio Code",87,0],["chrome","Google Chrome",53,0]] },
+        { short: "Wed", title: "Wed, Oct 14", mins: 318, score: 58, breaks: 10, skipped: 4, breakSec: 760, stretches: [21.2, 42.4, 42.4, 21.2, 63.6, 21.2, 21.2, 21.2, 21.2, 21.2, 21.2], apps: [["cursor","Cursor",159,1],["vscode","Visual Studio Code",98,3],["chrome","Google Chrome",60,0]] },
+        { short: "Thu", title: "Thu, Oct 15", mins: 240, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [18.46, 18.46, 18.46, 18.46, 18.46, 18.46, 18.46, 18.46, 18.46, 18.46, 18.46, 18.46, 18.46], apps: [["cursor","Cursor",120,0],["vscode","Visual Studio Code",74,0],["chrome","Google Chrome",45,0]] },
+        { short: "Fri", title: "Fri, Oct 16", mins: 210, score: 94, breaks: 9, skipped: 1, breakSec: 740, stretches: [19.1, 19.1, 19.1, 19.1, 38.2, 19.1, 19.1, 19.1, 19.1, 19.1], apps: [["cursor","Cursor",105,1],["vscode","Visual Studio Code",65,0],["chrome","Google Chrome",39,0]] },
+        { short: "Sat", title: "Sat, Oct 17", mins: 46, score: 100, breaks: 2, skipped: 0, breakSec: 40, stretches: [15.3, 15.3, 15.3], apps: [["cursor","Cursor",28,0],["vscode","Visual Studio Code",17,0]] },
+        { short: "Sun", title: "Sun, Oct 18", mins: 102, score: 100, breaks: 6, skipped: 0, breakSec: 400, stretches: [14.6, 14.6, 14.6, 14.6, 14.6, 14.6, 14.6], apps: [["cursor","Cursor",63,0],["vscode","Visual Studio Code",38,0]] },
+        { short: "Today", title: "Today · Mon, Oct 19", mins: 282, score: 82, breaks: 14, skipped: 3, breakSec: 1120, stretches: [15.7, 31.3, 15.7, 15.7, 15.7, 15.7, 47.0, 15.7, 15.7, 15.7, 15.7, 15.7, 15.7, 15.7, 15.7], apps: [["cursor","Cursor",141,1],["vscode","Visual Studio Code",87,2],["chrome","Google Chrome",53,0]] }
       ];
+
+      const TREND_STEPS = [2, 4, 5, 6, 8, 10, 12, 16, 24];
 
       const fmtDurHtml = (m) => {
         const h = Math.floor(m / 60), r = m % 60;
         if (!h) return `${r}<span class="ms-kpi-u">m</span>`;
         if (!r) return `${h}<span class="ms-kpi-u">h</span>`;
         return `${h}<span class="ms-kpi-u">h</span> ${r}<span class="ms-kpi-u">m</span>`;
+      };
+      const fmtStretchHtml = (m) => {
+        if (m <= 0) return `0<span class="ms-kpi-u">m</span>`;
+        const rounded = Math.max(1, Math.round(m));
+        if (rounded < 100) return `${rounded}<span class="ms-kpi-u">m</span>`;
+        return fmtDurHtml(rounded);
       };
       const fmtDurShort = (m) => m < 60 ? `${m}m` : `${(m / 60).toFixed(1)}h`;
       const fmtDurText = (m) => {
@@ -3427,96 +4199,208 @@
         if (!r) return `${h}h`;
         return `${h}h ${r}m`;
       };
+      const fmtDurationSec = (sec) => {
+        const s = Math.floor(Math.max(0, sec));
+        if (s === 0) return "0 min";
+        if (s < 60) return `${s} sec`;
+        if (s < 3600) return `${Math.floor(s / 60)} min`;
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        return m > 0 ? `${h} hr ${m} min` : `${h} hr`;
+      };
+      const fmtStretchTip = (m) => {
+        const mins = Math.max(1, Math.round(m));
+        if (mins < 60) return `Continuous screen time: ${mins} min`;
+        const h = Math.floor(mins / 60);
+        const r = mins % 60;
+        return `Continuous screen time: ${r > 0 ? `${h} hr ${r} min` : `${h} hr`}`;
+      };
+      const fmtDayTip = (item, isToday) => {
+        const label = isToday ? "Today" : item.title;
+        const breakSec = typeof item.breakSec === "number"
+          ? item.breakSec
+          : (Math.floor(item.breaks / 4) * 300 + (item.breaks - Math.floor(item.breaks / 4)) * 20);
+        const breakWord = item.breaks === 1 ? "break" : "breaks";
+        return `${label}: ${fmtDurationSec(item.mins * 60)} of work, ${item.breaks} ${breakWord} taken, ${fmtDurationSec(breakSec)} on break, ${item.skipped || 0} skipped`;
+      };
 
       const TODAY_IDX = DAYS_30.length - 1;
       let statsRange = "7d";
       let selectedDayIdx = TODAY_IDX;
+      let statsCleared = false;
 
+      const simStatsEl = document.getElementById("sim-stats");
       const msDate = document.getElementById("ms-date");
       const msBack = document.getElementById("ms-back");
+      const msKpis = document.getElementById("ms-kpis");
+      const msEmpty = document.getElementById("ms-empty");
+      const msRestore = document.getElementById("ms-restore");
       const msScore = document.getElementById("ms-score");
       const msScreen = document.getElementById("ms-screen");
       const msBreaks = document.getElementById("ms-breaks");
       const msLongest = document.getElementById("ms-longest");
+      const msStretchSec = document.getElementById("ms-stretches-sec");
       const msStretchTitle = document.getElementById("ms-stretch-title");
       const msStretchLegend = document.getElementById("ms-stretch-legend");
       const msStretches = document.getElementById("ms-stretches");
+      const msTrendSec = document.getElementById("ms-trend-sec");
       const msGrid = document.getElementById("ms-gridlines");
       const msBars = document.getElementById("ms-bars");
       const msAxis30 = document.getElementById("ms-axis-30");
+      const msAppsSec = document.getElementById("ms-apps-sec");
       const msApps = document.getElementById("ms-apps");
-      const msFooterNote = document.getElementById("ms-footer-note");
+      const msClearBtn = document.getElementById("ms-clear");
+      const msClearModal = document.getElementById("ms-clear-modal");
+      const msAlertCancel = document.getElementById("ms-alert-cancel");
+      const msAlertConfirm = document.getElementById("ms-alert-confirm");
 
-      const renderStats = () => {
+      const renderStats = (preserveChartFocus = false) => {
+        simStatsEl.classList.toggle("is-empty", statsCleared);
+        msClearBtn.disabled = statsCleared;
+
+        if (statsCleared) {
+          msDate.textContent = DAYS_30[TODAY_IDX].title;
+          msBack.hidden = true;
+          msKpis.hidden = true;
+          msEmpty.hidden = false;
+          msStretchSec.hidden = true;
+          msTrendSec.hidden = true;
+          msAppsSec.hidden = true;
+          return;
+        }
+
+        msKpis.hidden = false;
+        msEmpty.hidden = true;
+        msStretchSec.hidden = false;
+        msTrendSec.hidden = false;
+
         const d = DAYS_30[selectedDayIdx];
-        const longest = Math.max(...d.stretches);
+        const longest = d.stretches.length ? Math.max(...d.stretches) : 0;
         const isToday = selectedDayIdx === TODAY_IDX;
         msDate.textContent = d.title;
         msBack.hidden = isToday;
         msScore.textContent = String(d.score);
         msScreen.innerHTML = fmtDurHtml(d.mins);
         msBreaks.textContent = String(d.breaks);
-        msLongest.innerHTML = `${longest}<span class="ms-kpi-u">m</span>`;
+        msLongest.innerHTML = fmtStretchHtml(longest);
         msStretchTitle.textContent = "Focus stretches";
-        msStretchLegend.style.display = longest > 40 ? "inline-flex" : "none";
+        const hasOver40 = d.stretches.some((m) => m >= 40);
+        msStretchLegend.style.display = hasOver40 ? "inline-flex" : "none";
 
-        msStretches.innerHTML = d.stretches.map((m) => {
-          const isLong = m > 40;
-          return `<button type="button" class="ms-stretch-pill ${isLong ? "is-long" : ""}" style="flex:${Math.max(14, m)} 1 0" data-sm="${m}" title="${m}m focus stretch">${isLong ? `${m}m` : ""}</button>`;
-        }).join("");
-        msStretches.querySelectorAll(".ms-stretch-pill").forEach((pill) => {
-          pill.addEventListener("mouseenter", () => {
-            const m = Number(pill.dataset.sm);
-            msStretchTitle.textContent = m > 40 ? `Stretch · ${m}m continuous (over 40m)` : `Stretch · ${m}m focus · rested`;
-          });
-          pill.addEventListener("mouseleave", () => { msStretchTitle.textContent = "Focus stretches"; });
-        });
+        if (!d.stretches.length) {
+          msStretches.innerHTML = `<span class="ms-stretch-line" style="flex:1 1 0"></span>`;
+        } else {
+          const weights = d.stretches.map((m) => Math.max(10, m));
+          const sum = weights.reduce((acc, w) => acc + w, 0);
+          const denom = Math.max(160, sum);
+          const pillsHtml = d.stretches.map((m, i) => {
+            const w = weights[i];
+            const isLong = m >= 40;
+            const roundedM = Math.max(1, Math.round(m));
+            const showLabel = isLong && (w / denom >= 0.065);
+            return `<span class="ms-stretch-pill${isLong ? " is-long" : ""}" style="flex:${w.toFixed(2)} 1 0" title="${fmtStretchTip(m)}">${showLabel ? `${roundedM}m` : ""}</span>`;
+          }).join("");
+          const pad = 160 - sum;
+          const padHtml = pad > 0.5 ? `<span class="ms-stretch-line" style="flex:${pad.toFixed(2)} 1 0"></span>` : "";
+          msStretches.innerHTML = pillsHtml + padHtml;
+        }
 
-        // Chart grid & clickable bars
+        // Chart grid & clickable bars (exact StatsTrendScale steps)
         const is7d = statsRange === "7d";
-        const maxMins = is7d ? 360 : 480;
-        msGrid.innerHTML = is7d
-          ? `<div class="ms-gridline"><span>6h</span></div><div class="ms-gridline"><span>3h</span></div><div class="ms-gridline"><span>0h</span></div>`
-          : `<div class="ms-gridline"><span>8h</span></div><div class="ms-gridline"><span>4h</span></div><div class="ms-gridline"><span>0h</span></div>`;
+        const sliceStart = is7d ? DAYS_30.length - 7 : 0;
+        const slice = DAYS_30.slice(sliceStart);
+        const longestWorkMins = slice.reduce((max, item) => Math.max(max, item.mins), 0);
+        const targetMins = Math.max(120, longestWorkMins * 1.03);
+        const ceilH = TREND_STEPS.find((h) => h * 60 >= targetMins) ?? 24;
+        const maxMins = ceilH * 60;
+        const midLabel = `${ceilH % 2 ? (ceilH / 2).toFixed(1) : ceilH / 2}h`;
+
+        msGrid.innerHTML = `<div class="ms-gridline"><span>${ceilH}h</span></div><div class="ms-gridline"><span>${midLabel}</span></div><div class="ms-gridline"><span>0h</span></div>`;
         msBars.className = `ms-bars ${is7d ? "is-7d" : "is-30d"}`;
         msAxis30.hidden = is7d;
 
-        const sliceStart = is7d ? DAYS_30.length - 7 : 0;
-        const slice = DAYS_30.slice(sliceStart);
         msBars.innerHTML = slice.map((item, offset) => {
           const idx = sliceStart + offset;
-          const pct = Math.max(3, Math.min(100, (item.mins / maxMins) * 100));
+          const isZero = item.mins <= 0;
+          const barH = isZero ? 2 : Math.max(4, Math.min(100, (item.mins / maxMins) * 100));
           const sel = idx === selectedDayIdx;
+          const tip = fmtDayTip(item, idx === TODAY_IDX);
           return `
-            <button type="button" class="ms-bar-col ${sel ? "is-selected" : ""}" data-day-idx="${idx}" title="${item.title} · ${fmtDurText(item.mins)} · Score ${item.score}">
-              ${is7d ? `<span class="ms-bar-val">${fmtDurShort(item.mins)}</span>` : ""}
-              <span class="ms-bar-stick" style="height:${pct.toFixed(1)}%"></span>
+            <button type="button" class="ms-bar-col ${sel ? "is-selected" : ""}" data-day-idx="${idx}" role="option" aria-selected="${sel}" aria-label="${tip}" title="${tip}">
+              ${is7d && !isZero ? `<span class="ms-bar-val">${fmtDurShort(item.mins)}</span>` : ""}
+              <span class="ms-bar-stick ${isZero ? "is-zero" : ""}" style="height:${barH.toFixed(1)}px"></span>
               ${is7d ? `<span class="ms-bar-lbl">${item.short}</span>` : ""}
             </button>
           `;
         }).join("");
 
+        if (!is7d) {
+          const anchors = [0, 9, 19, DAYS_30.length - 1];
+          msAxis30.innerHTML = anchors.map((idx) => {
+            const leftExpr = idx === 0
+              ? `max(12px, calc(${idx + 0.5} / ${DAYS_30.length} * 100%))`
+              : `calc(${idx + 0.5} / ${DAYS_30.length} * 100%)`;
+            const sel = idx === selectedDayIdx;
+            const label = idx === TODAY_IDX ? "Today" : DAYS_30[idx].short;
+            return `<span class="${sel ? "is-selected" : ""}" style="left:${leftExpr}">${label}</span>`;
+          }).join("");
+        }
+
         msBars.querySelectorAll("[data-day-idx]").forEach((btn) => {
           btn.addEventListener("click", () => {
             selectedDayIdx = Number(btn.dataset.dayIdx);
-            renderStats();
+            renderStats(true);
           });
         });
 
-        // Apps breakdown
-        const topDur = d.apps[0]?.[2] || 1;
-        msApps.innerHTML = d.apps.map(([key, name, mins, skips]) => `
-          <div class="ms-app-row">
-            <div class="ms-app-left">
-              <span class="ms-app-icon">${APP_ICONS[key] || ""}</span>
-              <span class="ms-app-name">${name}</span>
-              ${skips > 0 ? `<span class="ms-skip-badge">${skips} ${skips === 1 ? "skip" : "skips"}</span>` : ""}
-            </div>
-            <div class="ms-app-track"><div class="ms-app-fill" style="width:${Math.max(10, Math.round((mins / topDur) * 100))}%"></div></div>
-            <span class="ms-app-dur">${fmtDurText(mins)}</span>
-          </div>
-        `).join("");
+        if (preserveChartFocus) {
+          const selBtn = msBars.querySelector(".ms-bar-col.is-selected");
+          if (selBtn) selBtn.focus({ preventScroll: true });
+        }
 
+        // Apps breakdown (hidden when selected day has no apps, e.g. zero-minute day)
+        const hasApps = d.apps && d.apps.length > 0;
+        msAppsSec.hidden = !hasApps;
+        msTrendSec.classList.toggle("is-last", !hasApps);
+        if (hasApps) {
+          const topDur = Math.max(30, d.apps[0]?.[2] || 0);
+          msApps.innerHTML = d.apps.map(([key, name, mins, skips]) => {
+            const pct = mins > 0 ? Math.min(100, (mins / topDur) * 100) : 0;
+            return `
+              <div class="ms-app-row">
+                <div class="ms-app-left" title="${name}">
+                  <span class="ms-app-icon">${APP_ICONS[key] || ""}</span>
+                  <span class="ms-app-name">${name}</span>
+                  ${skips > 0 ? `<span class="ms-skip-badge">${skips} ${skips === 1 ? "skip" : "skips"}</span>` : ""}
+                </div>
+                <div class="ms-app-track"><div class="ms-app-fill${mins <= 0 ? " is-zero" : ""}" style="width:${pct.toFixed(2)}%"></div></div>
+                <span class="ms-app-dur">${fmtDurText(mins)}</span>
+              </div>
+            `;
+          }).join("");
+        } else {
+          msApps.innerHTML = "";
+        }
+      };
+
+      msBars.addEventListener("keydown", (e) => {
+        if (statsCleared || !msClearModal.hidden) return;
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        const minIdx = statsRange === "7d" ? DAYS_30.length - 7 : 0;
+        const nextIdx = e.key === "ArrowLeft"
+          ? Math.max(minIdx, selectedDayIdx - 1)
+          : Math.min(TODAY_IDX, selectedDayIdx + 1);
+        if (nextIdx !== selectedDayIdx) {
+          selectedDayIdx = nextIdx;
+          renderStats(true);
+        }
+      });
+
+      const closeClearSheet = (restoreFocus = true) => {
+        if (msClearModal.hidden) return;
+        msClearModal.hidden = true;
+        if (restoreFocus && !msClearBtn.disabled) msClearBtn.focus({ preventScroll: true });
       };
 
       document.getElementById("ms-range-7d").addEventListener("click", () => {
@@ -3533,9 +4417,32 @@
         renderStats();
       });
       msBack.addEventListener("click", () => { selectedDayIdx = TODAY_IDX; renderStats(); });
-      document.getElementById("ms-clear").addEventListener("click", () => {
-        msFooterNote.textContent = "Preview only · Real history stays strictly on your Mac";
-        setTimeout(() => { msFooterNote.textContent = "Kept locally for 30 days"; }, 2600);
+      msClearBtn.addEventListener("click", () => {
+        if (statsCleared) return;
+        msClearModal.hidden = false;
+        msAlertCancel.focus({ preventScroll: true });
+      });
+      msAlertCancel.addEventListener("click", () => closeClearSheet(true));
+      msClearModal.addEventListener("click", (e) => {
+        if (e.target === msClearModal) closeClearSheet(true);
+      });
+      msAlertConfirm.addEventListener("click", () => {
+        msClearModal.hidden = true;
+        statsCleared = true;
+        selectedDayIdx = TODAY_IDX;
+        renderStats();
+        msRestore.focus({ preventScroll: true });
+      });
+      msRestore.addEventListener("click", () => {
+        statsCleared = false;
+        selectedDayIdx = TODAY_IDX;
+        renderStats();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !msClearModal.hidden) {
+          e.preventDefault();
+          closeClearSheet(true);
+        }
       });
       renderStats();
 
@@ -3544,30 +4451,93 @@
       // =====================================================================
       const mpBody = document.getElementById("mp-body");
       const mpToast = document.getElementById("mp-toast");
+      const mpMbPausa = document.getElementById("mp-mb-pausa");
+      const mpMbCircle = document.getElementById("mp-mb-circle");
+      const mpMbPie = document.getElementById("mp-mb-pie");
+      const mpKindToggle = document.getElementById("mp-kind-toggle");
+      const mpKindBtns = document.querySelectorAll("[data-pop-kind]");
       const signalBtns = document.querySelectorAll(".signal-btn");
 
+      const SHORT_START_SEC = 15 * 60;
+      const LONG_START_SEC = 12 * 60 + 8;
+      const CYCLE_INTERVAL_SEC = 20 * 60;
+      const SHORT_BUDGET_SEC = 10 * 60;
+      const LONG_BUDGET_SEC = 30 * 60;
+
       let popState = "countdown";
-      let popSec = 15 * 60 + 37;
-      let hardSec = 12 * 60 + 8;
-      let manualPaused = false;
+      let countdownKind = "short";
+      let shortSec = SHORT_START_SEC;
+      let longSec = LONG_START_SEC;
+      let hardSec = LONG_START_SEC;
+      let shortBudgetLeft = SHORT_BUDGET_SEC;
+      let longBudgetLeft = LONG_BUDGET_SEC;
+      let popRoller = null;
       let toastTimer = null;
 
-      // Highlight Everyday menu bar by default to match real Tahoe popover
-      signalBtns.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.popState === popState)));
+      // Dedicated 16x16px macOS app icons for the popover (Zoom wordmark, Chrome, Safari, Keynote)
+      const POP_ICONS = {
+        zoom: `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="mp-ic-zoom" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2b8aff"/><stop offset="100%" stop-color="#0b5cff"/></linearGradient></defs><rect x="0.5" y="0.5" width="23" height="23" rx="5.6" fill="url(#mp-ic-zoom)"/><path d="M3.2 10.2h3.1l-3.1 3.6h3.2" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.1" cy="12" r="1.75" fill="none" stroke="#ffffff" stroke-width="1.35"/><circle cx="13.3" cy="12" r="1.75" fill="none" stroke="#ffffff" stroke-width="1.35"/><path d="M16.1 13.75v-2.7a1.15 1.15 0 0 1 2.3 0v2.7m0-2.7a1.15 1.15 0 0 1 2.3 0v2.7" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        chrome: `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="0.5" y="0.5" width="23" height="23" rx="5.6" fill="#ffffff" stroke="rgba(0,0,0,0.08)" stroke-width="0.7"/><circle cx="12" cy="12" r="8.2" fill="#ea4335"/><path d="M12 12L19.1 8A8.2 8.2 0 0 1 12 20.2z" fill="#fbbc05"/><path d="M12 12L12 20.2A8.2 8.2 0 0 1 4.9 8z" fill="#34a853"/><circle cx="12" cy="12" r="3.9" fill="#ffffff"/><circle cx="12" cy="12" r="2.9" fill="#4285f4"/></svg>`,
+        safari: `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="mp-ic-safari" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#31b8ff"/><stop offset="100%" stop-color="#007aff"/></linearGradient></defs><rect x="0.5" y="0.5" width="23" height="23" rx="5.6" fill="#ffffff" stroke="rgba(0,0,0,0.08)" stroke-width="0.7"/><circle cx="12" cy="12" r="8.8" fill="url(#mp-ic-safari)"/><path d="M12 4.3v1.3M12 18.4v1.3M4.3 12h1.3M18.4 12h1.3" stroke="rgba(255,255,255,0.75)" stroke-width="0.9" stroke-linecap="round"/><polygon points="16.9,7.1 13.3,13.3 10.7,10.7" fill="#ff3b30"/><polygon points="7.1,16.9 10.7,10.7 13.3,13.3" fill="#ffffff"/><circle cx="12" cy="12" r="0.9" fill="#d1d5db"/></svg>`,
+        keynote: `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="mp-ic-keynote" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#30b0ff"/><stop offset="100%" stop-color="#0070f3"/></linearGradient></defs><rect x="0.5" y="0.5" width="23" height="23" rx="5.6" fill="url(#mp-ic-keynote)"/><path d="M6.4 5.8h11.2l0.9 7.4H5.5z" fill="#ffffff"/><circle cx="12" cy="9.5" r="2.3" fill="#ff3b30"/><path d="M12 9.5V7.2a2.3 2.3 0 0 1 2.2 1.6z" fill="#ffcc00"/><path d="M12 9.5l2.2-.7a2.3 2.3 0 0 1-1.9 3z" fill="#34c759"/><path d="M12 13.2v4.8M8.6 18.4h6.8" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></svg>`
+      };
+
+      const POP_META = {
+        meeting:    { status: "Paused: microphone in use",   app: "Zoom",          icon: "zoom" },
+        browser:    { status: "Paused: microphone in use",   app: "Google Chrome", icon: "chrome" },
+        video:      { status: "Paused: watching a video",    app: "Safari",        icon: "safari" },
+        sharing:    { status: "Paused: sharing your screen", app: "Zoom",          icon: "zoom" },
+        fullscreen: { status: "Paused: full screen",         app: "Keynote",       icon: "keynote" },
+        manual:     { status: "Reminders paused" },
+        countdown:  {},
+        hardline:   {}
+      };
+
+      const syncSignalSelection = () => {
+        signalBtns.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.popState === popState)));
+        if (mpKindToggle) mpKindToggle.hidden = popState !== "countdown";
+        mpKindBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.popKind === countdownKind)));
+      };
 
       const showPopToast = (msg) => {
         mpToast.textContent = msg;
         clearTimeout(toastTimer);
+        if (!msg) return;
         toastTimer = setTimeout(() => { mpToast.textContent = ""; }, 2600);
       };
 
-      const POP_META = {
-        meeting:    { status: "Paused: microphone in use", app: "Zoom",          icon: "zoom",    cap: "Paused automatically while Zoom is using your mic or camera." },
-        browser:    { status: "Paused: microphone in use", app: "Google Chrome", icon: "chrome",  cap: "Spots Google Meet and web calls inside Chrome, Arc, Safari, or Edge." },
-        video:      { status: "Paused: watching a video",  app: "IINA",          icon: "iina",    cap: "Stays out of the way while a video plays, with a 2-minute buffer afterward." },
-        fullscreen: { status: "Paused: full screen",       app: "Keynote",       icon: "keynote", cap: "Recognizes Keynote decks, screen sharing, and full-screen games automatically." },
-        countdown:  { cap: "Try clicking Break now, Snooze 5 Min, Snooze 15 Min, or Pause reminders directly inside the popover." },
-        hardline:   { cap: "After 90 continuous minutes, Snooze disappears until you take a real 5-minute rest." }
+      // Dynamic 16x16 menu bar icon matching MenuBarController.swift:250-284 (r=6 ring, r=4.5 pie, 24 steps)
+      const updateMenuBarIcon = () => {
+        if (!mpMbPausa || !mpMbCircle || !mpMbPie) return;
+        const paused = popState !== "countdown" && popState !== "hardline";
+        const activeRem = popState === "hardline"
+          ? hardSec
+          : (countdownKind === "short" ? shortSec : longSec);
+        const warning = !paused && (popState === "hardline" || activeRem <= 30);
+
+        mpMbPausa.classList.toggle("is-warning", warning);
+        if (paused) {
+          mpMbCircle.setAttribute("stroke-dasharray", "2 2");
+          mpMbPie.setAttribute("d", "");
+          return;
+        }
+        mpMbCircle.removeAttribute("stroke-dasharray");
+        const fraction = Math.max(0, Math.min(1, (CYCLE_INTERVAL_SEC - activeRem) / CYCLE_INTERVAL_SEC));
+        const step = Math.min(24, Math.max(0, Math.floor(fraction * 24)));
+        if (step <= 0) {
+          mpMbPie.setAttribute("d", "");
+          return;
+        }
+        if (step >= 24) {
+          mpMbPie.setAttribute("d", "M 8 3.5 A 4.5 4.5 0 1 1 8 12.5 A 4.5 4.5 0 1 1 8 3.5 Z");
+          return;
+        }
+        const f = step / 24;
+        const theta = f * Math.PI * 2;
+        const x = 8 + 4.5 * Math.sin(theta);
+        const y = 8 - 4.5 * Math.cos(theta);
+        const largeArc = f > 0.5 ? 1 : 0;
+        mpMbPie.setAttribute("d", `M 8 8 L 8 3.5 A 4.5 4.5 0 ${largeArc} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z`);
       };
 
       const triggerRealBreak = (targetMode) => {
@@ -3578,84 +4548,150 @@
         document.getElementById("preview").scrollIntoView({ behavior: "smooth", block: "center" });
       };
 
-      const renderPopover = () => {
-        const meta = POP_META[popState];
+      const enterManualPause = () => {
+        popState = "manual";
+        syncSignalSelection();
+        renderPopover();
+        showPopToast("Reminders paused until midnight.");
+      };
+
+      const renderPopover = (rollFromClock = null) => {
+        const meta = POP_META[popState] || {};
+        popRoller = null;
+        syncSignalSelection();
 
         if (popState === "countdown") {
-          if (manualPaused) {
+          const isShort = countdownKind === "short";
+          const curSec = isShort ? shortSec : longSec;
+          const clk = formatClock(curSec);
+          const initClk = rollFromClock || clk;
+
+          if (isShort) {
             mpBody.innerHTML = `
-              <div class="mp-status is-paused">Reminders paused</div>
-              <div class="mp-btn-row">
-                <button type="button" class="mp-btn is-primary" id="mp-resume">Resume reminders</button>
-              </div>
-              <div class="mp-btn-row">
-                <button type="button" class="mp-btn" id="mp-now">Break now</button>
+              <div class="mp-status is-countdown"><span>Short break in&nbsp;</span><span id="mp-live-sec" class="mp-clock roll-row"></span><span>, for 20 sec</span></div>
+              <div class="mp-actions">
+                <div class="mp-btn-row">
+                  <button type="button" class="mp-btn is-primary" id="mp-now">Break now</button>
+                  <button type="button" class="mp-btn" id="mp-snooze-5"${shortBudgetLeft < 300 ? " disabled" : ""}>Snooze 5 Min</button>
+                </div>
+                <div class="mp-btn-row">
+                  <button type="button" class="mp-btn" id="mp-pause">Pause reminders</button>
+                </div>
               </div>`;
-            document.getElementById("mp-resume").addEventListener("click", () => {
-              manualPaused = false;
-              renderPopover();
-              showPopToast("Reminders resumed.");
+            popRoller = createRoller(document.getElementById("mp-live-sec"), initClk, false);
+            if (rollFromClock && rollFromClock !== clk) {
+              requestAnimationFrame(() => { if (popRoller) popRoller.set(clk, true); });
+            }
+            document.getElementById("mp-now").addEventListener("click", () => triggerRealBreak("short"));
+            const s5 = document.getElementById("mp-snooze-5");
+            s5.addEventListener("click", () => {
+              if (shortBudgetLeft < 300) return;
+              shortSec += 5 * 60;
+              shortBudgetLeft = Math.max(0, shortBudgetLeft - 5 * 60);
+              if (popRoller) popRoller.set(formatClock(shortSec), true);
+              s5.disabled = shortBudgetLeft < 300;
+              updateMenuBarIcon();
             });
-            document.getElementById("mp-now").addEventListener("click", () => triggerRealBreak("long"));
+            document.getElementById("mp-pause").addEventListener("click", enterManualPause);
           } else {
-            const clk = formatClock(popSec);
             mpBody.innerHTML = `
-              <div class="mp-status">Long break in <span id="mp-live-sec">${clk}</span>, for 5 min</div>
-              <div class="mp-btn-row">
-                <button type="button" class="mp-btn is-primary" id="mp-now">Break now</button>
-              </div>
-              <div class="mp-btn-row">
-                <button type="button" class="mp-btn" id="mp-snooze-5">Snooze 5 Min</button>
-                <button type="button" class="mp-btn" id="mp-snooze-15">Snooze 15 Min</button>
-              </div>
-              <div class="mp-btn-row">
-                <button type="button" class="mp-btn" id="mp-pause">Pause reminders</button>
+              <div class="mp-status is-countdown"><span>Long break in&nbsp;</span><span id="mp-live-sec" class="mp-clock roll-row"></span><span>, for 5 min</span></div>
+              <div class="mp-actions">
+                <div class="mp-btn-row">
+                  <button type="button" class="mp-btn is-primary" id="mp-now">Break now</button>
+                </div>
+                <div class="mp-btn-row">
+                  <button type="button" class="mp-btn" id="mp-snooze-5"${longBudgetLeft < 300 ? " disabled" : ""}>Snooze 5 Min</button>
+                  <button type="button" class="mp-btn" id="mp-snooze-15"${longBudgetLeft < 900 ? " disabled" : ""}>Snooze 15 Min</button>
+                </div>
+                <div class="mp-btn-row">
+                  <button type="button" class="mp-btn" id="mp-pause">Pause reminders</button>
+                </div>
               </div>`;
+            popRoller = createRoller(document.getElementById("mp-live-sec"), initClk, false);
+            if (rollFromClock && rollFromClock !== clk) {
+              requestAnimationFrame(() => { if (popRoller) popRoller.set(clk, true); });
+            }
             document.getElementById("mp-now").addEventListener("click", () => triggerRealBreak("long"));
-            document.getElementById("mp-snooze-5").addEventListener("click", () => {
-              popSec += 5 * 60;
-              renderPopover();
-              showPopToast("Snoozed +5 min within your 30-min budget.");
-            });
-            document.getElementById("mp-snooze-15").addEventListener("click", () => {
-              popSec += 15 * 60;
-              renderPopover();
-              showPopToast("Snoozed +15 min within your 30-min budget.");
-            });
-            document.getElementById("mp-pause").addEventListener("click", () => {
-              manualPaused = true;
-              renderPopover();
-              showPopToast("Reminders paused until you resume.");
-            });
+            const s5 = document.getElementById("mp-snooze-5");
+            const s15 = document.getElementById("mp-snooze-15");
+            const handleLongSnooze = (deltaSec) => {
+              if (longBudgetLeft < deltaSec) return;
+              const prevClk = formatClock(longSec);
+              longSec += deltaSec;
+              longBudgetLeft = Math.max(0, longBudgetLeft - deltaSec);
+              if (longBudgetLeft < 300) {
+                hardSec = longSec;
+                popState = "hardline";
+                renderPopover(prevClk);
+                return;
+              }
+              if (popRoller) popRoller.set(formatClock(longSec), true);
+              s15.disabled = longBudgetLeft < 900;
+              s5.disabled = longBudgetLeft < 300;
+              updateMenuBarIcon();
+            };
+            s5.addEventListener("click", () => handleLongSnooze(5 * 60));
+            s15.addEventListener("click", () => handleLongSnooze(15 * 60));
+            document.getElementById("mp-pause").addEventListener("click", enterManualPause);
           }
+          updateMenuBarIcon();
           requestAnimationFrame(syncPopoverGlassPath);
           return;
         }
 
         if (popState === "hardline") {
           const clk = formatClock(hardSec);
+          const initClk = rollFromClock || clk;
           mpBody.innerHTML = `
-            <div class="mp-status">Long break in <span id="mp-live-sec">${clk}</span>, for 5 min</div>
+            <div class="mp-status is-countdown"><span>Long break in&nbsp;</span><span id="mp-live-sec" class="mp-clock roll-row"></span><span>, for 5 min</span></div>
             <div class="mp-warn">After 90 minutes, this long break can't be delayed.</div>
-            <div class="mp-btn-row"><button type="button" class="mp-btn is-primary" id="mp-now">Break now</button></div>
-            <div class="mp-btn-row"><button type="button" class="mp-btn" id="mp-pause">Pause reminders</button></div>`;
+            <div class="mp-actions">
+              <div class="mp-btn-row"><button type="button" class="mp-btn is-primary" id="mp-now">Break now</button></div>
+              <div class="mp-btn-row"><button type="button" class="mp-btn" id="mp-pause">Pause reminders</button></div>
+            </div>`;
+          popRoller = createRoller(document.getElementById("mp-live-sec"), initClk, false);
+          if (rollFromClock && rollFromClock !== clk) {
+            requestAnimationFrame(() => { if (popRoller) popRoller.set(clk, true); });
+          }
           document.getElementById("mp-now").addEventListener("click", () => triggerRealBreak("hardline"));
-          document.getElementById("mp-pause").addEventListener("click", () => {
-            popState = "countdown";
-            manualPaused = true;
-            signalBtns.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.popState === "countdown")));
-            renderPopover();
-          });
+          document.getElementById("mp-pause").addEventListener("click", enterManualPause);
+          updateMenuBarIcon();
           requestAnimationFrame(syncPopoverGlassPath);
           return;
         }
 
-        // Auto-paused states (Zoom, Chrome, IINA, Keynote)
+        if (popState === "manual") {
+          mpBody.innerHTML = `
+            <div class="mp-status is-paused">Reminders paused</div>
+            <div class="mp-actions">
+              <div class="mp-btn-row"><button type="button" class="mp-btn is-primary" id="mp-now">Break now</button></div>
+              <div class="mp-btn-row"><button type="button" class="mp-btn" id="mp-resume">Resume reminders</button></div>
+            </div>`;
+          document.getElementById("mp-now").addEventListener("click", () => triggerRealBreak(countdownKind === "short" ? "short" : "long"));
+          document.getElementById("mp-resume").addEventListener("click", () => {
+            popState = "countdown";
+            if (countdownKind === "long" && longBudgetLeft < 300) {
+              longBudgetLeft = LONG_BUDGET_SEC;
+              longSec = LONG_START_SEC;
+            }
+            renderPopover();
+            showPopToast("Reminders resumed.");
+          });
+          updateMenuBarIcon();
+          requestAnimationFrame(syncPopoverGlassPath);
+          return;
+        }
+
+        // Auto-paused states (Zoom, Chrome, Safari, Zoom screen sharing, Keynote)
         mpBody.innerHTML = `
           <div class="mp-status is-paused">${meta.status}</div>
-          <div class="mp-app-badge">${APP_ICONS[meta.icon]}<span>${meta.app}</span></div>
-          <div class="mp-btn-row"><button type="button" class="mp-btn is-primary" id="mp-now">Break now</button></div>`;
+          <div class="mp-app-badge">${POP_ICONS[meta.icon] || ""}<span>${meta.app}</span></div>
+          <div class="mp-actions">
+            <div class="mp-btn-row"><button type="button" class="mp-btn is-primary" id="mp-now">Break now</button></div>
+          </div>`;
         document.getElementById("mp-now").addEventListener("click", () => triggerRealBreak("long"));
+        updateMenuBarIcon();
         requestAnimationFrame(syncPopoverGlassPath);
       };
 
@@ -3676,7 +4712,7 @@
         el.addEventListener("focus", activate);
       });
 
-      const sonomaSceneImg = document.querySelector('[data-scene-img="sonoma"]');
+      const sonomaSceneImg = document.querySelector('[data-scene-img="sonoma-day"], [data-scene-img="sonoma"]');
       const mpWallImg = document.getElementById("mp-wall-img");
       const mpWallBlur = document.getElementById("mp-wall-blur");
       if (sonomaSceneImg) {
@@ -3745,9 +4781,36 @@
       };
 
       signalBtns.forEach((btn) => btn.addEventListener("click", () => {
-        signalBtns.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
-        popState = btn.dataset.popState;
-        manualPaused = false;
+        const nextState = btn.dataset.popState;
+        popState = nextState;
+        if (nextState === "countdown") {
+          if (countdownKind === "short" && shortBudgetLeft < 300) {
+            shortBudgetLeft = SHORT_BUDGET_SEC;
+            shortSec = SHORT_START_SEC;
+          } else if (countdownKind === "long" && longBudgetLeft < 300) {
+            longBudgetLeft = LONG_BUDGET_SEC;
+            longSec = LONG_START_SEC;
+          }
+        } else if (nextState === "hardline") {
+          hardSec = LONG_START_SEC;
+        }
+        showPopToast("");
+        renderPopover();
+      }));
+
+      mpKindBtns.forEach((btn) => btn.addEventListener("click", () => {
+        const nextKind = btn.dataset.popKind;
+        if (nextKind === countdownKind && popState === "countdown") return;
+        countdownKind = nextKind;
+        popState = "countdown";
+        if (countdownKind === "short") {
+          shortSec = SHORT_START_SEC;
+          shortBudgetLeft = SHORT_BUDGET_SEC;
+        } else {
+          longSec = LONG_START_SEC;
+          longBudgetLeft = LONG_BUDGET_SEC;
+        }
+        showPopToast("");
         renderPopover();
       }));
 
@@ -3760,20 +4823,27 @@
 
       setInterval(() => {
         if (document.hidden) return;
-        if (popState === "countdown" && !manualPaused) {
-          popSec = popSec > 1 ? popSec - 1 : 15 * 60 + 37;
-          const span = document.getElementById("mp-live-sec");
-          if (span) span.textContent = formatClock(popSec);
+        if (popState === "countdown") {
+          if (countdownKind === "short") {
+            shortSec = shortSec > 1 ? shortSec - 1 : SHORT_START_SEC;
+            if (popRoller) popRoller.set(formatClock(shortSec), true);
+          } else {
+            longSec = longSec > 1 ? longSec - 1 : LONG_START_SEC;
+            if (popRoller) popRoller.set(formatClock(longSec), true);
+          }
+          updateMenuBarIcon();
         } else if (popState === "hardline") {
-          hardSec = hardSec > 1 ? hardSec - 1 : 12 * 60 + 8;
-          const span = document.getElementById("mp-live-sec");
-          if (span) span.textContent = formatClock(hardSec);
+          hardSec = hardSec > 1 ? hardSec - 1 : LONG_START_SEC;
+          if (popRoller) popRoller.set(formatClock(hardSec), true);
+          updateMenuBarIcon();
         }
       }, 1000);
       renderPopover();
       syncPopoverGlassPath();
       if ("ResizeObserver" in window) {
-        new ResizeObserver(syncPopoverGlassPath).observe(document.getElementById("mp-popover-shell"));
+        const popRo = new ResizeObserver(syncPopoverGlassPath);
+        popRo.observe(document.getElementById("mp-popover-shell"));
+        popRo.observe(document.getElementById("sim-popover"));
       }
 
       // Interactive Hero Lotus: silhouette-only hit path + Vercel-inspired pointer-proximity smoothing & click-origin watercolor diffusion
