@@ -86,6 +86,14 @@
       --p-body-track: 0em;
       --p-rond: 0;
 
+      /* Unified 6-tier marketing typography scale (50 / 40 / 18 / 15 / 13.5 / 12px) */
+      --t-hero: clamp(2.35rem, 4.4vw, 3.125rem);
+      --t-h2: clamp(1.85rem, 3.1vw, 2.5rem);
+      --t-lead: 1.125rem;
+      --t-body: 0.9375rem;
+      --t-sm: 0.84375rem;
+      --t-xs: 0.75rem;
+
       /* Confirmed Full Botanical Pond Sage Palette (全荷青, zero harsh black) */
       --p-canvas: #f5f7f6;
       --p-header-bg: rgba(245, 247, 246, 0.74);
@@ -236,7 +244,7 @@
 
     .p-dl-btn.is-docked {
       padding: 0.48rem 1.02rem;
-      font-size: 0.82rem;
+      font-size: var(--t-sm);
       gap: 0.4rem;
       box-shadow: 0 8px 20px -12px rgba(26, 62, 48, 0.36);
     }
@@ -289,7 +297,7 @@
     .p-h1 {
       margin: 0;
       font-family: var(--p-sans);
-      font-size: clamp(2.35rem, 3.6vw, 3.15rem);
+      font-size: var(--t-hero);
       font-weight: var(--p-h-weight);
       line-height: 1.06;
       letter-spacing: var(--p-h-track);
@@ -305,7 +313,7 @@
       display: none;
       margin: 0.78rem 0 0;
       font-family: var(--p-sans);
-      font-size: 0.96rem;
+      font-size: var(--t-body);
       font-weight: 400;
       line-height: 1.45;
       letter-spacing: -0.01em;
@@ -330,7 +338,7 @@
       background: var(--p-primary);
       color: var(--p-primary-fg);
       font-family: var(--p-sans);
-      font-size: 0.86rem;
+      font-size: var(--t-sm);
       font-weight: 500;
       letter-spacing: -0.01em;
       white-space: nowrap;
@@ -464,7 +472,7 @@
 
     .p-pillar {
       font-family: var(--p-sans);
-      font-size: 0.96rem;
+      font-size: var(--t-body);
       font-weight: 400;
       line-height: 1.38;
       letter-spacing: -0.01em;
@@ -481,35 +489,23 @@
 
     .p-pillar-sub {
       margin: 1.05rem 0 0;
-      font-size: 0.82rem;
+      font-size: var(--t-sm);
       line-height: 1.55;
       color: var(--p-muted);
       min-height: 2.55em;
     }
 
-    .p-eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-family: var(--p-sans);
-      font-size: 0.78rem;
-      font-weight: 500;
-      color: var(--p-accent);
-      letter-spacing: 0.01em;
-    }
-
     .p-dl-meta {
       color: var(--p-faint);
       font-family: var(--p-sans);
-      font-size: 0.82rem;
+      font-size: var(--t-sm);
     }
 
     /* =====================================================================
        SECTION 1: 1:1 FAITHFUL REAL PAUSA BREAK STAGE (WARM PAPER CHROME)
        ===================================================================== */
     .p-stage-section {
-      padding: 4.8rem 0 4.6rem;
-      border-top: 1px solid var(--p-border);
+      padding: 5.2rem 0 4.6rem;
       scroll-margin-top: 78px;
     }
 
@@ -521,16 +517,16 @@
     .p-h2-lg {
       margin: 0;
       font-family: var(--p-sans);
-      font-size: clamp(2rem, 3.5vw, 2.75rem);
+      font-size: var(--t-h2);
       font-weight: var(--p-h-weight);
-      line-height: 1.08;
+      line-height: 1.1;
       letter-spacing: var(--p-h2-track);
       color: var(--p-ink);
     }
 
     .p-twotone {
       margin: 0;
-      font-size: 1.1rem;
+      font-size: var(--t-lead);
       line-height: 1.5;
       letter-spacing: -0.012em;
       color: var(--p-muted);
@@ -541,16 +537,9 @@
       color: var(--p-ink);
     }
 
-    .p-feat-k {
-      margin: 1.8rem 0 0.75rem;
-      font-size: 0.76rem;
-      font-weight: 500;
-      color: var(--p-faint);
-    }
-
     .p-feat-list {
       list-style: none;
-      margin: 0;
+      margin: 1.75rem 0 0;
       padding: 0;
       display: grid;
       gap: 0.95rem;
@@ -558,7 +547,7 @@
 
     .p-feat-list li strong {
       display: block;
-      font-size: 0.92rem;
+      font-size: var(--t-body);
       font-weight: 500;
       color: var(--p-ink);
       letter-spacing: -0.01em;
@@ -567,7 +556,7 @@
     .p-feat-list li span {
       display: block;
       margin-top: 0.14rem;
-      font-size: 0.83rem;
+      font-size: var(--t-sm);
       line-height: 1.52;
       color: var(--p-muted);
     }
@@ -601,7 +590,7 @@
       background: transparent;
       color: var(--p-muted);
       font-family: var(--p-sans);
-      font-size: 0.82rem;
+      font-size: var(--t-sm);
       font-weight: 500;
       cursor: pointer;
       transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
@@ -634,7 +623,7 @@
     .ctrl-label {
       color: var(--p-faint);
       font-family: var(--p-sans);
-      font-size: 0.76rem;
+      font-size: var(--t-xs);
       font-weight: 500;
       margin-right: 0.28rem;
     }
@@ -648,7 +637,7 @@
       background: transparent;
       color: var(--p-muted);
       font-family: var(--p-sans);
-      font-size: 0.79rem;
+      font-size: var(--t-xs);
       font-weight: 500;
       letter-spacing: -0.005em;
       cursor: pointer;
@@ -1481,7 +1470,7 @@
       align-items: baseline;
       gap: 0.5rem 1.5rem;
       color: var(--p-muted);
-      font-size: 0.86rem;
+      font-size: var(--t-sm);
     }
 
     .quote-cycle {
@@ -1491,7 +1480,7 @@
       background: none;
       color: var(--p-accent);
       font-family: var(--p-sans);
-      font-size: 0.78rem;
+      font-size: var(--t-xs);
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
@@ -1503,13 +1492,12 @@
        SECTION 2: OPEN TYPOGRAPHIC CADENCE STRIP + FLIPPED STATS SHOWCASE
        ===================================================================== */
     .p-sec {
-      padding: 4.2rem 0;
-      border-top: 1px solid var(--p-border);
+      padding: 5.5rem 0;
       scroll-margin-top: 78px;
     }
 
     .p-sec.is-cadence {
-      padding: 2.8rem 0;
+      padding: 2.2rem 0 3.2rem;
     }
 
     .p-sec-head {
@@ -1517,24 +1505,24 @@
     }
 
     .p-h2 {
-      margin: 0.45rem 0 0;
+      margin: 0;
       font-family: var(--p-sans);
-      font-size: clamp(1.68rem, 2.8vw, 2.15rem);
+      font-size: var(--t-h2);
       font-weight: var(--p-h-weight);
-      line-height: 1.15;
-      letter-spacing: -0.028em;
+      line-height: 1.1;
+      letter-spacing: var(--p-h2-track);
       color: var(--p-ink);
       text-wrap: balance;
     }
 
     .p-sec-desc {
-      margin: 0.7rem 0 0;
+      margin: 0.75rem 0 0;
       color: var(--p-muted);
-      font-size: 0.94rem;
+      font-size: var(--t-body);
       line-height: 1.62;
     }
 
-    /* Frameless Open Typographic Spec Strip (Replaces generic 3-box SaaS cards) */
+    /* Frameless Open Typographic Spec Strip (Pure whitespace separation) */
     .p-metrics {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1551,7 +1539,6 @@
 
     .p-metric-card + .p-metric-card {
       padding-left: 2rem;
-      border-left: 1px solid var(--p-border-soft);
     }
 
     .p-metric-card:last-child {
@@ -1559,7 +1546,7 @@
     }
 
     .p-metric-k {
-      font-size: 0.78rem;
+      font-size: var(--t-xs);
       font-weight: 600;
       letter-spacing: 0.01em;
       color: var(--p-accent);
@@ -1568,18 +1555,18 @@
     .p-metric-v {
       margin-top: 0.25rem;
       font-family: var(--p-sans);
-      font-size: 2.7rem;
+      font-size: var(--t-h2);
       font-weight: var(--p-h-weight);
       font-variant-numeric: tabular-nums;
-      line-height: 1.04;
-      letter-spacing: -0.04em;
+      line-height: 1.06;
+      letter-spacing: var(--p-h2-track);
       color: var(--p-ink);
     }
 
     .p-metric-unit {
       margin-left: 0.32rem;
       font-family: var(--p-sans);
-      font-size: 0.84rem;
+      font-size: var(--t-sm);
       font-weight: 450;
       letter-spacing: -0.005em;
       color: var(--p-faint);
@@ -1587,7 +1574,7 @@
 
     .p-metric-s {
       margin: 0.6rem 0 0;
-      font-size: 0.85rem;
+      font-size: var(--t-sm);
       line-height: 1.58;
       color: var(--p-muted);
       max-width: 30ch;
@@ -1696,7 +1683,7 @@
       display: flex;
       align-items: center;
       gap: 0.42rem;
-      font-size: 0.87rem;
+      font-size: var(--t-sm);
       font-weight: 600;
       color: var(--p-ink);
       line-height: 1.25;
@@ -1723,7 +1710,7 @@
     .signal-note {
       display: block;
       margin-top: 0.28rem;
-      font-size: 0.79rem;
+      font-size: var(--t-xs);
       line-height: 1.48;
       color: var(--p-muted);
     }
@@ -1748,7 +1735,7 @@
     .p-details summary {
       cursor: pointer;
       list-style: none;
-      font-size: 0.84rem;
+      font-size: var(--t-body);
       font-weight: 500;
       color: var(--p-ink);
       display: flex;
@@ -1761,7 +1748,7 @@
       content: "+";
       color: var(--p-faint);
       font-family: var(--p-sans);
-      font-size: 0.98rem;
+      font-size: var(--t-body);
       font-weight: 400;
       flex: none;
     }
@@ -1771,14 +1758,14 @@
     .p-details-body {
       margin-top: 0.65rem;
       padding-right: 2rem;
-      font-size: 0.81rem;
+      font-size: var(--t-sm);
       line-height: 1.62;
       color: var(--p-muted);
     }
 
     .p-details-body code {
       font-family: var(--p-mono);
-      font-size: 0.76rem;
+      font-size: var(--t-xs);
       padding: 0.08rem 0.3rem;
       border-radius: 4px;
       background: var(--p-surface-recessed);
@@ -2597,12 +2584,12 @@
     }
 
     #quiet .signal-name {
-      font-size: 0.84rem;
+      font-size: var(--t-sm);
     }
 
     #quiet .signal-note {
       margin-top: 0.22rem;
-      font-size: 0.76rem;
+      font-size: var(--t-xs);
       line-height: 1.42;
     }
 
@@ -3007,8 +2994,7 @@
     .p-closing {
       position: relative;
       margin: 0;
-      padding: 4.8rem 1.2rem 2.6rem;
-      border-top: 1px solid var(--p-border);
+      padding: 6rem 1.2rem 4rem;
       background: radial-gradient(56% 62% at 50% 42%, rgba(255, 255, 255, 0.72), transparent 76%);
       text-align: center;
       display: flex;
@@ -3027,9 +3013,9 @@
     .p-closing-quote {
       margin: 0;
       font-family: var(--p-sans);
-      font-size: clamp(1.65rem, 3.1vw, 2.25rem);
+      font-size: var(--t-h2);
       font-weight: var(--p-h-weight);
-      line-height: 1.18;
+      line-height: 1.1;
       letter-spacing: var(--p-h2-track);
       color: var(--p-ink);
       max-width: 24ch;
@@ -3038,7 +3024,7 @@
 
     .p-closing-punch {
       margin: 0.85rem 0 0;
-      font-size: 0.98rem;
+      font-size: var(--t-lead);
       color: var(--p-muted);
     }
 
@@ -3169,9 +3155,6 @@
         align-items: start;
         padding: 1.25rem 0;
         border-left: 0;
-      }
-      .p-metric-card + .p-metric-card {
-        border-top: 1px solid var(--p-border-soft);
       }
       .p-metric-k {
         grid-column: 1;
@@ -3596,7 +3579,6 @@
               <strong>Every stretch, break, and app skip</strong> stays strictly on your Mac for 30 days, helping you spot fatigue without a single byte leaving your machine.
             </p>
 
-            <div class="p-feat-k">Features</div>
             <ul class="p-feat-list">
               <li>
                 <strong>Heads-up notch bar</strong>
@@ -3619,7 +3601,6 @@
       <section class="p-sec" id="quiet">
         <div class="p-quiet-grid">
           <div class="p-quiet-col">
-            <div class="p-eyebrow">Zero privacy permissions</div>
             <h2 class="p-h2">Quiet when you're busy. Private by default.</h2>
             <p class="p-sec-desc">
               Pausa never asks for Screen Recording, Accessibility, or Input Monitoring. It reads public macOS state and tells you right in the menu bar why reminders are paused.
