@@ -1597,7 +1597,7 @@
     .p-split {
       margin-top: 2.4rem;
       display: grid;
-      grid-template-columns: 526px minmax(0, 1fr);
+      grid-template-columns: 500px minmax(0, 1fr);
       gap: 2.6rem 3.8rem;
       align-items: center;
     }
@@ -1806,14 +1806,13 @@
 
       position: relative;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", sans-serif;
-      border-radius: 16px;
+      border-radius: 19px;
       background: var(--ms-win-bg);
       border: 1px solid rgba(0, 0, 0, 0.085);
       box-shadow:
         0 24px 56px -22px rgba(15, 23, 42, 0.18),
         0 4px 14px -2px rgba(15, 23, 42, 0.06);
       color: var(--ms-ink);
-      font-variant-numeric: tabular-nums;
       user-select: none;
       overflow: hidden;
     }
@@ -1821,13 +1820,13 @@
     /* Native macOS Settings Titlebar + Toolbar Tabs */
     .ms-chrome {
       background: #ffffff;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.065);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
     }
 
     .ms-titlebar {
       position: relative;
-      height: 28px;
-      padding: 0 12px;
+      height: 30px;
+      padding: 0 13px;
       display: flex;
       align-items: center;
     }
@@ -1835,14 +1834,14 @@
     .ms-lights {
       display: inline-flex;
       align-items: center;
-      gap: 7.5px;
+      gap: 8px;
     }
 
     .ms-light {
-      width: 11.5px;
-      height: 11.5px;
+      width: 13.5px;
+      height: 13.5px;
       border-radius: 50%;
-      box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+      box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14);
     }
 
     .ms-light.is-red    { background: #ff5f57; }
@@ -1855,7 +1854,6 @@
       transform: translateX(-50%);
       font-size: 13px;
       font-weight: 600;
-      letter-spacing: -0.01em;
       color: var(--ms-ink);
     }
 
@@ -1863,8 +1861,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 2px 14px 9px;
+      gap: 5px;
+      padding: 2px 14px 10px;
     }
 
     .ms-tab {
@@ -1874,8 +1872,9 @@
       justify-content: center;
       gap: 3.5px;
       min-width: 60px;
-      padding: 6px 12px 5px;
-      border-radius: 10px;
+      padding: 6px 11px 5px;
+      border-radius: 9.5px;
+      border: 0.5px solid transparent;
       color: #636366;
       font-size: 11px;
       font-weight: 450;
@@ -1883,8 +1882,9 @@
     }
 
     .ms-tab.is-active {
-      background: #f4f4f5;
-      box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+      background: #fafafa;
+      border-color: rgba(0, 0, 0, 0.09);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
       color: var(--ms-blue);
       font-weight: 500;
     }
@@ -1895,11 +1895,16 @@
       display: block;
     }
 
+    .ms-window-body {
+      position: relative;
+      display: flow-root;
+    }
+
     /* SwiftUI Form .formStyle(.grouped) Section Card */
     .ms-sheet {
-      margin: 14px 16px 6px;
+      margin: 20px 20px 6px;
       background: var(--ms-group-bg);
-      border-radius: 10px;
+      border-radius: 12px;
       border: 0.5px solid rgba(0, 0, 0, 0.045);
       overflow: hidden;
     }
@@ -1909,12 +1914,21 @@
       border-bottom: 1px solid var(--ms-divider);
     }
 
+    .ms-sec[hidden] {
+      display: none;
+    }
+
     .ms-sec:first-child {
       padding-top: 14px;
       padding-bottom: 15px;
     }
 
-    .ms-sec:last-child {
+    .mac-stats.is-empty .ms-sec:first-child {
+      padding-bottom: 10px;
+    }
+
+    .ms-sec:last-child,
+    .ms-sec.is-last {
       border-bottom: 0;
       padding-bottom: 15px;
     }
@@ -1930,7 +1944,6 @@
     .ms-date {
       font-size: 13.5px;
       font-weight: 600;
-      letter-spacing: -0.012em;
       color: var(--ms-ink);
     }
 
@@ -1962,30 +1975,39 @@
       gap: 8px;
     }
 
+    .ms-kpis[hidden] {
+      display: none;
+    }
+
     .ms-kpi {
       background: var(--ms-tile);
       border-radius: 8px;
-      padding: 10px 11px 9px;
+      padding: 10px 10px 9px;
     }
 
     .ms-kpi-k {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 500;
-      letter-spacing: -0.01em;
+      line-height: 14px;
       color: var(--ms-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
+    /* Matches SwiftUI .minimumScaleFactor(0.82) on "Longest stretch" at 500px window width */
+    .ms-kpi:last-child .ms-kpi-k {
+      font-size: 10px;
+    }
+
     .ms-kpi-v {
       margin-top: 4px;
-      font-size: 21px;
+      font-size: 21.5px;
       font-weight: 600;
       line-height: 1.12;
-      letter-spacing: -0.025em;
       color: var(--ms-ink);
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     .ms-kpi-u {
@@ -2037,28 +2059,30 @@
 
     .ms-stretch-pill {
       height: 100%;
+      min-width: 2px;
       border-radius: 4.5px;
       background: var(--ms-blue-bar);
-      border: 0;
-      padding: 0;
-      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-family: inherit;
       font-size: 10px;
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
       color: transparent;
-      transition: background-color 0.14s ease;
-    }
-
-    .ms-stretch-pill:hover {
-      background: var(--ms-blue-bar-hover);
+      overflow: hidden;
+      white-space: nowrap;
+      cursor: default;
     }
 
     .ms-stretch-pill.is-long {
       background: var(--ms-blue);
       color: #ffffff;
+    }
+
+    .ms-stretch-line {
+      height: 1px;
+      background: var(--ms-soft-line);
+      min-width: 0;
     }
 
     /* StatsTrendSection rangePicker: outer 6px, inner active 4.5px */
@@ -2105,6 +2129,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      font-variant-numeric: tabular-nums;
     }
 
     .ms-gridline {
@@ -2130,18 +2155,25 @@
       height: 140px;
       display: grid;
       align-items: end;
-      padding-top: 18px;
+      padding-top: 0;
       padding-bottom: 22px;
+      outline: none;
+    }
+
+    .ms-bars:focus-visible {
+      outline: 2px solid rgba(0, 122, 255, 0.35);
+      outline-offset: 2px;
+      border-radius: 6px;
     }
 
     .ms-bars.is-7d {
       grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 6px;
+      gap: 0;
     }
 
     .ms-bars.is-30d {
       grid-template-columns: repeat(30, minmax(0, 1fr));
-      gap: 3px;
+      gap: 0;
     }
 
     .ms-bar-col {
@@ -2156,11 +2188,23 @@
       align-items: center;
       cursor: pointer;
       position: relative;
+      font-family: inherit;
+    }
+
+    .ms-bar-col:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    .ms-bar-col:focus-visible {
+      outline: 2px solid rgba(0, 122, 255, 0.45);
+      outline-offset: -1px;
+      border-radius: 4px;
     }
 
     .ms-bar-val {
       font-size: 10px;
       font-weight: 400;
+      font-variant-numeric: tabular-nums;
       color: var(--ms-faint);
       margin-bottom: 3px;
       line-height: 1;
@@ -2174,21 +2218,34 @@
 
     /* TopRounded(radius: 4.5) in 7D, TopRounded(radius: 2.0) in 30D */
     .ms-bar-stick {
-      width: 100%;
+      width: 56%;
       max-width: 24px;
-      min-height: 2px;
+      min-height: 4px;
       border-radius: 4.5px 4.5px 0 0;
       background: var(--ms-blue-bar);
       transition: height 0.22s ease, background-color 0.14s ease;
     }
 
     .ms-bars.is-30d .ms-bar-stick {
+      width: 58%;
+      min-width: 3.5px;
       max-width: 7.5px;
       border-radius: 2px 2px 0 0;
     }
 
+    .ms-bar-stick.is-zero {
+      height: 2px !important;
+      min-height: 2px;
+      border-radius: 1px;
+      background: var(--ms-divider);
+    }
+
     .ms-bar-col:hover .ms-bar-stick {
       background: var(--ms-blue-bar-hover);
+    }
+
+    .ms-bar-col:hover .ms-bar-stick.is-zero {
+      background: rgba(0, 0, 0, 0.18);
     }
 
     .ms-bar-col.is-selected .ms-bar-stick {
@@ -2198,7 +2255,7 @@
     .ms-bar-lbl {
       position: absolute;
       bottom: -20px;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 400;
       color: var(--ms-muted);
       white-space: nowrap;
@@ -2210,19 +2267,27 @@
     }
 
     .ms-axis-30 {
-      display: flex;
-      justify-content: space-between;
-      margin-top: -19px;
+      position: relative;
+      height: 22px;
+      margin-top: -22px;
       font-size: 10px;
       color: var(--ms-muted);
-      padding-right: 2px;
+      pointer-events: none;
     }
 
     .ms-axis-30[hidden] {
       display: none !important;
     }
 
-    .ms-axis-30 .is-today {
+    .ms-axis-30 span {
+      position: absolute;
+      bottom: 2px;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .ms-axis-30 span.is-selected {
       color: var(--ms-ink);
       font-weight: 600;
     }
@@ -2237,7 +2302,7 @@
 
     .ms-app-row {
       display: grid;
-      grid-template-columns: minmax(0, 194px) minmax(0, 1fr) 52px;
+      grid-template-columns: minmax(0, 198px) minmax(0, 1fr) 56px;
       align-items: center;
       gap: 12px;
       height: 22px;
@@ -2261,6 +2326,12 @@
       overflow: hidden;
     }
 
+    .ms-app-icon svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
     .ms-app-name {
       font-size: 12px;
       font-weight: 500;
@@ -2274,6 +2345,7 @@
     .ms-skip-badge {
       font-size: 10.5px;
       font-weight: 500;
+      font-variant-numeric: tabular-nums;
       color: var(--ms-blue);
       background: var(--ms-blue-pill-bg);
       padding: 2px 6.5px;
@@ -2292,10 +2364,15 @@
 
     .ms-app-fill {
       height: 100%;
+      min-width: 5.5px;
       border-radius: 999px;
       background: var(--ms-blue);
       opacity: 0.56;
       transition: width 0.24s ease;
+    }
+
+    .ms-app-fill.is-zero {
+      min-width: 0;
     }
 
     .ms-app-row:first-child .ms-app-fill {
@@ -2305,6 +2382,7 @@
     .ms-app-dur {
       font-size: 11.5px;
       font-weight: 500;
+      font-variant-numeric: tabular-nums;
       color: var(--ms-muted);
       text-align: right;
       white-space: nowrap;
@@ -2315,9 +2393,59 @@
       font-weight: 600;
     }
 
+    /* Real StatsPage empty state after Clear History… */
+    .ms-empty {
+      min-height: 212px;
+      padding: 24px 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .ms-empty[hidden] {
+      display: none;
+    }
+
+    .ms-empty-title {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--ms-ink);
+    }
+
+    .ms-empty-msg {
+      margin-top: 6px;
+      max-width: 300px;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--ms-muted);
+    }
+
+    .ms-restore-btn {
+      margin-top: 14px;
+      appearance: none;
+      border: 0;
+      padding: 4px 11px;
+      border-radius: 6px;
+      background: var(--ms-blue-pill-bg);
+      color: var(--ms-blue);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    .ms-restore-btn:hover {
+      background: rgba(0, 122, 255, 0.17);
+    }
+
     /* Footer sits directly on #FFFFFF macOS window margin below the #F7F7F7 grouped section */
     .ms-footer {
-      padding: 6px 18px 14px;
+      padding: 6px 30px 14px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -2335,6 +2463,126 @@
       font-size: 11.5px;
       font-weight: 500;
       cursor: pointer;
+    }
+
+    .ms-clear-btn:disabled {
+      color: rgba(0, 0, 0, 0.26);
+      cursor: default;
+    }
+
+    /* macOS NSAlert warning sheet attached under toolbar inside .mac-stats */
+    .ms-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 20px 24px;
+      background: rgba(0, 0, 0, 0.15);
+      backdrop-filter: blur(1.5px);
+      -webkit-backdrop-filter: blur(1.5px);
+      animation: ms-fade-in 0.16s ease both;
+    }
+
+    .ms-modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .ms-alert {
+      width: 268px;
+      max-width: 100%;
+      padding: 18px 18px 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 0.5px solid rgba(0, 0, 0, 0.12);
+      box-shadow:
+        0 22px 48px -12px rgba(0, 0, 0, 0.24),
+        0 4px 12px rgba(0, 0, 0, 0.08);
+      text-align: left;
+      animation: ms-sheet-drop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes ms-fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes ms-sheet-drop {
+      from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ms-modal-backdrop,
+      .ms-alert {
+        animation: none;
+      }
+    }
+
+    .ms-alert-icon {
+      width: 52px;
+      height: 52px;
+      display: block;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      object-fit: cover;
+    }
+
+    .ms-alert-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ms-ink);
+    }
+
+    .ms-alert-body {
+      margin: 6px 0 0;
+      font-size: 11.5px;
+      font-weight: 400;
+      line-height: 1.42;
+      color: rgba(0, 0, 0, 0.78);
+    }
+
+    .ms-alert-actions {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .ms-alert-btn {
+      appearance: none;
+      border: 0;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .ms-alert-btn.is-destructive {
+      background: rgba(255, 59, 48, 0.14);
+      color: #ff3b30;
+    }
+
+    .ms-alert-btn.is-destructive:hover {
+      background: rgba(255, 59, 48, 0.22);
+    }
+
+    .ms-alert-btn.is-default {
+      background: var(--ms-blue);
+      color: #ffffff;
+    }
+
+    .ms-alert-btn.is-default:hover {
+      background: #006be0;
     }
 
     /* 2) 1:1 macOS Tahoe Light Mode Liquid Glass Menu Bar + Popover over Sonoma */
@@ -3087,11 +3335,11 @@
               </div>
               <div class="ms-tabs">
                 <div class="ms-tab">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5.4 8.2h10.2v3.9a5.1 5.1 0 0 1-10.2 0V8.2z"/>
-                    <ellipse cx="10.5" cy="8.2" rx="5.1" ry="1.45" fill="currentColor" fill-opacity="0.22"/>
-                    <path d="M15.6 9.3h1.6a2 2 0 0 1 0 4h-1.8"/>
-                    <path d="M4.2 18.6h12.6"/>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="10.8" cy="7.6" rx="5.3" ry="1.55"/>
+                    <path d="M5.5 7.6v3.7c0 2.85 2.15 4.9 5.3 4.9s5.3-2.05 5.3-4.9V7.6"/>
+                    <path d="M16.1 9h1.6a2.05 2.05 0 0 1 0 4.1h-1.8"/>
+                    <path d="M3.5 16.5c1.5 1.85 4.15 2.75 7.3 2.75s5.8-.9 7.3-2.75"/>
                   </svg>
                   <span>Breaks</span>
                 </div>
@@ -3121,68 +3369,86 @@
               </div>
             </div>
 
-            <div class="ms-sheet">
-              <div class="ms-sec">
-                <div class="ms-top-row">
-                  <span class="ms-date" id="ms-date">Today · Mon, Oct 19</span>
-                  <button type="button" class="ms-back-btn" id="ms-back" hidden>Back to today</button>
+            <div class="ms-window-body">
+              <div class="ms-sheet">
+                <div class="ms-sec">
+                  <div class="ms-top-row">
+                    <span class="ms-date" id="ms-date">Today · Mon, Oct 19</span>
+                    <button type="button" class="ms-back-btn" id="ms-back" hidden>Back to today</button>
+                  </div>
+                  <div class="ms-kpis" id="ms-kpis">
+                    <div class="ms-kpi">
+                      <div class="ms-kpi-k">Rhythm score</div>
+                      <div class="ms-kpi-v" id="ms-score">82</div>
+                    </div>
+                    <div class="ms-kpi">
+                      <div class="ms-kpi-k">Screen time</div>
+                      <div class="ms-kpi-v" id="ms-screen">4<span class="ms-kpi-u">h</span> 42<span class="ms-kpi-u">m</span></div>
+                    </div>
+                    <div class="ms-kpi">
+                      <div class="ms-kpi-k">Breaks taken</div>
+                      <div class="ms-kpi-v" id="ms-breaks">14</div>
+                    </div>
+                    <div class="ms-kpi">
+                      <div class="ms-kpi-k">Longest stretch</div>
+                      <div class="ms-kpi-v" id="ms-longest">47<span class="ms-kpi-u">m</span></div>
+                    </div>
+                  </div>
                 </div>
-                <div class="ms-kpis">
-                  <div class="ms-kpi">
-                    <div class="ms-kpi-k">Rhythm score</div>
-                    <div class="ms-kpi-v" id="ms-score">78</div>
+
+                <div class="ms-empty" id="ms-empty" hidden>
+                  <div class="ms-empty-title">No breaks yet</div>
+                  <div class="ms-empty-msg">After your first break, you'll see your daily work time and breaks here.</div>
+                  <button type="button" class="ms-restore-btn" id="ms-restore">Restore preview</button>
+                </div>
+
+                <div class="ms-sec" id="ms-stretches-sec">
+                  <div class="ms-subhead">
+                    <span class="ms-title" id="ms-stretch-title">Focus stretches</span>
+                    <span class="ms-legend" id="ms-stretch-legend"><span class="ms-legend-dot"></span>Solid &gt; 40m</span>
                   </div>
-                  <div class="ms-kpi">
-                    <div class="ms-kpi-k">Screen time</div>
-                    <div class="ms-kpi-v" id="ms-screen">4<span class="ms-kpi-u">h</span> 42<span class="ms-kpi-u">m</span></div>
+                  <div class="ms-stretches" id="ms-stretches"></div>
+                </div>
+
+                <div class="ms-sec" id="ms-trend-sec">
+                  <div class="ms-subhead">
+                    <span class="ms-title">Screen trend</span>
+                    <div class="ms-seg" role="group" aria-label="Trend range">
+                      <button type="button" id="ms-range-7d" aria-pressed="true">7D</button>
+                      <button type="button" id="ms-range-30d" aria-pressed="false">30D</button>
+                    </div>
                   </div>
-                  <div class="ms-kpi">
-                    <div class="ms-kpi-k">Breaks taken</div>
-                    <div class="ms-kpi-v" id="ms-breaks">14</div>
+                  <div class="ms-chart-wrap">
+                    <div class="ms-gridlines" id="ms-gridlines"></div>
+                    <div class="ms-bars is-7d" id="ms-bars" tabindex="0" role="listbox" aria-label="Screen trend"></div>
+                    <div class="ms-axis-30" id="ms-axis-30" hidden></div>
                   </div>
-                  <div class="ms-kpi">
-                    <div class="ms-kpi-k">Longest stretch</div>
-                    <div class="ms-kpi-v" id="ms-longest">47<span class="ms-kpi-u">m</span></div>
+                </div>
+
+                <div class="ms-sec" id="ms-apps-sec">
+                  <div class="ms-subhead">
+                    <span class="ms-title">Apps</span>
                   </div>
+                  <div class="ms-apps" id="ms-apps"></div>
                 </div>
               </div>
 
-              <div class="ms-sec">
-                <div class="ms-subhead">
-                  <span class="ms-title" id="ms-stretch-title">Focus stretches</span>
-                  <span class="ms-legend" id="ms-stretch-legend"><span class="ms-legend-dot"></span>Solid &gt; 40m</span>
-                </div>
-                <div class="ms-stretches" id="ms-stretches"></div>
+              <div class="ms-footer">
+                <span id="ms-footer-note">Kept locally for 30 days</span>
+                <button type="button" class="ms-clear-btn" id="ms-clear">Clear History…</button>
               </div>
 
-              <div class="ms-sec">
-                <div class="ms-subhead">
-                  <span class="ms-title">Screen trend</span>
-                  <div class="ms-seg" role="group" aria-label="Trend range">
-                    <button type="button" id="ms-range-7d" aria-pressed="true">7D</button>
-                    <button type="button" id="ms-range-30d" aria-pressed="false">30D</button>
-                  </div>
-                </div>
-                <div class="ms-chart-wrap">
-                  <div class="ms-gridlines" id="ms-gridlines"></div>
-                  <div class="ms-bars is-7d" id="ms-bars"></div>
-                  <div class="ms-axis-30" id="ms-axis-30" hidden>
-                    <span>9/20</span><span>9/29</span><span>10/9</span><span class="is-today">Today</span>
+              <div class="ms-modal-backdrop" id="ms-clear-modal" hidden>
+                <div class="ms-alert" role="alertdialog" aria-modal="true" aria-labelledby="ms-alert-title" aria-describedby="ms-alert-body">
+                  <img class="ms-alert-icon" src="./assets/app-icon.webp" alt="" width="52" height="52" />
+                  <h3 class="ms-alert-title" id="ms-alert-title">Clear all break history?</h3>
+                  <p class="ms-alert-body" id="ms-alert-body">This permanently deletes the break history on this Mac.</p>
+                  <div class="ms-alert-actions">
+                    <button type="button" class="ms-alert-btn is-destructive" id="ms-alert-confirm">Clear</button>
+                    <button type="button" class="ms-alert-btn is-default" id="ms-alert-cancel">Cancel</button>
                   </div>
                 </div>
               </div>
-
-              <div class="ms-sec">
-                <div class="ms-subhead">
-                  <span class="ms-title">Apps</span>
-                </div>
-                <div class="ms-apps" id="ms-apps"></div>
-              </div>
-            </div>
-
-            <div class="ms-footer">
-              <span id="ms-footer-note">Kept locally for 30 days</span>
-              <button type="button" class="ms-clear-btn" id="ms-clear">Clear History...</button>
             </div>
           </div>
 
@@ -3739,46 +4005,54 @@
         keynote:`<svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#007aff"/><rect x="6" y="6" width="12" height="7" rx="1.4" fill="#ffffff"/><path d="M12 13v5M8.5 18h7" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="9.5" r="2" fill="#34c759"/></svg>`
       };
 
-      // Realistic 30-day dataset anchored on exact real screenshots (Mon Oct 19 = Today, Thu Oct 15 = 100 score!)
+      // Exact replica of Sources/Pausa/Debug/StatsSnapshot.swift rows(example) + Stats.swift math (now = Mon 2026-10-19 15:00).
+      // stretches in (fractional) minutes; app minutes = floor(seconds/60) as the app displays; [key,name,mins,skips]; breakSec = completed short(20s)+long(300s).
       const DAYS_30 = [
-        { short: "9/20", title: "Sun, Sep 20", mins: 208, score: 86, breaks: 10, stretches: [19,20,18,22,20,19,21,18,20], apps: [["cursor","Cursor",104,0],["vscode","Visual Studio Code",62,1],["chrome","Google Chrome",42,0]] },
-        { short: "9/21", title: "Mon, Sep 21", mins: 274, score: 81, breaks: 13, stretches: [20,24,19,43,20,18,21,19,20,18], apps: [["cursor","Cursor",142,1],["vscode","Visual Studio Code",84,1],["chrome","Google Chrome",48,0]] },
-        { short: "9/22", title: "Tue, Sep 22", mins: 236, score: 92, breaks: 12, stretches: [18,20,19,21,20,18,20,19,20], apps: [["cursor","Cursor",118,0],["vscode","Visual Studio Code",70,0],["chrome","Google Chrome",48,0]] },
-        { short: "9/23", title: "Wed, Sep 23", mins: 312, score: 74, breaks: 14, stretches: [20,22,49,19,20,38,18,20,19,20], apps: [["cursor","Cursor",168,2],["vscode","Visual Studio Code",92,1],["chrome","Google Chrome",52,0]] },
-        { short: "9/24", title: "Thu, Sep 24", mins: 256, score: 88, breaks: 13, stretches: [19,20,21,18,22,19,20,18,20], apps: [["cursor","Cursor",130,0],["vscode","Visual Studio Code",78,1],["chrome","Google Chrome",48,0]] },
-        { short: "9/25", title: "Fri, Sep 25", mins: 34,  score: 100, breaks: 2, stretches: [16,18], apps: [["chrome","Google Chrome",22,0],["cursor","Cursor",12,0]] },
-        { short: "9/26", title: "Sat, Sep 26", mins: 12,  score: 100, breaks: 1, stretches: [12], apps: [["chrome","Google Chrome",12,0]] },
-        { short: "9/27", title: "Sun, Sep 27", mins: 262, score: 84, breaks: 12, stretches: [20,21,19,42,18,20,19,20,18], apps: [["cursor","Cursor",136,1],["vscode","Visual Studio Code",80,0],["chrome","Google Chrome",46,0]] },
-        { short: "9/28", title: "Mon, Sep 28", mins: 294, score: 79, breaks: 14, stretches: [19,22,45,20,18,21,19,20,18,20], apps: [["cursor","Cursor",154,1],["vscode","Visual Studio Code",88,1],["chrome","Google Chrome",52,0]] },
-        { short: "9/29", title: "Tue, Sep 29", mins: 224, score: 94, breaks: 11, stretches: [18,20,19,20,18,21,19,20], apps: [["cursor","Cursor",116,0],["vscode","Visual Studio Code",66,0],["chrome","Google Chrome",42,0]] },
-        { short: "9/30", title: "Wed, Sep 30", mins: 278, score: 85, breaks: 13, stretches: [20,19,21,36,20,18,20,19,20], apps: [["cursor","Cursor",144,1],["vscode","Visual Studio Code",84,0],["chrome","Google Chrome",50,0]] },
-        { short: "10/1", title: "Thu, Oct 1",  mins: 244, score: 90, breaks: 12, stretches: [19,20,18,20,21,19,18,20], apps: [["cursor","Cursor",126,0],["vscode","Visual Studio Code",74,1],["chrome","Google Chrome",44,0]] },
-        { short: "10/2", title: "Fri, Oct 2",  mins: 56,  score: 100, breaks: 3, stretches: [18,19,19], apps: [["chrome","Google Chrome",32,0],["cursor","Cursor",24,0]] },
-        { short: "10/3", title: "Sat, Oct 3",  mins: 22,  score: 100, breaks: 1, stretches: [20], apps: [["chrome","Google Chrome",22,0]] },
-        { short: "10/4", title: "Sun, Oct 4",  mins: 288, score: 82, breaks: 13, stretches: [20,21,44,19,18,20,20,19,18], apps: [["cursor","Cursor",152,1],["vscode","Visual Studio Code",86,1],["chrome","Google Chrome",50,0]] },
-        { short: "10/5", title: "Mon, Oct 5",  mins: 342, score: 71, breaks: 15, stretches: [20,24,52,19,20,41,18,20,19,20], apps: [["cursor","Cursor",184,2],["vscode","Visual Studio Code",102,2],["chrome","Google Chrome",56,0]] },
-        { short: "10/6", title: "Tue, Oct 6",  mins: 270, score: 87, breaks: 13, stretches: [19,20,21,28,19,20,18,20,19], apps: [["cursor","Cursor",140,1],["vscode","Visual Studio Code",82,0],["chrome","Google Chrome",48,0]] },
-        { short: "10/7", title: "Wed, Oct 7",  mins: 248, score: 91, breaks: 12, stretches: [18,20,19,20,18,21,20,19], apps: [["cursor","Cursor",128,0],["vscode","Visual Studio Code",76,0],["chrome","Google Chrome",44,0]] },
-        { short: "10/8", title: "Thu, Oct 8",  mins: 218, score: 95, breaks: 11, stretches: [18,19,20,19,18,20,19], apps: [["cursor","Cursor",112,0],["vscode","Visual Studio Code",66,0],["chrome","Google Chrome",40,0]] },
-        { short: "10/9", title: "Fri, Oct 9",  mins: 14,  score: 100, breaks: 1, stretches: [14], apps: [["chrome","Google Chrome",14,0]] },
-        { short: "10/10",title: "Sat, Oct 10", mins: 42,  score: 100, breaks: 2, stretches: [20,18], apps: [["chrome","Google Chrome",28,0],["cursor","Cursor",14,0]] },
-        { short: "10/11",title: "Sun, Oct 11", mins: 238, score: 89, breaks: 12, stretches: [19,20,18,24,20,19,18,20], apps: [["cursor","Cursor",124,0],["vscode","Visual Studio Code",70,1],["chrome","Google Chrome",44,0]] },
-        { short: "10/12",title: "Mon, Oct 12", mins: 268, score: 84, breaks: 13, stretches: [20,21,41,19,18,20,19,20], apps: [["cursor","Cursor",138,1],["vscode","Visual Studio Code",82,1],["chrome","Google Chrome",48,0]] },
-        // Exact Last 7 Days matching real macOS screenshots (Tue Oct 13 -> Today Mon Oct 19)
-        { short: "Tue",   title: "Tue, Oct 13", mins: 282, score: 83, breaks: 14, stretches: [20,19,42,20,18,21,19,20,18], apps: [["cursor","Cursor",146,1],["vscode","Visual Studio Code",86,1],["chrome","Google Chrome",50,0]] },
-        { short: "Wed",   title: "Wed, Oct 14", mins: 318, score: 75, breaks: 15, stretches: [20,24,51,19,20,18,22,19,20,18], apps: [["cursor","Cursor",168,2],["vscode","Visual Studio Code",96,1],["chrome","Google Chrome",54,0]] },
-        { short: "Thu",   title: "Thu, Oct 15", mins: 240, score: 100, breaks: 12, stretches: [18,18,17,18,18,17,18,17,18,18,17,18,16], apps: [["cursor","Cursor",120,0],["vscode","Visual Studio Code",74,0],["chrome","Google Chrome",45,0]] },
-        { short: "Fri",   title: "Fri, Oct 16", mins: 210, score: 91, breaks: 11, stretches: [19,20,18,22,19,18,20,19], apps: [["cursor","Cursor",108,0],["vscode","Visual Studio Code",62,1],["chrome","Google Chrome",40,0]] },
-        { short: "Sat",   title: "Sat, Oct 17", mins: 46,  score: 100, breaks: 3, stretches: [16,15,15], apps: [["chrome","Google Chrome",28,0],["cursor","Cursor",18,0]] },
-        { short: "Sun",   title: "Sun, Oct 18", mins: 102, score: 96, breaks: 5, stretches: [20,19,21,20,18], apps: [["cursor","Cursor",54,0],["chrome","Google Chrome",32,0],["vscode","Visual Studio Code",16,0]] },
-        { short: "Today", title: "Today · Mon, Oct 19", mins: 282, score: 78, breaks: 14, stretches: [16,32,16,16,16,16,47,16,16,16,16,16,16,16,16], apps: [["cursor","Cursor",141,1],["vscode","Visual Studio Code",87,2],["chrome","Google Chrome",53,0]] }
+        { short: "9/20", title: "Sun, Sep 20", mins: 245, score: 100, breaks: 9, skipped: 0, breakSec: 740, stretches: [24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5], apps: [["cursor","Cursor",122,0],["vscode","Visual Studio Code",75,0],["chrome","Google Chrome",46,0]] },
+        { short: "9/21", title: "Mon, Sep 21", mins: 310, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8], apps: [["cursor","Cursor",155,0],["vscode","Visual Studio Code",96,0],["chrome","Google Chrome",58,0]] },
+        { short: "9/22", title: "Tue, Sep 22", mins: 275, score: 100, breaks: 10, skipped: 0, breakSec: 760, stretches: [25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0], apps: [["cursor","Cursor",137,0],["vscode","Visual Studio Code",85,0],["chrome","Google Chrome",52,0]] },
+        { short: "9/23", title: "Wed, Sep 23", mins: 360, score: 90, breaks: 14, skipped: 1, breakSec: 1120, stretches: [22.5, 22.5, 22.5, 22.5, 22.5, 22.5, 45.0, 22.5, 22.5, 22.5, 22.5, 22.5, 22.5, 22.5, 22.5], apps: [["cursor","Cursor",180,1],["vscode","Visual Studio Code",111,0],["chrome","Google Chrome",68,0]] },
+        { short: "9/24", title: "Thu, Sep 24", mins: 290, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3, 22.3], apps: [["cursor","Cursor",145,0],["vscode","Visual Studio Code",89,0],["chrome","Google Chrome",55,0]] },
+        { short: "9/25", title: "Fri, Sep 25", mins: 35, score: 100, breaks: 1, skipped: 0, breakSec: 20, stretches: [17.5, 17.5], apps: [["cursor","Cursor",21,0],["vscode","Visual Studio Code",13,0]] },
+        { short: "9/26", title: "Sat, Sep 26", mins: 0, score: 100, breaks: 0, skipped: 0, breakSec: 0, stretches: [], apps: [] },
+        { short: "9/27", title: "Sun, Sep 27", mins: 295, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7], apps: [["cursor","Cursor",147,0],["vscode","Visual Studio Code",91,0],["chrome","Google Chrome",56,0]] },
+        { short: "9/28", title: "Mon, Sep 28", mins: 340, score: 90, breaks: 13, skipped: 1, breakSec: 1100, stretches: [22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 45.3, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7, 22.7], apps: [["cursor","Cursor",170,1],["vscode","Visual Studio Code",105,0],["chrome","Google Chrome",64,0]] },
+        { short: "9/29", title: "Tue, Sep 29", mins: 260, score: 100, breaks: 10, skipped: 0, breakSec: 760, stretches: [23.6, 23.6, 23.6, 23.6, 23.6, 23.6, 23.6, 23.6, 23.6, 23.6, 23.6], apps: [["cursor","Cursor",130,0],["vscode","Visual Studio Code",80,0],["chrome","Google Chrome",49,0]] },
+        { short: "9/30", title: "Wed, Sep 30", mins: 315, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2, 24.2], apps: [["cursor","Cursor",157,0],["vscode","Visual Studio Code",97,0],["chrome","Google Chrome",59,0]] },
+        { short: "10/1", title: "Thu, Oct 1", mins: 280, score: 99, breaks: 10, skipped: 0, breakSec: 760, stretches: [25.5, 25.5, 25.5, 25.5, 25.5, 25.5, 25.5, 25.5, 25.5, 25.5, 25.5], apps: [["cursor","Cursor",140,0],["vscode","Visual Studio Code",86,0],["chrome","Google Chrome",53,0]] },
+        { short: "10/2", title: "Fri, Oct 2", mins: 60, score: 98, breaks: 1, skipped: 0, breakSec: 20, stretches: [30.0, 30.0], apps: [["cursor","Cursor",37,0],["vscode","Visual Studio Code",22,0]] },
+        { short: "10/3", title: "Sat, Oct 3", mins: 15, score: 100, breaks: 1, skipped: 0, breakSec: 20, stretches: [7.5, 7.5], apps: [["cursor","Cursor",9,0],["vscode","Visual Studio Code",5,0]] },
+        { short: "10/4", title: "Sun, Oct 4", mins: 330, score: 91, breaks: 13, skipped: 1, breakSec: 1100, stretches: [22.0, 22.0, 22.0, 22.0, 22.0, 22.0, 44.0, 22.0, 22.0, 22.0, 22.0, 22.0, 22.0, 22.0], apps: [["cursor","Cursor",165,1],["vscode","Visual Studio Code",102,0],["chrome","Google Chrome",62,0]] },
+        { short: "10/5", title: "Mon, Oct 5", mins: 390, score: 91, breaks: 16, skipped: 1, breakSec: 1440, stretches: [21.7, 21.7, 21.7, 21.7, 21.7, 21.7, 21.7, 43.3, 21.7, 21.7, 21.7, 21.7, 21.7, 21.7, 21.7, 21.7, 21.7], apps: [["cursor","Cursor",195,1],["vscode","Visual Studio Code",120,0],["chrome","Google Chrome",74,0]] },
+        { short: "10/6", title: "Tue, Oct 6", mins: 310, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8], apps: [["cursor","Cursor",155,0],["vscode","Visual Studio Code",96,0],["chrome","Google Chrome",58,0]] },
+        { short: "10/7", title: "Wed, Oct 7", mins: 285, score: 100, breaks: 11, skipped: 0, breakSec: 1060, stretches: [23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8, 23.8], apps: [["cursor","Cursor",142,0],["vscode","Visual Studio Code",88,0],["chrome","Google Chrome",54,0]] },
+        { short: "10/8", title: "Thu, Oct 8", mins: 250, score: 100, breaks: 9, skipped: 0, breakSec: 740, stretches: [25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0], apps: [["cursor","Cursor",125,0],["vscode","Visual Studio Code",77,0],["chrome","Google Chrome",47,0]] },
+        { short: "10/9", title: "Fri, Oct 9", mins: 0, score: 100, breaks: 0, skipped: 0, breakSec: 0, stretches: [], apps: [] },
+        { short: "10/10", title: "Sat, Oct 10", mins: 40, score: 100, breaks: 1, skipped: 0, breakSec: 20, stretches: [20.0, 20.0], apps: [["cursor","Cursor",24,0],["vscode","Visual Studio Code",15,0]] },
+        { short: "10/11", title: "Sun, Oct 11", mins: 270, score: 100, breaks: 10, skipped: 0, breakSec: 760, stretches: [24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5, 24.5], apps: [["cursor","Cursor",135,0],["vscode","Visual Studio Code",83,0],["chrome","Google Chrome",51,0]] },
+        { short: "10/12", title: "Mon, Oct 12", mins: 305, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [23.5, 23.5, 23.5, 23.5, 23.5, 23.5, 23.5, 23.5, 23.5, 23.5, 23.5, 23.5, 23.5], apps: [["cursor","Cursor",152,0],["vscode","Visual Studio Code",94,0],["chrome","Google Chrome",57,0]] },
+        { short: "Tue", title: "Tue, Oct 13", mins: 282, score: 93, breaks: 12, skipped: 1, breakSec: 1080, stretches: [20.1, 20.1, 20.1, 20.1, 20.1, 40.3, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1], apps: [["cursor","Cursor",141,1],["vscode","Visual Studio Code",87,0],["chrome","Google Chrome",53,0]] },
+        { short: "Wed", title: "Wed, Oct 14", mins: 318, score: 58, breaks: 10, skipped: 4, breakSec: 760, stretches: [21.2, 42.4, 42.4, 21.2, 63.6, 21.2, 21.2, 21.2, 21.2, 21.2, 21.2], apps: [["cursor","Cursor",159,1],["vscode","Visual Studio Code",98,3],["chrome","Google Chrome",60,0]] },
+        { short: "Thu", title: "Thu, Oct 15", mins: 240, score: 100, breaks: 12, skipped: 0, breakSec: 1080, stretches: [18.5, 18.5, 18.5, 18.5, 18.5, 18.5, 18.5, 18.5, 18.5, 18.5, 18.5, 18.5, 18.5], apps: [["cursor","Cursor",120,0],["vscode","Visual Studio Code",74,0],["chrome","Google Chrome",45,0]] },
+        { short: "Fri", title: "Fri, Oct 16", mins: 210, score: 94, breaks: 9, skipped: 1, breakSec: 740, stretches: [19.1, 19.1, 19.1, 19.1, 38.2, 19.1, 19.1, 19.1, 19.1, 19.1], apps: [["cursor","Cursor",105,1],["vscode","Visual Studio Code",65,0],["chrome","Google Chrome",39,0]] },
+        { short: "Sat", title: "Sat, Oct 17", mins: 46, score: 100, breaks: 2, skipped: 0, breakSec: 40, stretches: [15.3, 15.3, 15.3], apps: [["cursor","Cursor",28,0],["vscode","Visual Studio Code",17,0]] },
+        { short: "Sun", title: "Sun, Oct 18", mins: 102, score: 100, breaks: 6, skipped: 0, breakSec: 400, stretches: [14.6, 14.6, 14.6, 14.6, 14.6, 14.6, 14.6], apps: [["cursor","Cursor",63,0],["vscode","Visual Studio Code",38,0]] },
+        { short: "Today", title: "Today · Mon, Oct 19", mins: 282, score: 82, breaks: 14, skipped: 3, breakSec: 1120, stretches: [15.7, 31.3, 15.7, 15.7, 15.7, 15.7, 47.0, 15.7, 15.7, 15.7, 15.7, 15.7, 15.7, 15.7, 15.7], apps: [["cursor","Cursor",141,1],["vscode","Visual Studio Code",87,2],["chrome","Google Chrome",53,0]] }
       ];
+
+      const TREND_STEPS = [2, 4, 5, 6, 8, 10, 12, 16, 24];
 
       const fmtDurHtml = (m) => {
         const h = Math.floor(m / 60), r = m % 60;
         if (!h) return `${r}<span class="ms-kpi-u">m</span>`;
         if (!r) return `${h}<span class="ms-kpi-u">h</span>`;
         return `${h}<span class="ms-kpi-u">h</span> ${r}<span class="ms-kpi-u">m</span>`;
+      };
+      const fmtStretchHtml = (m) => {
+        if (m <= 0) return `0<span class="ms-kpi-u">m</span>`;
+        const rounded = Math.max(1, Math.round(m));
+        if (rounded < 100) return `${rounded}<span class="ms-kpi-u">m</span>`;
+        return fmtDurHtml(rounded);
       };
       const fmtDurShort = (m) => m < 60 ? `${m}m` : `${(m / 60).toFixed(1)}h`;
       const fmtDurText = (m) => {
@@ -3787,96 +4061,208 @@
         if (!r) return `${h}h`;
         return `${h}h ${r}m`;
       };
+      const fmtDurationSec = (sec) => {
+        const s = Math.floor(Math.max(0, sec));
+        if (s === 0) return "0 min";
+        if (s < 60) return `${s} sec`;
+        if (s < 3600) return `${Math.floor(s / 60)} min`;
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        return m > 0 ? `${h} hr ${m} min` : `${h} hr`;
+      };
+      const fmtStretchTip = (m) => {
+        const mins = Math.max(1, Math.round(m));
+        if (mins < 60) return `Continuous screen time: ${mins} min`;
+        const h = Math.floor(mins / 60);
+        const r = mins % 60;
+        return `Continuous screen time: ${r > 0 ? `${h} hr ${r} min` : `${h} hr`}`;
+      };
+      const fmtDayTip = (item, isToday) => {
+        const label = isToday ? "Today" : item.title;
+        const breakSec = typeof item.breakSec === "number"
+          ? item.breakSec
+          : (Math.floor(item.breaks / 4) * 300 + (item.breaks - Math.floor(item.breaks / 4)) * 20);
+        const breakWord = item.breaks === 1 ? "break" : "breaks";
+        return `${label}: ${fmtDurationSec(item.mins * 60)} of work, ${item.breaks} ${breakWord} taken, ${fmtDurationSec(breakSec)} on break, ${item.skipped || 0} skipped`;
+      };
 
       const TODAY_IDX = DAYS_30.length - 1;
       let statsRange = "7d";
       let selectedDayIdx = TODAY_IDX;
+      let statsCleared = false;
 
+      const simStatsEl = document.getElementById("sim-stats");
       const msDate = document.getElementById("ms-date");
       const msBack = document.getElementById("ms-back");
+      const msKpis = document.getElementById("ms-kpis");
+      const msEmpty = document.getElementById("ms-empty");
+      const msRestore = document.getElementById("ms-restore");
       const msScore = document.getElementById("ms-score");
       const msScreen = document.getElementById("ms-screen");
       const msBreaks = document.getElementById("ms-breaks");
       const msLongest = document.getElementById("ms-longest");
+      const msStretchSec = document.getElementById("ms-stretches-sec");
       const msStretchTitle = document.getElementById("ms-stretch-title");
       const msStretchLegend = document.getElementById("ms-stretch-legend");
       const msStretches = document.getElementById("ms-stretches");
+      const msTrendSec = document.getElementById("ms-trend-sec");
       const msGrid = document.getElementById("ms-gridlines");
       const msBars = document.getElementById("ms-bars");
       const msAxis30 = document.getElementById("ms-axis-30");
+      const msAppsSec = document.getElementById("ms-apps-sec");
       const msApps = document.getElementById("ms-apps");
-      const msFooterNote = document.getElementById("ms-footer-note");
+      const msClearBtn = document.getElementById("ms-clear");
+      const msClearModal = document.getElementById("ms-clear-modal");
+      const msAlertCancel = document.getElementById("ms-alert-cancel");
+      const msAlertConfirm = document.getElementById("ms-alert-confirm");
 
-      const renderStats = () => {
+      const renderStats = (preserveChartFocus = false) => {
+        simStatsEl.classList.toggle("is-empty", statsCleared);
+        msClearBtn.disabled = statsCleared;
+
+        if (statsCleared) {
+          msDate.textContent = DAYS_30[TODAY_IDX].title;
+          msBack.hidden = true;
+          msKpis.hidden = true;
+          msEmpty.hidden = false;
+          msStretchSec.hidden = true;
+          msTrendSec.hidden = true;
+          msAppsSec.hidden = true;
+          return;
+        }
+
+        msKpis.hidden = false;
+        msEmpty.hidden = true;
+        msStretchSec.hidden = false;
+        msTrendSec.hidden = false;
+
         const d = DAYS_30[selectedDayIdx];
-        const longest = Math.max(...d.stretches);
+        const longest = d.stretches.length ? Math.max(...d.stretches) : 0;
         const isToday = selectedDayIdx === TODAY_IDX;
         msDate.textContent = d.title;
         msBack.hidden = isToday;
         msScore.textContent = String(d.score);
         msScreen.innerHTML = fmtDurHtml(d.mins);
         msBreaks.textContent = String(d.breaks);
-        msLongest.innerHTML = `${longest}<span class="ms-kpi-u">m</span>`;
+        msLongest.innerHTML = fmtStretchHtml(longest);
         msStretchTitle.textContent = "Focus stretches";
-        msStretchLegend.style.display = longest > 40 ? "inline-flex" : "none";
+        const hasOver40 = d.stretches.some((m) => m >= 40);
+        msStretchLegend.style.display = hasOver40 ? "inline-flex" : "none";
 
-        msStretches.innerHTML = d.stretches.map((m) => {
-          const isLong = m > 40;
-          return `<button type="button" class="ms-stretch-pill ${isLong ? "is-long" : ""}" style="flex:${Math.max(14, m)} 1 0" data-sm="${m}" title="${m}m focus stretch">${isLong ? `${m}m` : ""}</button>`;
-        }).join("");
-        msStretches.querySelectorAll(".ms-stretch-pill").forEach((pill) => {
-          pill.addEventListener("mouseenter", () => {
-            const m = Number(pill.dataset.sm);
-            msStretchTitle.textContent = m > 40 ? `Stretch · ${m}m continuous (over 40m)` : `Stretch · ${m}m focus · rested`;
-          });
-          pill.addEventListener("mouseleave", () => { msStretchTitle.textContent = "Focus stretches"; });
-        });
+        if (!d.stretches.length) {
+          msStretches.innerHTML = `<span class="ms-stretch-line" style="flex:1 1 0"></span>`;
+        } else {
+          const weights = d.stretches.map((m) => Math.max(10, m));
+          const sum = weights.reduce((acc, w) => acc + w, 0);
+          const denom = Math.max(160, sum);
+          const pillsHtml = d.stretches.map((m, i) => {
+            const w = weights[i];
+            const isLong = m >= 40;
+            const roundedM = Math.max(1, Math.round(m));
+            const showLabel = isLong && (w / denom >= 0.065);
+            return `<span class="ms-stretch-pill${isLong ? " is-long" : ""}" style="flex:${w.toFixed(2)} 1 0" title="${fmtStretchTip(m)}">${showLabel ? `${roundedM}m` : ""}</span>`;
+          }).join("");
+          const pad = 160 - sum;
+          const padHtml = pad > 0.5 ? `<span class="ms-stretch-line" style="flex:${pad.toFixed(2)} 1 0"></span>` : "";
+          msStretches.innerHTML = pillsHtml + padHtml;
+        }
 
-        // Chart grid & clickable bars
+        // Chart grid & clickable bars (exact StatsTrendScale steps)
         const is7d = statsRange === "7d";
-        const maxMins = is7d ? 360 : 480;
-        msGrid.innerHTML = is7d
-          ? `<div class="ms-gridline"><span>6h</span></div><div class="ms-gridline"><span>3h</span></div><div class="ms-gridline"><span>0h</span></div>`
-          : `<div class="ms-gridline"><span>8h</span></div><div class="ms-gridline"><span>4h</span></div><div class="ms-gridline"><span>0h</span></div>`;
+        const sliceStart = is7d ? DAYS_30.length - 7 : 0;
+        const slice = DAYS_30.slice(sliceStart);
+        const longestWorkMins = slice.reduce((max, item) => Math.max(max, item.mins), 0);
+        const targetMins = Math.max(120, longestWorkMins * 1.03);
+        const ceilH = TREND_STEPS.find((h) => h * 60 >= targetMins) ?? 24;
+        const maxMins = ceilH * 60;
+        const midLabel = `${ceilH % 2 ? (ceilH / 2).toFixed(1) : ceilH / 2}h`;
+
+        msGrid.innerHTML = `<div class="ms-gridline"><span>${ceilH}h</span></div><div class="ms-gridline"><span>${midLabel}</span></div><div class="ms-gridline"><span>0h</span></div>`;
         msBars.className = `ms-bars ${is7d ? "is-7d" : "is-30d"}`;
         msAxis30.hidden = is7d;
 
-        const sliceStart = is7d ? DAYS_30.length - 7 : 0;
-        const slice = DAYS_30.slice(sliceStart);
         msBars.innerHTML = slice.map((item, offset) => {
           const idx = sliceStart + offset;
-          const pct = Math.max(3, Math.min(100, (item.mins / maxMins) * 100));
+          const isZero = item.mins <= 0;
+          const barH = isZero ? 2 : Math.max(4, Math.min(100, (item.mins / maxMins) * 100));
           const sel = idx === selectedDayIdx;
+          const tip = fmtDayTip(item, idx === TODAY_IDX);
           return `
-            <button type="button" class="ms-bar-col ${sel ? "is-selected" : ""}" data-day-idx="${idx}" title="${item.title} · ${fmtDurText(item.mins)} · Score ${item.score}">
-              ${is7d ? `<span class="ms-bar-val">${fmtDurShort(item.mins)}</span>` : ""}
-              <span class="ms-bar-stick" style="height:${pct.toFixed(1)}%"></span>
+            <button type="button" class="ms-bar-col ${sel ? "is-selected" : ""}" data-day-idx="${idx}" role="option" aria-selected="${sel}" aria-label="${tip}" title="${tip}">
+              ${is7d && !isZero ? `<span class="ms-bar-val">${fmtDurShort(item.mins)}</span>` : ""}
+              <span class="ms-bar-stick ${isZero ? "is-zero" : ""}" style="height:${barH.toFixed(1)}px"></span>
               ${is7d ? `<span class="ms-bar-lbl">${item.short}</span>` : ""}
             </button>
           `;
         }).join("");
 
+        if (!is7d) {
+          const anchors = [0, 9, 19, DAYS_30.length - 1];
+          msAxis30.innerHTML = anchors.map((idx) => {
+            const leftExpr = idx === 0
+              ? `max(12px, calc(${idx + 0.5} / ${DAYS_30.length} * 100%))`
+              : `calc(${idx + 0.5} / ${DAYS_30.length} * 100%)`;
+            const sel = idx === selectedDayIdx;
+            const label = idx === TODAY_IDX ? "Today" : DAYS_30[idx].short;
+            return `<span class="${sel ? "is-selected" : ""}" style="left:${leftExpr}">${label}</span>`;
+          }).join("");
+        }
+
         msBars.querySelectorAll("[data-day-idx]").forEach((btn) => {
           btn.addEventListener("click", () => {
             selectedDayIdx = Number(btn.dataset.dayIdx);
-            renderStats();
+            renderStats(true);
           });
         });
 
-        // Apps breakdown
-        const topDur = d.apps[0]?.[2] || 1;
-        msApps.innerHTML = d.apps.map(([key, name, mins, skips]) => `
-          <div class="ms-app-row">
-            <div class="ms-app-left">
-              <span class="ms-app-icon">${APP_ICONS[key] || ""}</span>
-              <span class="ms-app-name">${name}</span>
-              ${skips > 0 ? `<span class="ms-skip-badge">${skips} ${skips === 1 ? "skip" : "skips"}</span>` : ""}
-            </div>
-            <div class="ms-app-track"><div class="ms-app-fill" style="width:${Math.max(10, Math.round((mins / topDur) * 100))}%"></div></div>
-            <span class="ms-app-dur">${fmtDurText(mins)}</span>
-          </div>
-        `).join("");
+        if (preserveChartFocus) {
+          const selBtn = msBars.querySelector(".ms-bar-col.is-selected");
+          if (selBtn) selBtn.focus({ preventScroll: true });
+        }
 
+        // Apps breakdown (hidden when selected day has no apps, e.g. zero-minute day)
+        const hasApps = d.apps && d.apps.length > 0;
+        msAppsSec.hidden = !hasApps;
+        msTrendSec.classList.toggle("is-last", !hasApps);
+        if (hasApps) {
+          const topDur = Math.max(30, d.apps[0]?.[2] || 0);
+          msApps.innerHTML = d.apps.map(([key, name, mins, skips]) => {
+            const pct = mins > 0 ? Math.min(100, (mins / topDur) * 100) : 0;
+            return `
+              <div class="ms-app-row">
+                <div class="ms-app-left" title="${name}">
+                  <span class="ms-app-icon">${APP_ICONS[key] || ""}</span>
+                  <span class="ms-app-name">${name}</span>
+                  ${skips > 0 ? `<span class="ms-skip-badge">${skips} ${skips === 1 ? "skip" : "skips"}</span>` : ""}
+                </div>
+                <div class="ms-app-track"><div class="ms-app-fill${mins <= 0 ? " is-zero" : ""}" style="width:${pct.toFixed(2)}%"></div></div>
+                <span class="ms-app-dur">${fmtDurText(mins)}</span>
+              </div>
+            `;
+          }).join("");
+        } else {
+          msApps.innerHTML = "";
+        }
+      };
+
+      msBars.addEventListener("keydown", (e) => {
+        if (statsCleared || !msClearModal.hidden) return;
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        const minIdx = statsRange === "7d" ? DAYS_30.length - 7 : 0;
+        const nextIdx = e.key === "ArrowLeft"
+          ? Math.max(minIdx, selectedDayIdx - 1)
+          : Math.min(TODAY_IDX, selectedDayIdx + 1);
+        if (nextIdx !== selectedDayIdx) {
+          selectedDayIdx = nextIdx;
+          renderStats(true);
+        }
+      });
+
+      const closeClearSheet = (restoreFocus = true) => {
+        if (msClearModal.hidden) return;
+        msClearModal.hidden = true;
+        if (restoreFocus && !msClearBtn.disabled) msClearBtn.focus({ preventScroll: true });
       };
 
       document.getElementById("ms-range-7d").addEventListener("click", () => {
@@ -3893,9 +4279,32 @@
         renderStats();
       });
       msBack.addEventListener("click", () => { selectedDayIdx = TODAY_IDX; renderStats(); });
-      document.getElementById("ms-clear").addEventListener("click", () => {
-        msFooterNote.textContent = "Preview only · Real history stays strictly on your Mac";
-        setTimeout(() => { msFooterNote.textContent = "Kept locally for 30 days"; }, 2600);
+      msClearBtn.addEventListener("click", () => {
+        if (statsCleared) return;
+        msClearModal.hidden = false;
+        msAlertCancel.focus({ preventScroll: true });
+      });
+      msAlertCancel.addEventListener("click", () => closeClearSheet(true));
+      msClearModal.addEventListener("click", (e) => {
+        if (e.target === msClearModal) closeClearSheet(true);
+      });
+      msAlertConfirm.addEventListener("click", () => {
+        msClearModal.hidden = true;
+        statsCleared = true;
+        selectedDayIdx = TODAY_IDX;
+        renderStats();
+        msRestore.focus({ preventScroll: true });
+      });
+      msRestore.addEventListener("click", () => {
+        statsCleared = false;
+        selectedDayIdx = TODAY_IDX;
+        renderStats();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !msClearModal.hidden) {
+          e.preventDefault();
+          closeClearSheet(true);
+        }
       });
       renderStats();
 
