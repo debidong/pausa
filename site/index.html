@@ -2586,19 +2586,41 @@
     }
 
     /* 2) 1:1 macOS Tahoe Light Mode Liquid Glass Menu Bar + Popover over Sonoma */
+    #quiet .signal-list {
+      margin-top: 1.25rem;
+      gap: 0.54rem;
+    }
+
+    #quiet .signal-btn {
+      padding: 0.62rem 0.8rem;
+      border-radius: 12px;
+    }
+
+    #quiet .signal-name {
+      font-size: 0.84rem;
+    }
+
+    #quiet .signal-note {
+      margin-top: 0.22rem;
+      font-size: 0.76rem;
+      line-height: 1.42;
+    }
+
     .mac-pop-stage {
       position: relative;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", sans-serif;
       border-radius: 16px;
       overflow: hidden;
-      padding-bottom: 24px;
+      min-height: 318px;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 16px;
       background: #233327;
       border: 1px solid rgba(0, 0, 0, 0.10);
       box-shadow:
         0 24px 56px -22px rgba(15, 23, 42, 0.22),
         0 4px 14px -2px rgba(15, 23, 42, 0.08);
       user-select: none;
-      font-variant-numeric: tabular-nums;
     }
 
     /* Real Sonoma macOS desktop wallpaper behind the translucent menu bar & Liquid Glass popover */
@@ -2634,7 +2656,7 @@
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
       column-gap: 14px;
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 500;
       color: rgba(24, 26, 30, 0.90);
     }
@@ -2654,6 +2676,12 @@
       justify-self: start;
     }
 
+    .mp-mb-time {
+      font-size: 13px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
     .mp-mb-icon {
       opacity: 0.88;
       display: inline-flex;
@@ -2665,14 +2693,23 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      height: 20px;
-      padding: 0 9px;
+      height: 22px;
+      padding: 0 8px;
       border-radius: 999px;
       background: rgba(0, 0, 0, 0.09);
       box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.5);
-      color: #1d1d1f;
-      font-weight: 600;
-      font-size: 11px;
+      color: rgba(24, 26, 30, 0.92);
+      font-weight: 400;
+      font-size: 13px;
+      transition: color 0.16s ease;
+    }
+
+    .mp-mb-pausa.is-warning {
+      color: #007aff;
+    }
+
+    #mp-mb-clock {
+      font-variant-numeric: tabular-nums;
     }
 
     /* Exact MenuPopoverView.width = 300px, pixel-accurate 20px Tahoe corners + smooth curved beak */
@@ -2737,7 +2774,7 @@
       position: relative;
       z-index: 2;
       padding: 12px 14px 14px;
-      color: #1d1d1f;
+      color: rgba(0, 0, 0, 0.78);
     }
 
     .mp-head {
@@ -2750,41 +2787,57 @@
     .mp-brand {
       font-size: 13px;
       font-weight: 600;
-      letter-spacing: -0.01em;
-      color: #1d1d1f;
+      color: rgba(0, 0, 0, 0.78);
     }
 
+    /* Exact MenuPopover.swift vertical spacing: status top 12, warn/badge top 4, buttons top 10, divider top 12 */
     .mp-body {
       padding: 12px 0 12px;
       text-align: center;
-      min-height: 98px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
     }
 
     .mp-status {
       font-size: 15px;
       font-weight: 600;
-      letter-spacing: -0.018em;
       line-height: 1.24;
-      color: #1d1d1f;
-      margin-bottom: 4px;
+      color: rgba(0, 0, 0, 0.78);
+      margin: 0;
+    }
+
+    .mp-status.is-countdown {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .mp-clock {
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .mp-clock .roll-slot {
+      height: 1.24em;
+      line-height: 1.24;
+      vertical-align: middle;
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+      mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
     }
 
     .mp-status.is-paused {
-      color: rgba(29, 29, 31, 0.62);
-      margin-bottom: 0;
+      color: rgba(0, 0, 0, 0.50);
     }
 
     .mp-warn {
       font-size: 11px;
-      font-weight: 500;
-      color: #c2640a;
-      margin-top: -2px;
-      margin-bottom: 4px;
+      font-weight: 400;
+      line-height: 1.3;
+      color: #ef8200;
+      margin-top: 4px;
     }
 
     .mp-app-badge {
@@ -2793,8 +2846,24 @@
       gap: 6px;
       font-size: 13px;
       font-weight: 400;
-      color: rgba(29, 29, 31, 0.62);
-      margin-bottom: 4px;
+      line-height: 1.25;
+      color: rgba(0, 0, 0, 0.50);
+      margin-top: 4px;
+    }
+
+    .mp-app-badge svg {
+      width: 16px;
+      height: 16px;
+      flex: none;
+      display: block;
+    }
+
+    .mp-actions {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
     }
 
     .mp-btn-row {
@@ -2804,46 +2873,50 @@
       gap: 6px;
     }
 
-    /* Exact macOS Tahoe .controlSize(.small) .buttonStyle(.bordered / .borderedProminent) */
+    /* Calibrated to real macOS popover screenshot: 5px radius, 20px height, 11px regular */
     .mp-btn {
       appearance: none;
-      height: 23px;
-      padding: 0 10.5px;
-      border-radius: 999px;
+      height: 20px;
+      padding: 0 10px;
+      border-radius: 5px;
       border: 0;
-      background: rgba(0, 122, 255, 0.11);
-      box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.55);
-      color: #007aff;
+      background: rgba(55, 85, 155, 0.095);
+      box-shadow: none;
+      color: #006ee6;
       font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 500;
+      font-size: 11px;
+      font-weight: 400;
       line-height: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background-color 0.12s ease;
+      transition: background-color 0.12s ease, color 0.12s ease;
     }
 
-    .mp-btn:hover {
-      background: rgba(0, 122, 255, 0.17);
+    .mp-btn:hover:not(:disabled) {
+      background: rgba(55, 85, 155, 0.155);
+    }
+
+    .mp-btn:disabled {
+      background: rgba(0, 0, 0, 0.04);
+      color: rgba(0, 0, 0, 0.28);
+      cursor: default;
     }
 
     .mp-btn.is-primary {
       background: #007aff;
       color: #ffffff;
-      box-shadow:
-        inset 0 0.5px 0 rgba(255, 255, 255, 0.32),
-        0 1.5px 4px rgba(0, 122, 255, 0.30);
+      box-shadow: none;
     }
 
-    .mp-btn.is-primary:hover {
+    .mp-btn.is-primary:hover:not(:disabled) {
       background: #006be0;
     }
 
     /* Divider().padding(.top, 12) + HStack .padding(.top, 8) from MenuPopover.swift */
     .mp-foot {
-      border-top: 1px solid rgba(0, 0, 0, 0.08);
+      border-top: 1px solid rgba(0, 0, 0, 0.09);
       padding-top: 8px;
       display: flex;
       align-items: center;
@@ -2866,10 +2939,60 @@
       text-decoration: underline;
     }
 
+    .mp-stage-footer {
+      position: relative;
+      z-index: 3;
+      margin-top: auto;
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mp-kind-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.20);
+      border: 0.5px solid rgba(255, 255, 255, 0.34);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .mp-kind-toggle[hidden] {
+      display: none;
+    }
+
+    .mp-kind-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.88);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .mp-kind-btn:hover {
+      color: #ffffff;
+    }
+
+    .mp-kind-btn[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.88);
+      color: rgba(0, 0, 0, 0.78);
+    }
+
     .mp-toast {
       position: relative;
       z-index: 3;
-      margin-top: 10px;
       text-align: center;
       font-size: 10.5px;
       font-weight: 500;
@@ -3476,7 +3599,7 @@
         </div>
       </section>
 
-      <!-- 3. QUIET WHEN BUSY (BALANCED 2x3 CHIPS LEFT + SONOMA POPOVER RIGHT) -->
+      <!-- 3. QUIET WHEN BUSY (BALANCED 2x4 CHIPS LEFT + SONOMA POPOVER RIGHT) -->
       <section class="p-sec" id="quiet">
         <div class="p-quiet-grid">
           <div class="p-quiet-col">
@@ -3486,7 +3609,19 @@
               Pausa never asks for Screen Recording, Accessibility, or Input Monitoring. It reads public macOS state and tells you right in the menu bar why reminders are paused.
             </p>
 
-            <ul class="signal-list" role="tablist" aria-label="Auto-pause states">
+            <ul class="signal-list" role="tablist" aria-label="Menu bar and auto-pause states">
+              <li class="signal-row">
+                <button type="button" class="signal-btn" role="tab" aria-selected="true" data-pop-state="countdown">
+                  <span class="signal-name">Everyday menu bar</span>
+                  <span class="signal-note">Short or long countdown with Break, Snooze budget, and Pause.</span>
+                </button>
+              </li>
+              <li class="signal-row">
+                <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="hardline">
+                  <span class="signal-name">90m hard ceiling</span>
+                  <span class="signal-note">90 min since your last long break (adjustable).</span>
+                </button>
+              </li>
               <li class="signal-row">
                 <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="meeting">
                   <span class="signal-name">Meetings &amp; calls</span>
@@ -3496,7 +3631,7 @@
               <li class="signal-row">
                 <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="browser">
                   <span class="signal-name">Browser calls</span>
-                  <span class="signal-note">Google Meet &amp; web calls inside Chrome, Arc, or Safari.</span>
+                  <span class="signal-note">Web calls in Chrome, Arc, Edge, Brave, or Safari — shown as the browser.</span>
                 </button>
               </li>
               <li class="signal-row">
@@ -3506,21 +3641,21 @@
                 </button>
               </li>
               <li class="signal-row">
+                <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="sharing">
+                  <span class="signal-name">Screen sharing</span>
+                  <span class="signal-note">Stays quiet automatically while you share your screen.</span>
+                </button>
+              </li>
+              <li class="signal-row">
                 <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="fullscreen">
                   <span class="signal-name">Slides &amp; full screen</span>
-                  <span class="signal-note">Keynote decks, screen sharing, games, and Focus Filters.</span>
+                  <span class="signal-note">Keynote decks and full-screen apps or games.</span>
                 </button>
               </li>
               <li class="signal-row">
-                <button type="button" class="signal-btn" role="tab" aria-selected="true" data-pop-state="countdown">
-                  <span class="signal-name">Everyday menu bar</span>
-                  <span class="signal-note">Live countdown with one-click Break, Snooze, or Pause.</span>
-                </button>
-              </li>
-              <li class="signal-row">
-                <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="hardline">
-                  <span class="signal-name">90m hard ceiling</span>
-                  <span class="signal-note">Past 90 continuous minutes, Snooze steps aside for rest.</span>
+                <button type="button" class="signal-btn" role="tab" aria-selected="false" data-pop-state="manual">
+                  <span class="signal-name">Manual pause</span>
+                  <span class="signal-note">Reminders paused until midnight, or until you resume.</span>
                 </button>
               </li>
             </ul>
@@ -3556,25 +3691,25 @@
                 <img class="mp-wall-img" id="mp-wall-img" src="" alt="" />
               </div>
 
-              <!-- Light Mode translucent macOS menu bar with Pausa pie-timer centered over beak -->
+              <!-- Light Mode translucent macOS menu bar with dynamic 16x16 Pausa pie-timer centered over beak -->
               <div class="mp-menubar" aria-hidden="true">
                 <span class="mp-mb-side mp-mb-left">
                   <span class="mp-mb-icon">
-                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="4" width="11" height="8" rx="2"/><path d="M13.8 6.5v3" stroke-linecap="round"/><rect x="3.2" y="5.7" width="6.2" height="4.6" rx="0.8" fill="currentColor" stroke="none"/></svg>
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="4" width="11" height="8" rx="2"/><path d="M13.8 6.5v3" stroke-linecap="round"/><rect x="3.2" y="5.7" width="6.2" height="4.6" rx="0.8" fill="currentColor" stroke="none"/></svg>
                   </span>
                 </span>
-                <span class="mp-mb-pausa">
-                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                    <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/>
-                    <path d="M8 8 L8 2 A6 6 0 0 1 13.2 11 Z" fill="currentColor"/>
+                <span class="mp-mb-pausa" id="mp-mb-pausa">
+                  <svg id="mp-mb-ring" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <circle id="mp-mb-circle" cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/>
+                    <path id="mp-mb-pie" d="M 8 8 L 8 3.5 A 4.5 4.5 0 0 1 12.5 8 Z" fill="currentColor"/>
                   </svg>
                   <span id="mp-mb-clock" style="display:none"></span>
                 </span>
                 <span class="mp-mb-side mp-mb-right">
                   <span class="mp-mb-icon">
-                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 6.2a8 8 0 0 1 11 0M4.8 8.8a4.7 4.7 0 0 1 6.4 0"/><circle cx="8" cy="11.5" r="1.1" fill="currentColor" stroke="none"/></svg>
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 6.2a8 8 0 0 1 11 0M4.8 8.8a4.7 4.7 0 0 1 6.4 0"/><circle cx="8" cy="11.5" r="1.1" fill="currentColor" stroke="none"/></svg>
                   </span>
-                  <span>2:14 PM</span>
+                  <span class="mp-mb-time">2:14 PM</span>
                 </span>
               </div>
 
@@ -3604,7 +3739,13 @@
                 </div>
               </div>
 
-              <div class="mp-toast" id="mp-toast"></div>
+              <div class="mp-stage-footer">
+                <div class="mp-kind-toggle" id="mp-kind-toggle" role="group" aria-label="Next break type">
+                  <button type="button" class="mp-kind-btn" data-pop-kind="short" aria-pressed="true">Short break</button>
+                  <button type="button" class="mp-kind-btn" data-pop-kind="long" aria-pressed="false">Long break</button>
+                </div>
+                <div class="mp-toast" id="mp-toast"></div>
+              </div>
           </div>
         </div>
 
@@ -4313,30 +4454,93 @@
       // =====================================================================
       const mpBody = document.getElementById("mp-body");
       const mpToast = document.getElementById("mp-toast");
+      const mpMbPausa = document.getElementById("mp-mb-pausa");
+      const mpMbCircle = document.getElementById("mp-mb-circle");
+      const mpMbPie = document.getElementById("mp-mb-pie");
+      const mpKindToggle = document.getElementById("mp-kind-toggle");
+      const mpKindBtns = document.querySelectorAll("[data-pop-kind]");
       const signalBtns = document.querySelectorAll(".signal-btn");
 
+      const SHORT_START_SEC = 15 * 60;
+      const LONG_START_SEC = 12 * 60 + 8;
+      const CYCLE_INTERVAL_SEC = 20 * 60;
+      const SHORT_BUDGET_SEC = 10 * 60;
+      const LONG_BUDGET_SEC = 30 * 60;
+
       let popState = "countdown";
-      let popSec = 15 * 60 + 37;
-      let hardSec = 12 * 60 + 8;
-      let manualPaused = false;
+      let countdownKind = "short";
+      let shortSec = SHORT_START_SEC;
+      let longSec = LONG_START_SEC;
+      let hardSec = LONG_START_SEC;
+      let shortBudgetLeft = SHORT_BUDGET_SEC;
+      let longBudgetLeft = LONG_BUDGET_SEC;
+      let popRoller = null;
       let toastTimer = null;
 
-      // Highlight Everyday menu bar by default to match real Tahoe popover
-      signalBtns.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.popState === popState)));
+      // Dedicated 16x16px macOS app icons for the popover (Zoom wordmark, Chrome, Safari, Keynote)
+      const POP_ICONS = {
+        zoom: `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="mp-ic-zoom" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2b8aff"/><stop offset="100%" stop-color="#0b5cff"/></linearGradient></defs><rect x="0.5" y="0.5" width="23" height="23" rx="5.6" fill="url(#mp-ic-zoom)"/><path d="M3.2 10.2h3.1l-3.1 3.6h3.2" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.1" cy="12" r="1.75" fill="none" stroke="#ffffff" stroke-width="1.35"/><circle cx="13.3" cy="12" r="1.75" fill="none" stroke="#ffffff" stroke-width="1.35"/><path d="M16.1 13.75v-2.7a1.15 1.15 0 0 1 2.3 0v2.7m0-2.7a1.15 1.15 0 0 1 2.3 0v2.7" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        chrome: `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="0.5" y="0.5" width="23" height="23" rx="5.6" fill="#ffffff" stroke="rgba(0,0,0,0.08)" stroke-width="0.7"/><circle cx="12" cy="12" r="8.2" fill="#ea4335"/><path d="M12 12L19.1 8A8.2 8.2 0 0 1 12 20.2z" fill="#fbbc05"/><path d="M12 12L12 20.2A8.2 8.2 0 0 1 4.9 8z" fill="#34a853"/><circle cx="12" cy="12" r="3.9" fill="#ffffff"/><circle cx="12" cy="12" r="2.9" fill="#4285f4"/></svg>`,
+        safari: `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="mp-ic-safari" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#31b8ff"/><stop offset="100%" stop-color="#007aff"/></linearGradient></defs><rect x="0.5" y="0.5" width="23" height="23" rx="5.6" fill="#ffffff" stroke="rgba(0,0,0,0.08)" stroke-width="0.7"/><circle cx="12" cy="12" r="8.8" fill="url(#mp-ic-safari)"/><path d="M12 4.3v1.3M12 18.4v1.3M4.3 12h1.3M18.4 12h1.3" stroke="rgba(255,255,255,0.75)" stroke-width="0.9" stroke-linecap="round"/><polygon points="16.9,7.1 13.3,13.3 10.7,10.7" fill="#ff3b30"/><polygon points="7.1,16.9 10.7,10.7 13.3,13.3" fill="#ffffff"/><circle cx="12" cy="12" r="0.9" fill="#d1d5db"/></svg>`,
+        keynote: `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="mp-ic-keynote" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#30b0ff"/><stop offset="100%" stop-color="#0070f3"/></linearGradient></defs><rect x="0.5" y="0.5" width="23" height="23" rx="5.6" fill="url(#mp-ic-keynote)"/><path d="M6.4 5.8h11.2l0.9 7.4H5.5z" fill="#ffffff"/><circle cx="12" cy="9.5" r="2.3" fill="#ff3b30"/><path d="M12 9.5V7.2a2.3 2.3 0 0 1 2.2 1.6z" fill="#ffcc00"/><path d="M12 9.5l2.2-.7a2.3 2.3 0 0 1-1.9 3z" fill="#34c759"/><path d="M12 13.2v4.8M8.6 18.4h6.8" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/></svg>`
+      };
+
+      const POP_META = {
+        meeting:    { status: "Paused: microphone in use",   app: "Zoom",          icon: "zoom" },
+        browser:    { status: "Paused: microphone in use",   app: "Google Chrome", icon: "chrome" },
+        video:      { status: "Paused: watching a video",    app: "Safari",        icon: "safari" },
+        sharing:    { status: "Paused: sharing your screen", app: "Zoom",          icon: "zoom" },
+        fullscreen: { status: "Paused: full screen",         app: "Keynote",       icon: "keynote" },
+        manual:     { status: "Reminders paused" },
+        countdown:  {},
+        hardline:   {}
+      };
+
+      const syncSignalSelection = () => {
+        signalBtns.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.popState === popState)));
+        if (mpKindToggle) mpKindToggle.hidden = popState !== "countdown";
+        mpKindBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.popKind === countdownKind)));
+      };
 
       const showPopToast = (msg) => {
         mpToast.textContent = msg;
         clearTimeout(toastTimer);
+        if (!msg) return;
         toastTimer = setTimeout(() => { mpToast.textContent = ""; }, 2600);
       };
 
-      const POP_META = {
-        meeting:    { status: "Paused: microphone in use", app: "Zoom",          icon: "zoom",    cap: "Paused automatically while Zoom is using your mic or camera." },
-        browser:    { status: "Paused: microphone in use", app: "Google Chrome", icon: "chrome",  cap: "Spots Google Meet and web calls inside Chrome, Arc, Safari, or Edge." },
-        video:      { status: "Paused: watching a video",  app: "IINA",          icon: "iina",    cap: "Stays out of the way while a video plays, with a 2-minute buffer afterward." },
-        fullscreen: { status: "Paused: full screen",       app: "Keynote",       icon: "keynote", cap: "Recognizes Keynote decks, screen sharing, and full-screen games automatically." },
-        countdown:  { cap: "Try clicking Break now, Snooze 5 Min, Snooze 15 Min, or Pause reminders directly inside the popover." },
-        hardline:   { cap: "After 90 continuous minutes, Snooze disappears until you take a real 5-minute rest." }
+      // Dynamic 16x16 menu bar icon matching MenuBarController.swift:250-284 (r=6 ring, r=4.5 pie, 24 steps)
+      const updateMenuBarIcon = () => {
+        if (!mpMbPausa || !mpMbCircle || !mpMbPie) return;
+        const paused = popState !== "countdown" && popState !== "hardline";
+        const activeRem = popState === "hardline"
+          ? hardSec
+          : (countdownKind === "short" ? shortSec : longSec);
+        const warning = !paused && (popState === "hardline" || activeRem <= 30);
+
+        mpMbPausa.classList.toggle("is-warning", warning);
+        if (paused) {
+          mpMbCircle.setAttribute("stroke-dasharray", "2 2");
+          mpMbPie.setAttribute("d", "");
+          return;
+        }
+        mpMbCircle.removeAttribute("stroke-dasharray");
+        const fraction = Math.max(0, Math.min(1, (CYCLE_INTERVAL_SEC - activeRem) / CYCLE_INTERVAL_SEC));
+        const step = Math.min(24, Math.max(0, Math.floor(fraction * 24)));
+        if (step <= 0) {
+          mpMbPie.setAttribute("d", "");
+          return;
+        }
+        if (step >= 24) {
+          mpMbPie.setAttribute("d", "M 8 3.5 A 4.5 4.5 0 1 1 8 12.5 A 4.5 4.5 0 1 1 8 3.5 Z");
+          return;
+        }
+        const f = step / 24;
+        const theta = f * Math.PI * 2;
+        const x = 8 + 4.5 * Math.sin(theta);
+        const y = 8 - 4.5 * Math.cos(theta);
+        const largeArc = f > 0.5 ? 1 : 0;
+        mpMbPie.setAttribute("d", `M 8 8 L 8 3.5 A 4.5 4.5 0 ${largeArc} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z`);
       };
 
       const triggerRealBreak = (targetMode) => {
@@ -4347,84 +4551,150 @@
         document.getElementById("preview").scrollIntoView({ behavior: "smooth", block: "center" });
       };
 
-      const renderPopover = () => {
-        const meta = POP_META[popState];
+      const enterManualPause = () => {
+        popState = "manual";
+        syncSignalSelection();
+        renderPopover();
+        showPopToast("Reminders paused until midnight.");
+      };
+
+      const renderPopover = (rollFromClock = null) => {
+        const meta = POP_META[popState] || {};
+        popRoller = null;
+        syncSignalSelection();
 
         if (popState === "countdown") {
-          if (manualPaused) {
+          const isShort = countdownKind === "short";
+          const curSec = isShort ? shortSec : longSec;
+          const clk = formatClock(curSec);
+          const initClk = rollFromClock || clk;
+
+          if (isShort) {
             mpBody.innerHTML = `
-              <div class="mp-status is-paused">Reminders paused</div>
-              <div class="mp-btn-row">
-                <button type="button" class="mp-btn is-primary" id="mp-resume">Resume reminders</button>
-              </div>
-              <div class="mp-btn-row">
-                <button type="button" class="mp-btn" id="mp-now">Break now</button>
+              <div class="mp-status is-countdown"><span>Short break in&nbsp;</span><span id="mp-live-sec" class="mp-clock roll-row"></span><span>, for 20 sec</span></div>
+              <div class="mp-actions">
+                <div class="mp-btn-row">
+                  <button type="button" class="mp-btn is-primary" id="mp-now">Break now</button>
+                  <button type="button" class="mp-btn" id="mp-snooze-5"${shortBudgetLeft < 300 ? " disabled" : ""}>Snooze 5 Min</button>
+                </div>
+                <div class="mp-btn-row">
+                  <button type="button" class="mp-btn" id="mp-pause">Pause reminders</button>
+                </div>
               </div>`;
-            document.getElementById("mp-resume").addEventListener("click", () => {
-              manualPaused = false;
-              renderPopover();
-              showPopToast("Reminders resumed.");
+            popRoller = createRoller(document.getElementById("mp-live-sec"), initClk, false);
+            if (rollFromClock && rollFromClock !== clk) {
+              requestAnimationFrame(() => { if (popRoller) popRoller.set(clk, true); });
+            }
+            document.getElementById("mp-now").addEventListener("click", () => triggerRealBreak("short"));
+            const s5 = document.getElementById("mp-snooze-5");
+            s5.addEventListener("click", () => {
+              if (shortBudgetLeft < 300) return;
+              shortSec += 5 * 60;
+              shortBudgetLeft = Math.max(0, shortBudgetLeft - 5 * 60);
+              if (popRoller) popRoller.set(formatClock(shortSec), true);
+              s5.disabled = shortBudgetLeft < 300;
+              updateMenuBarIcon();
             });
-            document.getElementById("mp-now").addEventListener("click", () => triggerRealBreak("long"));
+            document.getElementById("mp-pause").addEventListener("click", enterManualPause);
           } else {
-            const clk = formatClock(popSec);
             mpBody.innerHTML = `
-              <div class="mp-status">Long break in <span id="mp-live-sec">${clk}</span>, for 5 min</div>
-              <div class="mp-btn-row">
-                <button type="button" class="mp-btn is-primary" id="mp-now">Break now</button>
-              </div>
-              <div class="mp-btn-row">
-                <button type="button" class="mp-btn" id="mp-snooze-5">Snooze 5 Min</button>
-                <button type="button" class="mp-btn" id="mp-snooze-15">Snooze 15 Min</button>
-              </div>
-              <div class="mp-btn-row">
-                <button type="button" class="mp-btn" id="mp-pause">Pause reminders</button>
+              <div class="mp-status is-countdown"><span>Long break in&nbsp;</span><span id="mp-live-sec" class="mp-clock roll-row"></span><span>, for 5 min</span></div>
+              <div class="mp-actions">
+                <div class="mp-btn-row">
+                  <button type="button" class="mp-btn is-primary" id="mp-now">Break now</button>
+                </div>
+                <div class="mp-btn-row">
+                  <button type="button" class="mp-btn" id="mp-snooze-5"${longBudgetLeft < 300 ? " disabled" : ""}>Snooze 5 Min</button>
+                  <button type="button" class="mp-btn" id="mp-snooze-15"${longBudgetLeft < 900 ? " disabled" : ""}>Snooze 15 Min</button>
+                </div>
+                <div class="mp-btn-row">
+                  <button type="button" class="mp-btn" id="mp-pause">Pause reminders</button>
+                </div>
               </div>`;
+            popRoller = createRoller(document.getElementById("mp-live-sec"), initClk, false);
+            if (rollFromClock && rollFromClock !== clk) {
+              requestAnimationFrame(() => { if (popRoller) popRoller.set(clk, true); });
+            }
             document.getElementById("mp-now").addEventListener("click", () => triggerRealBreak("long"));
-            document.getElementById("mp-snooze-5").addEventListener("click", () => {
-              popSec += 5 * 60;
-              renderPopover();
-              showPopToast("Snoozed +5 min within your 30-min budget.");
-            });
-            document.getElementById("mp-snooze-15").addEventListener("click", () => {
-              popSec += 15 * 60;
-              renderPopover();
-              showPopToast("Snoozed +15 min within your 30-min budget.");
-            });
-            document.getElementById("mp-pause").addEventListener("click", () => {
-              manualPaused = true;
-              renderPopover();
-              showPopToast("Reminders paused until you resume.");
-            });
+            const s5 = document.getElementById("mp-snooze-5");
+            const s15 = document.getElementById("mp-snooze-15");
+            const handleLongSnooze = (deltaSec) => {
+              if (longBudgetLeft < deltaSec) return;
+              const prevClk = formatClock(longSec);
+              longSec += deltaSec;
+              longBudgetLeft = Math.max(0, longBudgetLeft - deltaSec);
+              if (longBudgetLeft < 300) {
+                hardSec = longSec;
+                popState = "hardline";
+                renderPopover(prevClk);
+                return;
+              }
+              if (popRoller) popRoller.set(formatClock(longSec), true);
+              s15.disabled = longBudgetLeft < 900;
+              s5.disabled = longBudgetLeft < 300;
+              updateMenuBarIcon();
+            };
+            s5.addEventListener("click", () => handleLongSnooze(5 * 60));
+            s15.addEventListener("click", () => handleLongSnooze(15 * 60));
+            document.getElementById("mp-pause").addEventListener("click", enterManualPause);
           }
+          updateMenuBarIcon();
           requestAnimationFrame(syncPopoverGlassPath);
           return;
         }
 
         if (popState === "hardline") {
           const clk = formatClock(hardSec);
+          const initClk = rollFromClock || clk;
           mpBody.innerHTML = `
-            <div class="mp-status">Long break in <span id="mp-live-sec">${clk}</span>, for 5 min</div>
+            <div class="mp-status is-countdown"><span>Long break in&nbsp;</span><span id="mp-live-sec" class="mp-clock roll-row"></span><span>, for 5 min</span></div>
             <div class="mp-warn">After 90 minutes, this long break can't be delayed.</div>
-            <div class="mp-btn-row"><button type="button" class="mp-btn is-primary" id="mp-now">Break now</button></div>
-            <div class="mp-btn-row"><button type="button" class="mp-btn" id="mp-pause">Pause reminders</button></div>`;
+            <div class="mp-actions">
+              <div class="mp-btn-row"><button type="button" class="mp-btn is-primary" id="mp-now">Break now</button></div>
+              <div class="mp-btn-row"><button type="button" class="mp-btn" id="mp-pause">Pause reminders</button></div>
+            </div>`;
+          popRoller = createRoller(document.getElementById("mp-live-sec"), initClk, false);
+          if (rollFromClock && rollFromClock !== clk) {
+            requestAnimationFrame(() => { if (popRoller) popRoller.set(clk, true); });
+          }
           document.getElementById("mp-now").addEventListener("click", () => triggerRealBreak("hardline"));
-          document.getElementById("mp-pause").addEventListener("click", () => {
-            popState = "countdown";
-            manualPaused = true;
-            signalBtns.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.popState === "countdown")));
-            renderPopover();
-          });
+          document.getElementById("mp-pause").addEventListener("click", enterManualPause);
+          updateMenuBarIcon();
           requestAnimationFrame(syncPopoverGlassPath);
           return;
         }
 
-        // Auto-paused states (Zoom, Chrome, IINA, Keynote)
+        if (popState === "manual") {
+          mpBody.innerHTML = `
+            <div class="mp-status is-paused">Reminders paused</div>
+            <div class="mp-actions">
+              <div class="mp-btn-row"><button type="button" class="mp-btn is-primary" id="mp-now">Break now</button></div>
+              <div class="mp-btn-row"><button type="button" class="mp-btn" id="mp-resume">Resume reminders</button></div>
+            </div>`;
+          document.getElementById("mp-now").addEventListener("click", () => triggerRealBreak(countdownKind === "short" ? "short" : "long"));
+          document.getElementById("mp-resume").addEventListener("click", () => {
+            popState = "countdown";
+            if (countdownKind === "long" && longBudgetLeft < 300) {
+              longBudgetLeft = LONG_BUDGET_SEC;
+              longSec = LONG_START_SEC;
+            }
+            renderPopover();
+            showPopToast("Reminders resumed.");
+          });
+          updateMenuBarIcon();
+          requestAnimationFrame(syncPopoverGlassPath);
+          return;
+        }
+
+        // Auto-paused states (Zoom, Chrome, Safari, Zoom screen sharing, Keynote)
         mpBody.innerHTML = `
           <div class="mp-status is-paused">${meta.status}</div>
-          <div class="mp-app-badge">${APP_ICONS[meta.icon]}<span>${meta.app}</span></div>
-          <div class="mp-btn-row"><button type="button" class="mp-btn is-primary" id="mp-now">Break now</button></div>`;
+          <div class="mp-app-badge">${POP_ICONS[meta.icon] || ""}<span>${meta.app}</span></div>
+          <div class="mp-actions">
+            <div class="mp-btn-row"><button type="button" class="mp-btn is-primary" id="mp-now">Break now</button></div>
+          </div>`;
         document.getElementById("mp-now").addEventListener("click", () => triggerRealBreak("long"));
+        updateMenuBarIcon();
         requestAnimationFrame(syncPopoverGlassPath);
       };
 
@@ -4514,9 +4784,36 @@
       };
 
       signalBtns.forEach((btn) => btn.addEventListener("click", () => {
-        signalBtns.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
-        popState = btn.dataset.popState;
-        manualPaused = false;
+        const nextState = btn.dataset.popState;
+        popState = nextState;
+        if (nextState === "countdown") {
+          if (countdownKind === "short" && shortBudgetLeft < 300) {
+            shortBudgetLeft = SHORT_BUDGET_SEC;
+            shortSec = SHORT_START_SEC;
+          } else if (countdownKind === "long" && longBudgetLeft < 300) {
+            longBudgetLeft = LONG_BUDGET_SEC;
+            longSec = LONG_START_SEC;
+          }
+        } else if (nextState === "hardline") {
+          hardSec = LONG_START_SEC;
+        }
+        showPopToast("");
+        renderPopover();
+      }));
+
+      mpKindBtns.forEach((btn) => btn.addEventListener("click", () => {
+        const nextKind = btn.dataset.popKind;
+        if (nextKind === countdownKind && popState === "countdown") return;
+        countdownKind = nextKind;
+        popState = "countdown";
+        if (countdownKind === "short") {
+          shortSec = SHORT_START_SEC;
+          shortBudgetLeft = SHORT_BUDGET_SEC;
+        } else {
+          longSec = LONG_START_SEC;
+          longBudgetLeft = LONG_BUDGET_SEC;
+        }
+        showPopToast("");
         renderPopover();
       }));
 
@@ -4529,20 +4826,27 @@
 
       setInterval(() => {
         if (document.hidden) return;
-        if (popState === "countdown" && !manualPaused) {
-          popSec = popSec > 1 ? popSec - 1 : 15 * 60 + 37;
-          const span = document.getElementById("mp-live-sec");
-          if (span) span.textContent = formatClock(popSec);
+        if (popState === "countdown") {
+          if (countdownKind === "short") {
+            shortSec = shortSec > 1 ? shortSec - 1 : SHORT_START_SEC;
+            if (popRoller) popRoller.set(formatClock(shortSec), true);
+          } else {
+            longSec = longSec > 1 ? longSec - 1 : LONG_START_SEC;
+            if (popRoller) popRoller.set(formatClock(longSec), true);
+          }
+          updateMenuBarIcon();
         } else if (popState === "hardline") {
-          hardSec = hardSec > 1 ? hardSec - 1 : 12 * 60 + 8;
-          const span = document.getElementById("mp-live-sec");
-          if (span) span.textContent = formatClock(hardSec);
+          hardSec = hardSec > 1 ? hardSec - 1 : LONG_START_SEC;
+          if (popRoller) popRoller.set(formatClock(hardSec), true);
+          updateMenuBarIcon();
         }
       }, 1000);
       renderPopover();
       syncPopoverGlassPath();
       if ("ResizeObserver" in window) {
-        new ResizeObserver(syncPopoverGlassPath).observe(document.getElementById("mp-popover-shell"));
+        const popRo = new ResizeObserver(syncPopoverGlassPath);
+        popRo.observe(document.getElementById("mp-popover-shell"));
+        popRo.observe(document.getElementById("sim-popover"));
       }
 
       // Interactive Hero Lotus: silhouette-only hit path + Vercel-inspired pointer-proximity smoothing & click-origin watercolor diffusion
