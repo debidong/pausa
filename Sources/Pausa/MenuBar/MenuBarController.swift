@@ -768,7 +768,7 @@ struct AboutPage: View {
     private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0" }
     var body: some View {
         // The card is its section's row background, so it takes exactly the grouped section's frame
-        // (same width as the version box); quiet Website & GitHub icon links sit centered below the update box.
+        // (same width as the version box); quiet Website & GitHub icon links sit trailing below the update box.
         Form {
             Section {
                 // The grouped row keeps a 10 pt content inset even with zero listRowInsets; bleed
@@ -817,7 +817,6 @@ struct AboutCard: View {
     @State private var bloomed = true
     @State private var bloomOrigin = CGPoint(x: lotusSize.width / 2, y: lotusSize.height / 2)
     @State private var lotusHover = false
-    @State private var linkHover = false
 
     var body: some View {
         let _ = Self.fontReady
@@ -836,29 +835,13 @@ struct AboutCard: View {
                 lotusView(dark: dark)
                     .padding(.bottom, 2)
 
-                Link(destination: Self.websiteURL) {
-                    Text("Pausa")
-                        .font(.custom("Satisfy-Regular", fixedSize: 35))
-                        .foregroundStyle(wordmarkColor.opacity(linkHover ? 1.0 : 0.92))
-                        .padding(.horizontal, 6)
-                        .overlay(alignment: .bottom) {
-                            Rectangle()
-                                .fill(wordmarkColor.opacity(dark ? 0.40 : 0.36))
-                                .frame(height: 0.75)
-                                .padding(.horizontal, 8)
-                                // Satisfy has a 17.1 pt descender metric at 35 pt; "Pausa" sits on the baseline.
-                                .offset(y: -12)
-                                .scaleEffect(x: linkHover ? 1 : 0.35, y: 1, anchor: .center)
-                                .opacity(linkHover ? 1 : 0)
-                        }
-                        .contentShape(Rectangle())
-                        .animation(.easeOut(duration: 0.18), value: linkHover)
-                }
-                .buttonStyle(.plain)
-                .padding(.top, -2)
-                .padding(.bottom, -10)
-                .pointingHandCursor { linkHover = $0 }
-                .accessibilityLabel("Pausa")
+                Text("Pausa")
+                    .font(.custom("Satisfy-Regular", fixedSize: 35))
+                    .foregroundStyle(wordmarkColor.opacity(0.92))
+                    .padding(.horizontal, 6)
+                    // Satisfy has a 17.1 pt descender metric at 35 pt; "Pausa" sits on the baseline.
+                    .padding(.top, -2)
+                    .padding(.bottom, -10)
 
                 Text(L("about.tagline"))
                     .font(.system(size: 11.5))
@@ -997,10 +980,10 @@ private struct RadialRevealMask: Shape {
     }
 }
 
-/// Quiet icon-only links below the version box: globe (official website) on the left, GitHub beside it.
+/// Quiet icon-only links trailing below the version box: globe (official website) on the left, GitHub beside it.
 private struct AboutLinksRow: View {
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 4) {
             AboutIconLink(url: AboutCard.websiteURL, label: L("about.website")) {
                 Image(systemName: "globe")
                     .font(.system(size: 14.5, weight: .regular))
@@ -1010,8 +993,8 @@ private struct AboutLinksRow: View {
                     .frame(width: 14.5, height: 14.5)
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 6)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.top, 4)
     }
 }
 
