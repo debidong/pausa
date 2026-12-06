@@ -3,6 +3,14 @@
   <channel>
     <title>Pausa</title>
     <item>
+      <title>0.7.6</title>
+      <pubDate>Sun, 06 Dec 2026 10:31:27 +0000</pubDate>
+      <sparkle:version>166</sparkle:version>
+      <sparkle:shortVersionString>0.7.6</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/debidong/pausa/releases/download/v0.7.6/Pausa-0.7.6.zip" type="application/octet-stream" sparkle:edSignature="Bmj2nFJjbMLlVlgHOlfMrrtZESgRfPSwnZjh3SSVa1cLIEJ7Cw6OaNxRJkWD8Sr2mY6qLaNyYhmRhIi36DKADw==" length="13709495" />
+    </item>
+    <item>
       <title>0.7.5</title>
       <pubDate>Sun, 06 Dec 2026 09:39:55 +0000</pubDate>
       <sparkle:version>165</sparkle:version>
