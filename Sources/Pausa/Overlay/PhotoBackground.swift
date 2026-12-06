@@ -69,29 +69,48 @@ enum PhotoBackground {
         }
     }
 
+    private static let cacheLock = NSLock()
     private static var cache: (key: String, image: CGImage)?
-    static var hasCachedImageForTest: Bool { cache != nil }
+    static var hasCachedImageForTest: Bool {
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        return cache != nil
+    }
 
     static func releaseTransientMemory() {
+        cacheLock.lock()
         cache = nil
+        cacheLock.unlock()
     }
     /// The imported copy, decoded to at most `px` on the long side, as is (no oil paint). Cached by
     /// path + modification date + px, so a new import is picked up. nil if missing or unreadable.
     static func image(px: Int) -> CGImage? {
         let u = url
         guard let m = (try? FileManager.default.attributesOfItem(atPath: u.path))?[.modificationDate] as? Date else {
-            cache = nil; return nil
+            cacheLock.lock(); cache = nil; cacheLock.unlock()
+            return nil
         }
         let key = "\(u.path)|\(m.timeIntervalSinceReferenceDate)|\(px)"
-        if let c = cache, c.key == key { return c.image }
+        cacheLock.lock()
+        if let c = cache, c.key == key {
+            let img = c.image
+            cacheLock.unlock()
+            return img
+        }
+        cacheLock.unlock()
         let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                                      kCGImageSourceThumbnailMaxPixelSize: px,
                                      kCGImageSourceCreateThumbnailWithTransform: true,
                                      kCGImageSourceShouldCacheImmediately: true]
         guard let src = CGImageSourceCreateWithURL(u as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               CGImageSourceGetStatus(src) == .statusComplete,
-              let img = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { cache = nil; return nil }
+              let img = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else {
+            cacheLock.lock(); cache = nil; cacheLock.unlock()
+            return nil
+        }
+        cacheLock.lock()
         cache = (key, img)
+        cacheLock.unlock()
         return img
     }
 }

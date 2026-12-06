@@ -644,6 +644,8 @@ final class MenuBarAndControllerExtendedTests: XCTestCase {
 
         XCTAssertNotNil(PhotoBackground.image(px: 64))
         XCTAssertTrue(PhotoBackground.hasCachedImageForTest)
+        _ = RestQuotes.all
+        XCTAssertTrue(RestQuotes.hasLoadedCacheForTest)
 
         let overlay = BreakOverlayController(rendersWindows: false)
         overlay.showLong(duration: 60, onSnooze: { _ in }, onSkip: {})
@@ -653,5 +655,47 @@ final class MenuBarAndControllerExtendedTests: XCTestCase {
         XCTAssertFalse(overlay.presentation.isPresenting)
         XCTAssertFalse(PhotoBackground.hasCachedImageForTest)
         XCTAssertEqual(SceneryArt.cachedCountForTest, 0)
+        XCTAssertFalse(RestQuotes.hasLoadedCacheForTest)
+
+        // Lazy reload still works transparently on the next access.
+        _ = RestQuotes.all
+        XCTAssertTrue(RestQuotes.hasLoadedCacheForTest)
+        RestQuotes.releaseTransientMemory()
+    }
+
+    func testBreakLogCachedSnapshotReusesAndInvalidatesOnMutations() {
+        let now = Date(timeIntervalSince1970: 1_760_000_000)
+        let logURL = tempDir.appendingPathComponent("cached-snapshot.jsonl")
+        let log = BreakLog(url: logURL, now: now, ignoreDryRun: true)
+        XCTAssertFalse(log.hasCachedSnapshotForTest)
+
+        log.append(BreakRecord(start: now.addingTimeInterval(-60), kind: .short, planned: 20, result: .skipped))
+        XCTAssertFalse(log.hasCachedSnapshotForTest)
+
+        let first = log.cachedSnapshot(now: now)
+        XCTAssertTrue(log.hasCachedSnapshotForTest)
+        XCTAssertEqual(first.breaks.count, 1)
+        XCTAssertFalse(first.breaks[0].redeemed)
+
+        // Repeated reads on the same day with no mutations hit the in-memory snapshot.
+        let second = log.cachedSnapshot(now: now.addingTimeInterval(30))
+        XCTAssertEqual(second.breaks, first.breaks)
+
+        // Redeeming a skip invalidates the cached snapshot and reflects redeemed == true on reload.
+        XCTAssertTrue(log.redeemRecentSkip(by: .short, at: now))
+        XCTAssertFalse(log.hasCachedSnapshotForTest)
+        let afterRedeem = log.cachedSnapshot(now: now)
+        XCTAssertTrue(afterRedeem.breaks[0].redeemed)
+
+        // Explicit release drops the in-memory arrays when Stats closes.
+        log.releaseCachedSnapshot()
+        XCTAssertFalse(log.hasCachedSnapshotForTest)
+
+        // Repopulate and verify clear() also invalidates.
+        _ = log.cachedSnapshot(now: now)
+        XCTAssertTrue(log.hasCachedSnapshotForTest)
+        log.clear()
+        XCTAssertFalse(log.hasCachedSnapshotForTest)
+        XCTAssertTrue(log.cachedSnapshot(now: now).breaks.isEmpty)
     }
 }

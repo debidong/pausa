@@ -100,6 +100,10 @@ final class BreakLog {
     private let decoder: JSONDecoder = { let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d }()
     private var appBuffer: [DayAppKey: (name: String, seconds: Double)] = [:]
     private var appDirty = false
+    private var directoryReady = false
+    private var cachedDayBounds: (start: Date, end: Date)?
+    private(set) var mutationVersion: UInt64 = 0
+    private var cachedSnapshotEntry: (version: UInt64, cut: Date, breaks: [BreakRecord], work: [WorkSpan])?
 
     private var canWrite: Bool { ignoreDryRun || !Settings.dryRun }
 
@@ -112,6 +116,23 @@ final class BreakLog {
         loadAppUsage(now: now)
         recoverOpenSpan()
         _ = snapshot(now: now)
+    }
+
+    private func ensureDirectory() {
+        guard !directoryReady else { return }
+        if (try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)) != nil {
+            directoryReady = true
+        }
+    }
+
+    private func fastStartOfDay(for date: Date) -> Date {
+        if let b = cachedDayBounds, date >= b.start, date < b.end {
+            return b.start
+        }
+        let start = calendar.startOfDay(for: date)
+        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
+        cachedDayBounds = (start, end)
+        return start
     }
 
     static var defaultURL: URL {
@@ -174,14 +195,17 @@ final class BreakLog {
                 body.append(0x0A)
             }
         }
+        ensureDirectory()
         try? body.write(to: url, options: .atomic)
+        mutationVersion &+= 1
+        cachedSnapshotEntry = nil
         return true
     }
 
     /// The span still running, as of now. Replaces the previous checkpoint.
     func checkpoint(_ w: WorkSpan) {
         guard canWrite, let data = try? encoder.encode(w) else { return }
-        try? FileManager.default.createDirectory(at: openURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        ensureDirectory()
         try? data.write(to: openURL, options: .atomic)
     }
 
@@ -194,14 +218,17 @@ final class BreakLog {
     private func appendLine<T: Encodable>(_ r: T) {
         guard canWrite, var line = try? encoder.encode(r) else { return }
         line.append(0x0A)
-        let fm = FileManager.default
-        try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        ensureDirectory()
         if let h = try? FileHandle(forWritingTo: url) {
             defer { try? h.close() }
             _ = try? h.seekToEnd(); try? h.write(contentsOf: line)
         } else {
+            directoryReady = false
+            ensureDirectory()
             try? line.write(to: url, options: .atomic)
         }
+        mutationVersion &+= 1
+        cachedSnapshotEntry = nil
     }
 
     /// Reads `breaks.jsonl` once, drops corrupt or expired rows (> `keepDays`), rewrites atomically only
@@ -236,9 +263,28 @@ final class BreakLog {
                 body.append(contentsOf: slice)
                 body.append(0x0A)
             }
+            ensureDirectory()
             try? body.write(to: url, options: .atomic)
         }
         return (breaks, work)
+    }
+
+    /// Versioned in-memory snapshot used while the Stats tab is open so per-minute live refreshes avoid
+    /// re-reading and ISO8601-decoding `breaks.jsonl` when no rows were appended or redeemed.
+    func cachedSnapshot(now: Date = Date()) -> (breaks: [BreakRecord], work: [WorkSpan]) {
+        let cut = Stats.keepFrom(now: now, days: Self.keepDays, calendar: calendar)
+        if let hit = cachedSnapshotEntry, hit.version == mutationVersion, hit.cut == cut {
+            return (hit.breaks, hit.work)
+        }
+        let fresh = snapshot(now: now)
+        cachedSnapshotEntry = (version: mutationVersion, cut: cut, breaks: fresh.breaks, work: fresh.work)
+        return fresh
+    }
+
+    var hasCachedSnapshotForTest: Bool { cachedSnapshotEntry != nil }
+
+    func releaseCachedSnapshot() {
+        cachedSnapshotEntry = nil
     }
 
     func all(now: Date = Date()) -> [BreakRecord] { snapshot(now: now).breaks }
@@ -250,7 +296,7 @@ final class BreakLog {
         let cut = Stats.keepFrom(now: now, days: Self.keepDays, calendar: calendar)
         var pruned = false
         for r in rows where r.seconds > 0 && !r.bundleID.isEmpty {
-            let day = calendar.startOfDay(for: r.day)
+            let day = fastStartOfDay(for: r.day)
             guard day >= cut else { pruned = true; continue }
             let key = DayAppKey(day: day, bundleID: r.bundleID)
             let prev = appBuffer[key]
@@ -261,7 +307,7 @@ final class BreakLog {
 
     func recordAppUsage(bundleID: String, appName: String, seconds: Double, at date: Date) {
         guard seconds > 0, !bundleID.isEmpty else { return }
-        let day = calendar.startOfDay(for: date)
+        let day = fastStartOfDay(for: date)
         let key = DayAppKey(day: day, bundleID: bundleID)
         let prev = appBuffer[key]
         appBuffer[key] = (appName.isEmpty ? (prev?.name ?? bundleID) : appName, (prev?.seconds ?? 0) + seconds)
@@ -270,7 +316,7 @@ final class BreakLog {
 
     func subtractAppUsage(bundleID: String, seconds: Double, at date: Date) {
         guard seconds > 0, !bundleID.isEmpty else { return }
-        let key = DayAppKey(day: calendar.startOfDay(for: date), bundleID: bundleID)
+        let key = DayAppKey(day: fastStartOfDay(for: date), bundleID: bundleID)
         guard let prev = appBuffer[key] else { return }
         let left = prev.seconds - seconds
         if left <= 0.001 {
@@ -289,7 +335,7 @@ final class BreakLog {
             AppUsageRecord(day: $0.key.day, bundleID: $0.key.bundleID, appName: $0.value.name, seconds: $0.value.seconds)
         }
         guard let data = try? encoder.encode(records) else { return }
-        try? FileManager.default.createDirectory(at: appsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        ensureDirectory()
         try? data.write(to: appsURL, options: .atomic)
         appDirty = false
     }
@@ -305,6 +351,9 @@ final class BreakLog {
     func clear() {
         appBuffer.removeAll()
         appDirty = false
+        directoryReady = false
+        mutationVersion &+= 1
+        cachedSnapshotEntry = nil
         try? FileManager.default.removeItem(at: url)
         try? FileManager.default.removeItem(at: openURL)
         try? FileManager.default.removeItem(at: appsURL)

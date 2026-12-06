@@ -237,22 +237,46 @@ public final class BreakOverlayController {
         cd.start()
     }
 
+    /// Pre-decodes the upcoming long-break backdrop on a `.utility` background queue during the 30 s
+    /// pre-break warning so `presentLongScene` hits warm caches with 0 ms main-thread stall.
+    public func prewarmLongSceneInBackground() {
+        guard rendersWindows, !Settings.dryRun, !presentation.isPresenting else { return }
+        let theme = Settings.shared.theme
+        let px = SceneryArt.override ?? SceneryArt.targetPixels
+        let night = Scenery.isNight() || BreakDaypart.current() != .day
+        switch theme {
+        case .forest, .ocean, .sunset, .night:
+            DispatchQueue.global(qos: .utility).async {
+                _ = SceneryArt.load(theme, night: night, px: px)
+            }
+        case .photo:
+            DispatchQueue.global(qos: .utility).async {
+                _ = PhotoBackground.image(px: px)
+            }
+        case .systemWallpaper:
+            SystemWallpaper.prewarmInBackground(includeStaticImages: true, night: night, px: px)
+        case .random, .softDesktop:
+            break
+        }
+    }
+
     /// Hide whatever is showing and return to `.hidden`. Does not invoke completion/skip callbacks.
     public func dismiss(animated: Bool = true) {
         guard presentation.isPresenting else { return }
         tearDownActiveOverlay(animated: animated)
         session = .hidden
         if !animated || !rendersWindows {
-            releaseOverlayCachesIfIdle()
+            releaseTransientMemoryIfIdle()
         }
         onPresentationEnded?()
     }
 
-    private func releaseOverlayCachesIfIdle() {
+    public func releaseTransientMemoryIfIdle() {
         guard !presentation.isPresenting else { return }
         SceneryArt.releaseTransientMemory()
         PhotoBackground.releaseTransientMemory()
         SystemWallpaper.releaseTransientMemory()
+        RestQuotes.releaseTransientMemory()
     }
 
     private func tearDownActiveOverlay(animated: Bool) {
@@ -335,15 +359,30 @@ public final class BreakOverlayController {
         app.activate(options: [])
     }
 
+    private static func retireWindows(_ windows: [NSWindow]) {
+        for w in windows {
+            (w as? LongBreakWindow)?.hold = nil
+            (w as? ShortBreakPanel)?.hold = nil
+            if w.isOpaque { w.isOpaque = false }
+            w.orderOut(nil)
+            w.contentView = nil
+            w.close()
+        }
+    }
+
+    private static func hasBackdropBlur(_ w: NSWindow) -> Bool {
+        w.contentView?.subviews.contains(where: { $0 is CleanBackdropView }) ?? false
+    }
+
     private func screensChanged() {
         switch session {
         case .hidden:
             return
         case .short:
-            dimWindows.forEach { $0.orderOut(nil) }
+            Self.retireWindows(dimWindows)
             dimWindows = NSScreen.screens.map(makeDimWindow)
             dimWindows.forEach { $0.alphaValue = 1; $0.orderFrontRegardless() }
-            capsules.forEach { $0.orderOut(nil) }
+            Self.retireWindows(capsules)
             let mouse = NSEvent.mouseLocation
             let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
             if let cd = countdown, let screen {
@@ -351,15 +390,23 @@ public final class BreakOverlayController {
                 capsules.forEach { $0.alphaValue = 1; $0.orderFrontRegardless() }
             } else { capsules = [] }
         case .long(let options, _, _, let onUrgent, _):
-            longWindows.forEach { $0.orderOut(nil); $0.contentView = nil }
+            Self.retireWindows(longWindows)
             SystemWallpaper.prepare(long: true, seed: sceneSeed, night: Scenery.isNight() || daypart != .day)
             buildLongWindows(options: options, hasUrgent: onUrgent != nil)
-            longWindows.forEach { $0.alphaValue = 1; $0.orderFrontRegardless() }
+            longWindows.forEach {
+                $0.alphaValue = 1
+                if !Self.hasBackdropBlur($0) { $0.isOpaque = true }
+                $0.orderFrontRegardless()
+            }
         case .preview:
-            longWindows.forEach { $0.orderOut(nil); $0.contentView = nil }
+            Self.retireWindows(longWindows)
             SystemWallpaper.prepare(long: true, seed: sceneSeed, night: Scenery.isNight() || daypart != .day)
             buildLongWindows(options: LongOptions(), hasUrgent: false)
-            longWindows.forEach { $0.alphaValue = 1; $0.orderFrontRegardless() }
+            longWindows.forEach {
+                $0.alphaValue = 1
+                if !Self.hasBackdropBlur($0) { $0.isOpaque = true }
+                $0.orderFrontRegardless()
+            }
         }
     }
 
@@ -374,14 +421,13 @@ public final class BreakOverlayController {
             let sid = SystemWallpaper.displayID(for: screen)
             let usesSoftDesktop = currentTheme == .softDesktop ||
                 (currentTheme == .systemWallpaper && SystemWallpaper.usesSoftDesktopTint(for: sid, animate: !reduceMotion))
-            let tint = usesSoftDesktop ? Self.softDesktopDim : Self.currentShortDim
             let w = LongBreakWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             w.setFrame(screen.frame, display: false)
             w.sharingType = .none
             w.level = .screenSaver
             w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
             w.isOpaque = false
-            w.backgroundColor = .clear
+            w.backgroundColor = usesSoftDesktop ? .clear : .black
             w.hasShadow = false
             w.isReleasedWhenClosed = false
             w.animationBehavior = .none
@@ -392,9 +438,12 @@ public final class BreakOverlayController {
                                      can5: options.can5, show15: options.show15, can15: options.can15, locked: options.mustNotDefer,
                                      onUrgent: hasUrgent ? { [weak self] in self?.urgent() } : nil,
                                      screenID: sid)
-            // Same frosted layer underneath the scenery (shows through wherever the art is transparent).
+            // Only mount a live CABackdropLayer when `.softDesktop` (or `.systemWallpaper` soft-desktop fallback)
+            // actually shows through; opaque painted/photo/video scenes use a lightweight solid black backing layer.
             let frame = NSRect(origin: .zero, size: screen.frame.size)
-            let base = Self.makeBlurView(frame: frame, tint: tint, blurRadius: Self.softDesktopBlurRadius)
+            let base: NSView = usesSoftDesktop
+                ? Self.makeBlurView(frame: frame, tint: Self.softDesktopDim, blurRadius: Self.softDesktopBlurRadius)
+                : Self.makeSolidBackingView(frame: frame)
             let host = NSHostingView(rootView: view)
             host.frame = frame
             host.autoresizingMask = [.width, .height]
@@ -405,6 +454,15 @@ public final class BreakOverlayController {
             return w
         }
         return primaryWindow ?? longWindows.first
+    }
+
+    private static func makeSolidBackingView(frame: NSRect) -> NSView {
+        let v = NSView(frame: frame)
+        v.wantsLayer = true
+        v.layer?.isOpaque = true
+        v.layer?.backgroundColor = NSColor.black.cgColor
+        v.autoresizingMask = [.width, .height]
+        return v
     }
 
     /// Short-break backdrop: full-screen frosted glass of whatever is behind the window + light tint.
@@ -449,12 +507,15 @@ public final class BreakOverlayController {
         return container
     }
 
-    /// Card in the middle of the visible frame, hint at the bottom: one transparent panel over the
-    /// whole visible frame. Click-through; key (without activating Pausa) only to hear Space.
+    /// Card in the middle of the visible frame: a compact centered horizontal band (~3x clock height)
+    /// rather than a full-screen 30 fps backing store, preserving identical typography and center pivot.
+    /// Click-through; key (without activating Pausa) only to hear Space.
     private func makeCapsule(countdown: Countdown, on screen: NSScreen) -> NSPanel {
-        let host = NSHostingView(rootView: ShortBreakCapsule(countdown: countdown, hold: holdToSkip, prompt: shortQuote))
-        let vf = screen.frame   // full screen, same geometry as the long break (clock size/position match)
-        let p = ShortBreakPanel(contentRect: vf, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let vf = screen.frame
+        let host = NSHostingView(rootView: ShortBreakCapsule(countdown: countdown, hold: holdToSkip, prompt: shortQuote, referenceHeight: vf.height))
+        let bandH = min(vf.height, max(240, ceil(LongBreakView.clockSize(vf.height) * 3.0)))
+        let rect = NSRect(x: vf.minX, y: vf.midY - bandH / 2, width: vf.width, height: bandH)
+        let p = ShortBreakPanel(contentRect: rect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.hold = holdToSkip
         p.level = .statusBar + 1
         p.sharingType = .none
@@ -465,7 +526,7 @@ public final class BreakOverlayController {
         p.hasShadow = false
         p.isReleasedWhenClosed = false
         p.animationBehavior = .none
-        host.frame = NSRect(origin: .zero, size: vf.size)
+        host.frame = NSRect(origin: .zero, size: rect.size)
         p.contentView = host
         p.alphaValue = 0
         return p
@@ -535,11 +596,18 @@ public final class BreakOverlayController {
         DispatchQueue.main.async {
             // A break dismissed before this turn (instant skip) must not fade back in.
             let live = windows.filter { $0.isVisible }
-            NSAnimationContext.runAnimationGroup { ctx in
+            NSAnimationContext.runAnimationGroup({ ctx in
                 ctx.duration = d
                 ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 live.forEach { $0.animator().alphaValue = 1 }
-            }
+            }, completionHandler: {
+                guard !short else { return }
+                // Once opaque long-break windows reach alpha 1, mark them opaque so WindowServer
+                // occlusion-culls all covered desktop windows during the break.
+                for w in live where w.isVisible && w.alphaValue >= 0.999 && !Self.hasBackdropBlur(w) {
+                    w.isOpaque = true
+                }
+            })
         }
     }
 
@@ -556,14 +624,15 @@ public final class BreakOverlayController {
 
     private func fadeOut(_ windows: [NSWindow], animated: Bool) {
         let d = animated ? Self.fadeOutDuration : 0
-        guard d > 0 else { windows.forEach { $0.orderOut(nil); $0.contentView = nil }; return }
+        guard d > 0 else { Self.retireWindows(windows); return }
+        for w in windows where w.isOpaque { w.isOpaque = false }
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = d
             ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
             windows.forEach { $0.animator().alphaValue = 0 }
         }, completionHandler: { [weak self] in
-            windows.forEach { $0.orderOut(nil); $0.contentView = nil }
-            self?.releaseOverlayCachesIfIdle()
+            Self.retireWindows(windows)
+            self?.releaseTransientMemoryIfIdle()
         })
     }
 }
@@ -718,6 +787,10 @@ final class Countdown: ObservableObject {
 /// Behind-window optical blur without CoreUI's heavy 30pt radius, 1.8x oversaturation, chalky gray fill,
 /// or darken/lighten floor. Falls back untouched under Reduce Transparency or unknown layer layouts.
 final class CleanBackdropView: NSVisualEffectView {
+    private static let backdropLayerClass: AnyClass? = NSClassFromString("CABackdropLayer")
+    private static let setScaleSelector = NSSelectorFromString("setScale:")
+    private static let nameSelector = NSSelectorFromString("name")
+
     var blurRadius: Double = BreakOverlayController.shortBlurRadius { didSet { reconfigureBackdrop() } }
     var saturation: Double = 1.06 { didSet { reconfigureBackdrop() } }
     var backdropScale: Double = 0.5 { didSet { reconfigureBackdrop() } }
@@ -761,24 +834,30 @@ final class CleanBackdropView: NSVisualEffectView {
     }
 
     func reconfigureBackdrop(reduceTransparency: Bool = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency) {
-        guard let root = layer?.sublayers?.first(where: {
-            ($0.sublayers ?? []).contains(where: { String(describing: type(of: $0)) == "CABackdropLayer" })
-        }),
-        let bd = root.sublayers?.first(where: { String(describing: type(of: $0)) == "CABackdropLayer" }) else {
-            return
+        guard let backdropClass = Self.backdropLayerClass,
+              let sublayers = layer?.sublayers else { return }
+        var foundRoot: CALayer?
+        var foundBackdrop: CALayer?
+        for candidate in sublayers {
+            if let match = candidate.sublayers?.first(where: { $0.isKind(of: backdropClass) }) {
+                foundRoot = candidate
+                foundBackdrop = match
+                break
+            }
         }
+        guard let root = foundRoot, let bd = foundBackdrop else { return }
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if reduceTransparency {
             for sub in root.sublayers ?? [] { sub.isHidden = false }
         } else {
-            if bd.responds(to: NSSelectorFromString("setScale:")) {
+            if bd.responds(to: Self.setScaleSelector) {
                 bd.setValue(backdropScale, forKey: "scale")
             }
             for f in bd.filters ?? [] {
                 guard let obj = f as? NSObject,
-                      obj.responds(to: NSSelectorFromString("name")),
+                      obj.responds(to: Self.nameSelector),
                       let name = obj.value(forKey: "name") as? String else { continue }
                 if name.hasPrefix("gaussianBlur") {
                     bd.setValue(blurRadius, forKeyPath: "filters.\(name).inputRadius")

@@ -39,6 +39,9 @@ final class AppController {
     private var bag: Set<AnyCancellable> = []
     private var hoursGate = HoursGate()
     private var boundaryTimer: Timer?
+    private var cachedScheduleWindow: (validFrom: Date, validUntil: Date, outsideHours: Bool, schedule: PausaSchedule)?
+    private var hadVisiblePreBreak = false
+    private var wasIdleAway = false
     /// Wall-clock calendar that follows time-zone / locale changes.
     private var cal: Calendar { Calendar.autoupdatingCurrent }
     var onChange: (() -> Void)?
@@ -137,12 +140,24 @@ final class AppController {
 
     // MARK: Pausa 时段
 
-    var outsideHours: Bool { !isActive(settings.schedule, at: clock.wallNow(), cal: cal) }
+    var outsideHours: Bool {
+        let s = settings.schedule
+        guard s.enabled else { return false }
+        let now = clock.wallNow()
+        if let c = cachedScheduleWindow, now >= c.validFrom, now < c.validUntil, c.schedule == s {
+            return c.outsideHours
+        }
+        let active = isActive(s, at: now, cal: cal)
+        let until = nextChange(s, after: now, cal: cal) ?? now.addingTimeInterval(3600)
+        cachedScheduleWindow = (validFrom: now, validUntil: until, outsideHours: !active, schedule: s)
+        return !active
+    }
 
     /// Next window start, for the menu ("下次开始 9:00"). nil when the schedule is off.
     var nextWindowStart: Date? { outsideHours ? nextStart(settings.schedule, after: clock.wallNow(), cal: cal) : nil }
 
     private func scheduleChanged() {
+        cachedScheduleWindow = nil
         armBoundaryTimer()
         tick()
     }
@@ -168,6 +183,7 @@ final class AppController {
 
     func stop() {
         wasTimerStarted = false
+        wasIdleAway = false
         timer?.invalidate(); timer = nil
         boundaryTimer?.invalidate(); boundaryTimer = nil
         detector.stop()
@@ -234,6 +250,14 @@ final class AppController {
         return detector.isScreenEngaged || !rawReasons.isEmpty
     }
 
+    private func syncDetectorIdleAway() {
+        let idleAway: Bool
+        if case .away(kind: .idle, _) = scheduler.presence { idleAway = true } else { idleAway = false }
+        guard idleAway != wasIdleAway else { return }
+        wasIdleAway = idleAway
+        detector.setIdleAway(idleAway)
+    }
+
     // MARK: driving the scheduler
 
     func tick() {
@@ -258,11 +282,12 @@ final class AppController {
                                       inputIdle: idle, screenEngaged: engaged, wallNow: wall)
             if !cmds.isEmpty || !scheduler.isManuallyPaused {
                 saveState()
-                if !cmds.isEmpty { apply(cmds) }
+                if !cmds.isEmpty { apply(cmds, notify: false) }
             }
             if scheduler.isManuallyPaused {
                 refreshPreBreak()
                 trackWork(now: now, idle: idle, inHours: active, pauseHolding: false, presenceHolding: engaged, unboundedHold: false)
+                syncDetectorIdleAway()
                 onChange?()   // refresh every tick; 「提醒已暂停 N 分钟」 updates each whole minute
                 return
             }
@@ -272,12 +297,14 @@ final class AppController {
         if !active { rs.insert(.outsideHours) }
 
         apply(scheduler.tick(now: now, reasons: rs, deferrals: detector.allDeferrals,
-                             inputIdle: idle, screenEngaged: engaged, wallNow: wall))
+                             inputIdle: idle, screenEngaged: engaged, wallNow: wall),
+              notify: false)
         let pauseHolding = !rs.isDisjoint(with: Self.holds)
         let presenceHolding = engaged || pauseHolding
         let unboundedHold = !rs.isDisjoint(with: Self.unboundedHolds)
         trackWork(now: now, idle: idle, inHours: active,
                   pauseHolding: pauseHolding, presenceHolding: presenceHolding, unboundedHold: unboundedHold)
+        syncDetectorIdleAway()
         onChange?()
     }
 
@@ -299,7 +326,7 @@ final class AppController {
     private var recentAppSlices: [(at: Double, wall: Date, bundleID: String, seconds: Double)] = []
 
     nonisolated static func systemFrontmostApp() -> (bundleID: String, name: String)? {
-        guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
+        guard let app = RunningAppTracker.frontmostApplication() else { return nil }
         if let info = ProcessInfoCache.lookup(app.processIdentifier, resolveApp: true) {
             guard info.isRegular, let id = info.bundleID, !id.isEmpty else { return nil }
             if id == Bundle.main.bundleIdentifier { return nil }
@@ -432,12 +459,14 @@ final class AppController {
     }
 
     /// `chime: false` when coming back from a lock: a break that ran out meanwhile ends quietly.
-    private func apply(_ cmds: [PausaCore.Command], chime chimes: Bool = true) {
+    private func apply(_ cmds: [PausaCore.Command], chime chimes: Bool = true, notify: Bool = true) {
         for c in cmds {
             defer { if chimes && showUI { chime.play(for: c, sound: settings.breakSound, reasons: chimeReasons) } }   // after the overlay is up
             switch c {
-            case .showWarning:
-                break   // 面板由 `effectivePreBreak` 驱动 (refreshPreBreak below); the menu bar icon reflects .warning on the next refresh
+            case .showWarning(let kind, _):
+                if kind == .long, showUI {
+                    overlay.prewarmLongSceneInBackground()
+                }
             case .recorded(let kind, let planned, let result):
                 let wall = clock.wallNow()
                 let skipApp = (result == .skipped) ? (breakTriggerApp ?? frontmostAppProvider() ?? lastActiveApp) : nil
@@ -493,7 +522,7 @@ final class AppController {
             }
         }
         refreshPreBreak(immediate: cmds.contains { if case .startBreak = $0 { return true }; if case .resumeBreak = $0 { return true }; return false })
-        onChange?()
+        if notify { onChange?() }
     }
 
     /// Current pre-break UI state after masking user switches and suppressing while a full-screen preview is up.
@@ -506,7 +535,13 @@ final class AppController {
     /// anything else retracts it. Manual pause, away, and `.preview` show nothing.
     private func refreshPreBreak(immediate: Bool = false) {
         guard showUI else { return }
-        preBreak.update(effectivePreBreak, removal: immediate ? .immediate : .animated)
+        let next = effectivePreBreak
+        guard next != nil || hadVisiblePreBreak else { return }
+        hadVisiblePreBreak = (next != nil)
+        preBreak.update(next, removal: immediate ? .immediate : .animated)
+        if next == nil, !overlay.presentation.isPresenting {
+            overlay.releaseTransientMemoryIfIdle()
+        }
     }
 
     /// Wall-clock start of the break on screen, for its stats row (the scheduler runs on a monotonic clock).
@@ -549,16 +584,18 @@ final class AppController {
         case .start:
             endWork(at: now)
             scheduler.enterAway(now: now)
+            wasIdleAway = false
             timer?.invalidate(); timer = nil
             overlay.dismiss(animated: false)
-            if showUI { preBreak.update(nil, removal: .immediate) }
+            overlay.releaseTransientMemoryIfIdle()
+            if showUI { hadVisiblePreBreak = false; preBreak.update(nil, removal: .immediate) }
         case .end:
             let awaySecs: Double = switch scheduler.presence {
             case .away(_, let since): max(0, now - since)
             case .awaitingReturn(_, let bStart, _): max(0, now - bStart)
             case .active: 0
             }
-            apply(scheduler.exitAway(.locked, now: now), chime: false)
+            apply(scheduler.exitAway(.locked, now: now), chime: false, notify: false)
             if awaySecs >= scheduler.config.shortLength {
                 let kind: BreakKind = awaySecs >= scheduler.config.longLength ? .long : .short
                 if log.redeemRecentSkip(by: kind, at: clock.wallNow()) {
@@ -567,6 +604,7 @@ final class AppController {
             }
             if timer == nil, wasTimerStarted { startTickTimer() }
             tick()
+            return
         }
         onChange?()
     }
@@ -607,9 +645,10 @@ final class AppController {
         let untilWall = nextMidnight.map { max($0, wallSecs + 3600) }
         let cmds = scheduler.pauseManually(wallNow: wallSecs, untilWall: untilWall, now: clock.continuousNow())
         saveState()
-        apply(cmds)
+        apply(cmds, notify: false)
         overlay.dismiss()
-        if showUI { preBreak.update(nil, removal: .animated) }
+        overlay.releaseTransientMemoryIfIdle()
+        if showUI { hadVisiblePreBreak = false; preBreak.update(nil, removal: .animated) }
         onChange?()
     }
 
@@ -618,16 +657,17 @@ final class AppController {
     func urgentPause() {
         let cmds = scheduler.urgentPause(now: clock.continuousNow(), wallNow: wallClock())
         saveState()
-        apply(cmds)
+        apply(cmds, notify: false)
         overlay.dismiss()
-        if showUI { preBreak.update(nil, removal: .immediate) }
+        overlay.releaseTransientMemoryIfIdle()
+        if showUI { hadVisiblePreBreak = false; preBreak.update(nil, removal: .immediate) }
         onChange?()
     }
 
     func resume() {
         let cmds = scheduler.resumeManually(now: clock.continuousNow())
         saveState()
-        apply(cmds)
+        apply(cmds, notify: false)
         onChange?()
     }
 

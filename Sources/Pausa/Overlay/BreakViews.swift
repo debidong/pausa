@@ -28,6 +28,8 @@ struct ShortBreakCapsule: View {
     var hold: HoldToSkip? = nil
     var fixedRemaining: Double? = nil
     var prompt: String? = nil
+    /// Full display height when hosted inside a compact horizontal band panel so typography matches `LongBreakView`.
+    var referenceHeight: CGFloat? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let clearFor: Double = 3
@@ -48,13 +50,23 @@ struct ShortBreakCapsule: View {
     var body: some View {
         let label = prompt ?? BreakOverlayController.Copy.shortTitle
         GeometryReader { g in
+            let fontSize = LongBreakView.clockSize(referenceHeight ?? g.size.height) * Self.promptScale
             ZStack {
-                TimelineView(.animation(minimumInterval: 1.0 / 30)) { _ in
-                    let t = elapsed(ProcessInfo.processInfo.systemUptime)
-                    GlassClock(text: label,
-                               size: LongBreakView.clockSize(g.size.height) * Self.promptScale,
-                               flat: flatBackground, monospaced: false, tone: .short)
-                        .mask(mask(t))
+                Group {
+                    if fixedRemaining != nil {
+                        GlassClock(text: label,
+                                   size: fontSize,
+                                   flat: flatBackground, monospaced: false, tone: .short)
+                            .mask(mask(elapsed(0)))
+                    } else {
+                        TimelineView(.animation(minimumInterval: 1.0 / 30)) { _ in
+                            let t = elapsed(ProcessInfo.processInfo.systemUptime)
+                            GlassClock(text: label,
+                                       size: fontSize,
+                                       flat: flatBackground, monospaced: false, tone: .short)
+                                .mask(mask(t))
+                        }
+                    }
                 }
                 .frame(maxWidth: g.size.width - 80)
                 .accessibilityLabel(label)
@@ -288,8 +300,23 @@ private struct CapsuleSurface: ViewModifier {
     }
 }
 
-struct LongBreakView: View {
+private struct LongBreakCountdownClock: View {
     @ObservedObject var countdown: Countdown
+    let fixedRemaining: Double?
+    let size: CGFloat
+    let flat: Bool
+    let tone: GlassClock.Tone
+
+    var body: some View {
+        let secs = Int((fixedRemaining ?? countdown.remaining).rounded(.up))
+        let text = AppController.colonPair(secs)
+        GlassClock(text: text, size: size, flat: flat, tone: tone, rollingValue: Double(secs))
+            .accessibilityLabel(text)
+    }
+}
+
+struct LongBreakView: View {
+    var countdown: Countdown
     let showControls: Bool
     /// Minutes: 5 or 15 (「休息延后 N 分钟」).
     let onSnooze: (Int) -> Void
@@ -328,14 +355,6 @@ struct LongBreakView: View {
     var screenID: CGDirectDisplayID? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var remainingSeconds: Int {
-        Int((fixedRemaining ?? countdown.remaining).rounded(.up))
-    }
-
-    private var timeText: String {
-        AppController.colonPair(remainingSeconds)
-    }
-
     var body: some View {
         GeometryReader { g in content(clockSize: Self.clockSize(g.size.height)) }
             .environment(\.colorScheme, .dark)
@@ -369,8 +388,7 @@ struct LongBreakView: View {
             if daypart == .midnight { Color.black.opacity(Self.midnightDim).allowsHitTesting(false) }
             if !bare {
             VStack(spacing: 0) {
-                GlassClock(text: timeText, size: clockSize, flat: flatControls, tone: textTone, rollingValue: Double(remainingSeconds))
-                    .accessibilityLabel(timeText)
+                LongBreakCountdownClock(countdown: countdown, fixedRemaining: fixedRemaining, size: clockSize, flat: flatControls, tone: textTone)
                 // Glass prompt, same style as the clock at 1/3 size, one line.
                 // Rest quote (RestQuotes, unchanged) as glass text: 1/3 clock size, centered, max 2 lines.
                 if let quote {

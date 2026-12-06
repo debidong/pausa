@@ -45,11 +45,25 @@ public final class PauseDetector: ObservableObject {
     private let clock: PausaClock
     private var timer: DispatchSourceTimer?
     private var timerSuspended = false
+    private var isIdleAwayThrottled = false
+    private var forceFullPoll = true
+    private var lastVideoPollAt: TimeInterval = -.infinity
+    private var lastVideoFrontPID: pid_t = -1
+    private var lastSharePollAt: TimeInterval = -.infinity
+    private var publishedSnapshot: PublishedSnapshot?
     private var call = CallHold()                  // mic / camera, monotonic (uptimeNow)
     private var shareTracker = ScreenShareMonitor.Tracker()
     private var engagedShareTracker = ScreenShareMonitor.Tracker()
     private var awayKinds: Set<AwayKind> = []
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+
+    private struct PublishedSnapshot: Equatable {
+        let customAppName: String?
+        let isScreenEngaged: Bool
+        let deferrals: [Deferral]
+        let sources: [PausaCoreReason: PauseSource]
+        let reasons: Set<PauseReason>
+    }
 
     init(defaults: UserDefaults? = nil, clock: PausaClock = .system) {
         self.injectedDefaults = defaults
@@ -77,6 +91,8 @@ public final class PauseDetector: ObservableObject {
         t.schedule(deadline: .now(), repeating: pollInterval, leeway: .milliseconds(250))
         t.setEventHandler { [weak self] in self?.tick() }
         timerSuspended = false
+        isIdleAwayThrottled = false
+        forceFullPoll = true
         t.resume()
         timer = t
     }
@@ -88,6 +104,7 @@ public final class PauseDetector: ObservableObject {
         }
         timer = nil
         timerSuspended = false
+        isIdleAwayThrottled = false
         for (c, o) in observers { c.removeObserver(o) }
         observers.removeAll()
     }
@@ -95,7 +112,31 @@ public final class PauseDetector: ObservableObject {
     /// Re-evaluates signals immediately (e.g. when an auto-pause setting or Focus Filter toggles).
     public func refreshNow() {
         guard timer != nil, !isAway else { return }
-        queue.async { [weak self] in self?.tick() }
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.forceFullPoll = true
+            self.tick()
+        }
+    }
+
+    /// Slows background detector polling while the user is away from an unlocked desk (`>= 5 min` idle),
+    /// and restores 1 Hz immediately when activity resumes.
+    func setIdleAway(_ idleAway: Bool) {
+        guard timer != nil else { return }
+        queue.async { [weak self] in
+            guard let self, let t = self.timer, self.isIdleAwayThrottled != idleAway else { return }
+            self.isIdleAwayThrottled = idleAway
+            if idleAway {
+                let slow = max(self.pollInterval, 5.0)
+                t.schedule(deadline: .now() + slow, repeating: slow, leeway: .seconds(1))
+            } else {
+                t.schedule(deadline: .now(), repeating: self.pollInterval, leeway: .milliseconds(250))
+                if !self.isAway {
+                    self.forceFullPoll = true
+                    self.tick()
+                }
+            }
+        }
     }
 
     // MARK: polling
@@ -118,6 +159,8 @@ public final class PauseDetector: ObservableObject {
 
     private func tick() {
         let now = clock.uptimeNow()
+        let fullPoll = forceFullPoll
+        forceFullPoll = false
         let snap = DetectionSnapshot()
         let ud = store
 
@@ -148,27 +191,39 @@ public final class PauseDetector: ObservableObject {
             src[.fullscreen] = PauseSource(kind: .fullscreen, appName: fs.appName, bundleID: fs.bundleID)
         }
 
-        // Raw video & screen-share tracking for idle-presence gating (independent of user auto-pause switches).
-        let videoFront = BrowserVideoMonitor.check(snapshot: snap)
-        let rawHeldVideo = engagedVideoHold.update(frontPlaying: videoFront, now: now, grace: meetingGrace) {
-            $0.processIdentifier == $1.processIdentifier
-        }
-        let shareCandidates = ScreenShareMonitor.candidateWindows(from: snap)
-        let shareScreens = shareCandidates.isEmpty ? [] : snap.displayBounds
-        let shareInMeeting = micOrCam || inMeeting
-        switch ScreenShareMonitor.check(inMeeting: shareInMeeting, tracker: &engagedShareTracker, candidates: shareCandidates, screens: shareScreens, now: now) {
-        case .sharing(let a)?: lastEngagedShare = (.screenSharing(appName: a.localizedName ?? ""), a, now)
-        case .recording(let a)?: lastEngagedShare = (.recording(appName: a.localizedName ?? ""), a, now)
-        case nil: break
-        }
-        let rawShareActive = lastEngagedShare.map { now - $0.at < meetingGrace } ?? false
-        let engaged = inMeeting || micOrCam || fs != nil || rawHeldVideo != nil || rawShareActive
+        // §1 browser video & raw engagement tracking:
+        // Poll powerd every 1 s only during the 5 s pulse-confirmation window (or immediately on app switch);
+        // poll every 3 s when idle and every 5 s while holding the 2-min grace.
+        let pauseVideoEnabled = flag(DefaultsKey.pauseForBrowserVideo, default: true)
+        if !pauseVideoEnabled { videoHold.reset() }
+        let frontPID = snap.frontmostApp?.processIdentifier ?? -1
+        let videoConfirming = engagedVideoHold.isConfirming || videoHold.isConfirming
+        let videoHolding = engagedVideoHold.isHolding || videoHold.isHolding
+        let videoCadence: TimeInterval = videoConfirming ? 0 : (videoHolding ? 5.0 : 3.0)
+        let shouldPollVideo = fullPoll || pollInterval != 1 || frontPID != lastVideoFrontPID || (now - lastVideoPollAt) >= (videoCadence - 0.05)
 
-        // §1 browser video, sustained for VideoSignal.Hold.minRun, then 2-min grace after it drops (R5, reuses meetingGrace).
-        if flag(DefaultsKey.pauseForBrowserVideo, default: true) {
-            let heldVideo = videoHold.update(frontPlaying: videoFront, now: now, grace: meetingGrace) {
+        let rawHeldVideo: NSRunningApplication?
+        let heldVideo: NSRunningApplication?
+        if shouldPollVideo {
+            lastVideoPollAt = now
+            lastVideoFrontPID = frontPID
+            let videoFront = BrowserVideoMonitor.check(snapshot: snap)
+            rawHeldVideo = engagedVideoHold.update(frontPlaying: videoFront, now: now, grace: meetingGrace) {
                 $0.processIdentifier == $1.processIdentifier
             }
+            if pauseVideoEnabled {
+                heldVideo = videoHold.update(frontPlaying: videoFront, now: now, grace: meetingGrace) {
+                    $0.processIdentifier == $1.processIdentifier
+                }
+            } else {
+                heldVideo = nil
+            }
+        } else {
+            rawHeldVideo = engagedVideoHold.currentHeld(now: now, grace: meetingGrace)
+            heldVideo = pauseVideoEnabled ? videoHold.currentHeld(now: now, grace: meetingGrace) : nil
+        }
+
+        if pauseVideoEnabled {
             #if PAUSA_DEV   // DEV only: log the video verdict whenever it changes, with what the front app holds
             let vFront = snap.frontmostApp
             let vNow = vFront.map { "\($0.bundleIdentifier ?? "?")" } ?? "-"
@@ -183,23 +238,46 @@ public final class PauseDetector: ObservableObject {
                 next.insert(.browserVideo(appName: app.localizedName ?? "Browser"))
                 src[.video] = PauseSource(kind: .video, app: app)
             }
-        } else { videoHold.reset() }
+        }
 
-        // §2 screen sharing / recording, same grace.
-        if flag(DefaultsKey.pauseForScreenSharing, default: true) {
-            switch ScreenShareMonitor.check(inMeeting: shareInMeeting, tracker: &shareTracker, candidates: shareCandidates, screens: shareScreens, now: now) {
-            case .sharing(let a)?: lastShare = (.screenSharing(appName: a.localizedName ?? ""), a, now)
-            case .recording(let a)?: lastShare = (.recording(appName: a.localizedName ?? ""), a, now)
-            case nil: break
-            }
-            if let s = lastShare, now - s.at < meetingGrace {
-                next.insert(s.reason)
-                src[.screenSharing] = PauseSource(kind: .screenSharing, app: s.app)
-            }
-        } else {
+        // §2 screen sharing / recording:
+        // Poll at 1 s during meetings or browser-bar confirmation; every 3 s outside meetings (120 s grace).
+        let pauseShareEnabled = flag(DefaultsKey.pauseForScreenSharing, default: true)
+        if !pauseShareEnabled {
             lastShare = nil
             shareTracker.browserBarSince = nil
         }
+        let shareInMeeting = micOrCam || inMeeting
+        let shareConfirming = shareInMeeting || engagedShareTracker.browserBarSince != nil || shareTracker.browserBarSince != nil
+        let shouldPollShare = fullPoll || pollInterval != 1 || shareConfirming || (now - lastSharePollAt) >= 2.95
+
+        if shouldPollShare {
+            lastSharePollAt = now
+            let shareCandidates = ScreenShareMonitor.candidateWindows(from: snap, inMeeting: shareInMeeting)
+            let shareScreens = shareCandidates.isEmpty ? [] : snap.displayBounds
+            switch ScreenShareMonitor.check(inMeeting: shareInMeeting, tracker: &engagedShareTracker, candidates: shareCandidates, screens: shareScreens, now: now) {
+            case .sharing(let a)?: lastEngagedShare = (.screenSharing(appName: a.localizedName ?? ""), a, now)
+            case .recording(let a)?: lastEngagedShare = (.recording(appName: a.localizedName ?? ""), a, now)
+            case nil: break
+            }
+            if pauseShareEnabled {
+                if shareCandidates.isEmpty {
+                    shareTracker.browserBarSince = nil
+                } else {
+                    switch ScreenShareMonitor.check(inMeeting: shareInMeeting, tracker: &shareTracker, candidates: shareCandidates, screens: shareScreens, now: now) {
+                    case .sharing(let a)?: lastShare = (.screenSharing(appName: a.localizedName ?? ""), a, now)
+                    case .recording(let a)?: lastShare = (.recording(appName: a.localizedName ?? ""), a, now)
+                    case nil: break
+                    }
+                }
+            }
+        }
+        if pauseShareEnabled, let s = lastShare, now - s.at < meetingGrace {
+            next.insert(s.reason)
+            src[.screenSharing] = PauseSource(kind: .screenSharing, app: s.app)
+        }
+        let rawShareActive = lastEngagedShare.map { now - $0.at < meetingGrace } ?? false
+        let engaged = inMeeting || micOrCam || fs != nil || rawHeldVideo != nil || rawShareActive
 
         // §4 typing / dragging: report only kind + cap; the scheduler decides when it matters.
         var defs: [Deferral] = []
@@ -213,6 +291,16 @@ public final class PauseDetector: ObservableObject {
         if flag(DefaultsKey.pauseForFocusMode, default: true), ud.bool(forKey: DefaultsKey.focusFilterActive) {
             defs.append(.focusMode(shortOnly: ud.string(forKey: DefaultsKey.focusModeScope) != FocusModeScope.all.rawValue))
         }
+
+        let candidate = PublishedSnapshot(
+            customAppName: custom,
+            isScreenEngaged: engaged,
+            deferrals: defs,
+            sources: src,
+            reasons: next
+        )
+        guard candidate != publishedSnapshot else { return }
+        publishedSnapshot = candidate
 
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }

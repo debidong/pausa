@@ -413,6 +413,8 @@ final class SystemWallpaperTests: XCTestCase {
         XCTAssertEqual(resolvedURL, movURL)
         XCTAssertNotNil(poster)
         XCTAssertGreaterThan(videoDim, 0.2, "Bright aerial video frame must compute protective extraDim")
+        XCTAssertGreaterThan(SystemWallpaper.cachedVideoPosterCountForTest, 0)
+        XCTAssertGreaterThan(SystemWallpaper.cachedVideoDimCountForTest, 0)
 
         // Verify AerialPlayerNSView sets muted + preventsDisplaySleepDuringVideoPlayback = false and releases on teardown.
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 160, height: 96), styleMask: [.borderless], backing: .buffered, defer: false)
@@ -426,5 +428,10 @@ final class SystemWallpaperTests: XCTestCase {
         // Removing from window (same as BreakOverlayController setting `w.contentView = nil`) tears down decoder immediately.
         window.contentView = nil
         XCTAssertNil(playerView.player)
+
+        // Idle memory purge drops the 960px CGImage poster while retaining scalar extraDim.
+        SystemWallpaper.releaseTransientMemory()
+        XCTAssertEqual(SystemWallpaper.cachedVideoPosterCountForTest, 0)
+        XCTAssertGreaterThan(SystemWallpaper.cachedVideoDimCountForTest, 0)
     }
 }

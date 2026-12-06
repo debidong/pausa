@@ -585,7 +585,14 @@ private final class OpenPanel {
         shadow.orderFrontRegardless()
         body.order(.above, relativeTo: shadow.windowNumber)
     }
-    func orderOut() { body.orderOut(nil); shadow.orderOut(nil) }
+    func orderOut() {
+        body.orderOut(nil)
+        shadow.orderOut(nil)
+        body.contentView = nil
+        shadow.contentView = nil
+        body.close()
+        shadow.close()
+    }
 }
 
 /// Owns the panel and the pill. AppController calls `update` after every scheduler change.
@@ -604,6 +611,7 @@ final class PreBreakController {
     private var generation = 0
     private var pill: PreBreakPanel?
     private var pillSize: NSSize = .zero
+    private var cachedPillScreen: (frame: NSRect, scale: CGFloat)?
     private var pillTimer: Timer?
     private var pillMonitors: [Any] = []
     private var screenObserver: NSObjectProtocol?
@@ -623,7 +631,7 @@ final class PreBreakController {
 
     /// nil = nothing to show. Hidden panels and pills follow `showCard` / `showPill`.
     func update(_ s: PreBreakState?, removal: Removal) {
-        guard let s else { closePanel(removal); hidePill(); return }
+        guard let s else { closePanel(removal); hidePill(); model = nil; return }
         var stateChanged = false
         if let model {
             if model.state != s {
@@ -830,6 +838,7 @@ final class PreBreakController {
 
     /// Display set-up changed (spec 6.3): re-place on the same screen, or move to the pointer's screen.
     private func screensChanged() {
+        cachedPillScreen = nil
         guard let p = panel, let model else { return }
         if let id = p.displayID, let s = NSScreen.screens.first(where: { $0.displayID == id }) {
             p.placement = s.panelPlacement
@@ -876,6 +885,7 @@ final class PreBreakController {
         let t = Timer(timeInterval: 1.0 / 10, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.follow() }
         }
+        t.tolerance = 0.05
         RunLoop.main.add(t, forMode: .common)
         pillTimer = t
     }
@@ -883,9 +893,14 @@ final class PreBreakController {
     private func hidePill() {
         pillTimer?.invalidate(); pillTimer = nil
         pillMonitors.forEach { NSEvent.removeMonitor($0) }; pillMonitors = []
-        pill?.orderOut(nil)
+        if let p = pill {
+            p.orderOut(nil)
+            p.contentView = nil
+            p.close()
+        }
         pill = nil
         pillSize = .zero
+        cachedPillScreen = nil
     }
 
     /// (+16, −20) from the pointer; flips left / above near an edge; always inside the pointer's screen.
@@ -893,10 +908,25 @@ final class PreBreakController {
         guard let p = pill, let host = p.contentView else { return }
         let size = pillSize == .zero ? host.fittingSize : pillSize
         let m = NSEvent.mouseLocation
-        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(m, $0.frame, false) }) else { return }
-        let f = Self.pillFrame(mouse: m, size: size, in: screen.frame)
+        let screenInfo: (frame: NSRect, scale: CGFloat)
+        if let cached = cachedPillScreen, NSMouseInRect(m, cached.frame, false) {
+            screenInfo = cached
+        } else if let screen = NSScreen.screens.first(where: { NSMouseInRect(m, $0.frame, false) }) {
+            let info = (frame: screen.frame, scale: max(1, screen.backingScaleFactor))
+            cachedPillScreen = info
+            screenInfo = info
+        } else {
+            return
+        }
+        var f = Self.pillFrame(mouse: m, size: size, in: screenInfo.frame)
+        let scale = screenInfo.scale
+        f.origin.x = (f.origin.x * scale).rounded() / scale
+        f.origin.y = (f.origin.y * scale).rounded() / scale
         if f.size == p.frame.size {
-            if p.frame.origin != f.origin { p.setFrameOrigin(f.origin) }
+            let eps = 0.5 / scale
+            if abs(p.frame.origin.x - f.origin.x) >= eps || abs(p.frame.origin.y - f.origin.y) >= eps {
+                p.setFrameOrigin(f.origin)
+            }
         } else {
             p.setFrame(f, display: true)
         }

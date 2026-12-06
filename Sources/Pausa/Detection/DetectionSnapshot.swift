@@ -14,14 +14,14 @@ final class DetectionSnapshot {
 
     var frontmostApp: NSRunningApplication? {
         if let f = cachedFrontmost { return f }
-        let app = NSWorkspace.shared.frontmostApplication
+        let app = RunningAppTracker.frontmostApplication()
         cachedFrontmost = .some(app)
         return app
     }
 
     var runningApps: [NSRunningApplication] {
         if let apps = cachedRunningApps { return apps }
-        let apps = NSWorkspace.shared.runningApplications
+        let apps = RunningAppTracker.runningApplications()
         cachedRunningApps = apps
         return apps
     }

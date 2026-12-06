@@ -10,14 +10,41 @@ enum CameraMonitor {
         var description: String { "\(name) running=\(isRunning)" }
     }
 
+    private struct CachedCamera {
+        let id: CMIOObjectID
+        let hasRunningListener: Bool
+    }
+
+    private struct RunningListenerEntry {
+        let id: CMIOObjectID
+        let block: CMIOObjectPropertyListenerBlock
+    }
+
     private final class DeviceCache: @unchecked Sendable {
         let lock = NSLock()
-        var ids: [CMIOObjectID]?
+        var cameras: [CachedCamera]?
+        var runningByID: [CMIOObjectID: Bool] = [:]
+        var runningListeners: [RunningListenerEntry] = []
         var listenerInstalled = false
         let listenerQueue = DispatchQueue(label: "pausa.camera.devices", qos: .utility)
     }
 
     private static let cache = DeviceCache()
+
+    private static func runningPropertyAddress() -> CMIOObjectPropertyAddress {
+        CMIOObjectPropertyAddress(
+            mSelector: CMIOObjectPropertySelector(kCMIODevicePropertyDeviceIsRunningSomewhere),
+            mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeWildcard),
+            mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementWildcard))
+    }
+
+    private static func detachRunningListeners(_ entries: [RunningListenerEntry]) {
+        guard !entries.isEmpty else { return }
+        var addr = runningPropertyAddress()
+        for entry in entries {
+            _ = CMIOObjectRemovePropertyListenerBlock(entry.id, &addr, cache.listenerQueue, entry.block)
+        }
+    }
 
     private static func ensureDeviceListenerLocked() {
         guard !cache.listenerInstalled else { return }
@@ -28,25 +55,63 @@ enum CameraMonitor {
             mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementMain))
         _ = CMIOObjectAddPropertyListenerBlock(CMIOObjectID(kCMIOObjectSystemObject), &addr, cache.listenerQueue) { _, _ in
             cache.lock.lock()
-            cache.ids = nil
+            let oldListeners = cache.runningListeners
+            cache.runningListeners = []
+            cache.runningByID.removeAll()
+            cache.cameras = nil
             cache.lock.unlock()
+            detachRunningListeners(oldListeners)
         }
     }
 
-    private static func cachedDeviceIDs() -> [CMIOObjectID] {
+    private static func cachedCameras() -> ([CachedCamera], [CMIOObjectID: Bool]) {
         cache.lock.lock()
         ensureDeviceListenerLocked()
-        if let existing = cache.ids {
+        if let existing = cache.cameras {
+            let running = cache.runningByID
             cache.lock.unlock()
-            return existing
+            return (existing, running)
         }
         cache.lock.unlock()
 
-        let loaded = loadDeviceIDs()
+        let ids = loadDeviceIDs()
+        var loaded: [CachedCamera] = []
+        loaded.reserveCapacity(ids.count)
+        var runningMap: [CMIOObjectID: Bool] = [:]
+        var listeners: [RunningListenerEntry] = []
+        var runAddr = runningPropertyAddress()
+
+        for id in ids {
+            let block: CMIOObjectPropertyListenerBlock = { _, _ in
+                let active = isRunning(id)
+                cache.lock.lock()
+                cache.runningByID[id] = active
+                cache.lock.unlock()
+            }
+            if CMIOObjectAddPropertyListenerBlock(id, &runAddr, cache.listenerQueue, block) == noErr {
+                listeners.append(RunningListenerEntry(id: id, block: block))
+                runningMap[id] = isRunning(id)
+                loaded.append(CachedCamera(id: id, hasRunningListener: true))
+            } else {
+                loaded.append(CachedCamera(id: id, hasRunningListener: false))
+            }
+        }
+
+        var staleListeners: [RunningListenerEntry] = []
         cache.lock.lock()
-        cache.ids = loaded
+        if let raced = cache.cameras {
+            let racedRunning = cache.runningByID
+            cache.lock.unlock()
+            detachRunningListeners(listeners)
+            return (raced, racedRunning)
+        }
+        staleListeners = cache.runningListeners
+        cache.cameras = loaded
+        cache.runningByID = runningMap
+        cache.runningListeners = listeners
         cache.lock.unlock()
-        return loaded
+        detachRunningListeners(staleListeners)
+        return (loaded, runningMap)
     }
 
     private static func loadDeviceIDs() -> [CMIOObjectID] {
@@ -63,12 +128,19 @@ enum CameraMonitor {
     }
 
     static func cameras() -> [Camera] {
-        cachedDeviceIDs().map { Camera(name: name($0) ?? "?", isRunning: isRunning($0)) }
+        let (list, runningMap) = cachedCameras()
+        return list.map { c in
+            let running = c.hasRunningListener ? (runningMap[c.id] ?? false) : isRunning(c.id)
+            return Camera(name: name(c.id) ?? "?", isRunning: running)
+        }
     }
 
-    /// Fast path for 1 Hz polling: avoids re-querying device list and `kCMIOObjectPropertyName` strings.
+    /// Fast path for 1 Hz polling: event-driven via CoreMediaIO property listeners with zero steady-state XPC.
     static func anyRunning() -> Bool {
-        cachedDeviceIDs().contains { isRunning($0) }
+        let (list, runningMap) = cachedCameras()
+        return list.contains { c in
+            c.hasRunningListener ? (runningMap[c.id] ?? false) : isRunning(c.id)
+        }
     }
 
     private static func isRunning(_ id: CMIOObjectID) -> Bool {

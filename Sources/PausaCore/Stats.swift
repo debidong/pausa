@@ -109,8 +109,29 @@ public enum Stats {
                           intervalMinutes: Double = 20, hardLineMinutes: Double = 90) -> [DayStats] {
     let today = calendar.startOfDay(for: now)
     let days = (0..<max(0, n)).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+    guard !days.isEmpty else { return [] }
     var out = days.map(DayStats.init(day:))
+    let dayEnds = days.enumerated().map { idx, day -> Date in
+      if idx + 1 < days.count { return days[idx + 1] }
+      return calendar.date(byAdding: .day, value: 1, to: day) ?? day.addingTimeInterval(86_400)
+    }
     let index = Dictionary(uniqueKeysWithValues: days.enumerated().map { ($1, $0) })
+    let windowStart = days[0]
+    let windowEnd = dayEnds[dayEnds.count - 1]
+
+    // Partition work spans by overlapping calendar day once in O(W) instead of scanning all 30 days per break/day.
+    var workByDay = Array(repeating: [WorkSpan](), count: out.count)
+    for w in work where w.end > w.start && w.end > windowStart && w.start < windowEnd {
+      let clampedStart = max(w.start, windowStart)
+      var dayIdx = index[calendar.startOfDay(for: clampedStart)] ?? days.firstIndex { $0 <= clampedStart && dayEnds[index[$0]!] > clampedStart } ?? 0
+      while dayIdx < out.count && days[dayIdx] < w.end {
+        if dayEnds[dayIdx] > w.start {
+          workByDay[dayIdx].append(w)
+        }
+        dayIdx += 1
+      }
+    }
+
     var completedTimes = Array(repeating: [Date](), count: out.count)
     var weightedTaken = Array(repeating: 0.0, count: out.count)
     var weightedSkipped = Array(repeating: 0.0, count: out.count)
@@ -123,7 +144,7 @@ public enum Stats {
       case .completed:
         out[i].taken += 1; out[i].seconds += r.planned
         weightedTaken[i] += weight
-        out[i].gaps.append(worked(work, from: days[i], to: r.start))
+        out[i].gaps.append(worked(workByDay[i], from: days[i], to: r.start))
         completedTimes[i].append(r.start)
       case .skipped where r.redeemed:
         break
@@ -146,15 +167,16 @@ public enum Stats {
       usageByDay[i][u.bundleID] = (name, (prev?.seconds ?? 0) + u.seconds)
     }
 
-    let nonHoldWork = work.filter { !$0.isHold }
     for (i, day) in days.enumerated() {
-      guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { continue }
-      out[i].work = worked(work, from: day, to: next)
+      let next = dayEnds[i]
+      let dayWork = workByDay[i]
+      out[i].work = worked(dayWork, from: day, to: next)
       out[i].gaps.sort()
-      out[i].stretches = computeStretches(work: work, completed: completedTimes[i], from: day, to: next, totalWork: out[i].work)
+      out[i].stretches = computeStretches(work: dayWork, completed: completedTimes[i], from: day, to: next, totalWork: out[i].work)
       out[i].longestStretch = out[i].stretches.max() ?? 0
-      let nonHoldTotal = worked(nonHoldWork, from: day, to: next)
-      let scoreStretches = computeStretches(work: nonHoldWork, completed: completedTimes[i], from: day, to: next, totalWork: nonHoldTotal)
+      let dayNonHold = dayWork.filter { !$0.isHold }
+      let nonHoldTotal = worked(dayNonHold, from: day, to: next)
+      let scoreStretches = computeStretches(work: dayNonHold, completed: completedTimes[i], from: day, to: next, totalWork: nonHoldTotal)
       out[i].rhythmScore = computeRhythmScore(
         work: out[i].work,
         taken: out[i].taken,

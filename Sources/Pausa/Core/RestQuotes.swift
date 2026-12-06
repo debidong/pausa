@@ -43,7 +43,13 @@ enum RestQuotes {
         func text(for lang: AppLanguage) -> String? { text[lang.rawValue] ?? text["en"] }
     }
 
-    static let all: [Quote] = {
+    private final class Cache: @unchecked Sendable {
+        let lock = NSLock()
+        var quotes: [Quote]?
+    }
+    private static let cache = Cache()
+
+    private static func loadQuotes() -> [Quote] {
         let urls = [Bundle.main.url(forResource: "rest-quotes", withExtension: "json"),
                     URL(fileURLWithPath: "App/rest-quotes.json")].compactMap { $0 }   // 2nd: `swift run` from the repo
         for u in urls {
@@ -52,10 +58,37 @@ enum RestQuotes {
             }
         }
         return []
-    }()
+    }
 
-    static let longQuotes: [Quote] = all.filter { $0.category != "short" }
-    static let shortPool: [Quote] = all.filter { $0.category == "short" }
+    static var all: [Quote] {
+        cache.lock.lock()
+        if let hit = cache.quotes {
+            cache.lock.unlock()
+            return hit
+        }
+        cache.lock.unlock()
+
+        let loaded = loadQuotes()
+        cache.lock.lock()
+        cache.quotes = loaded
+        cache.lock.unlock()
+        return loaded
+    }
+
+    static var hasLoadedCacheForTest: Bool {
+        cache.lock.lock()
+        defer { cache.lock.unlock() }
+        return cache.quotes != nil
+    }
+
+    static func releaseTransientMemory() {
+        cache.lock.lock()
+        cache.quotes = nil
+        cache.lock.unlock()
+    }
+
+    static var longQuotes: [Quote] { all.filter { $0.category != "short" } }
+    static var shortPool: [Quote] { all.filter { $0.category == "short" } }
 
     static func pool(_ part: BreakDaypart) -> [Quote] { all.filter { $0.category == part.rawValue } }
 
