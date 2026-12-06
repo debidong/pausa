@@ -559,15 +559,15 @@ enum SystemWallpaper {
             : 16.0 / 10.0
         DispatchQueue.global(qos: .utility).async {
             let plist = probe.loadIndexPlist()
-            let items: [(screenID: CGDirectDisplayID, candidate: WallpaperCandidate)] = screens.isEmpty
-                ? [(0, resolveCandidate(indexPlist: plist, displayUUID: nil, desktopImagePath: nil, home: probe.homeDirectory))]
-                : screens.map { ($0.id, resolveCandidate(indexPlist: plist, displayUUID: $0.uuid, desktopImagePath: $0.desktopImagePath, home: probe.homeDirectory)) }
-            let hasUnauthorizedTCC = items.contains {
-                if case .needsTCC = evaluatePolicy(for: $0.candidate, home: probe.homeDirectory, authorized: auth) { return true }
+            let candidates: [WallpaperCandidate] = screens.isEmpty
+                ? [resolveCandidate(indexPlist: plist, displayUUID: nil, desktopImagePath: nil, home: probe.homeDirectory)]
+                : screens.map { resolveCandidate(indexPlist: plist, displayUUID: $0.uuid, desktopImagePath: $0.desktopImagePath, home: probe.homeDirectory) }
+            let hasUnauthorizedTCC = candidates.contains {
+                if case .needsTCC = evaluatePolicy(for: $0, home: probe.homeDirectory, authorized: auth) { return true }
                 return false
             }
             if hasUnauthorizedTCC { return }
-            for (_, cand) in items {
+            for cand in candidates {
                 switch cand {
                 case .aerial:
                     guard evaluatePolicy(for: cand, home: probe.homeDirectory, authorized: auth) == .ready else { continue }
