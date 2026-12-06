@@ -92,15 +92,29 @@ enum Scenery {
         let born = Date()
     }
 
+    private static let cacheLock = NSLock()
     private static var cache: [String: Scene] = [:]
+
+    static func releaseTransientMemory() {
+        cacheLock.lock()
+        cache.removeAll()
+        cacheLock.unlock()
+    }
 
     /// Built once per theme+seed; a new break passes a new seed (positions/timing vary).
     static func scene(_ t: ThemeID, seed: UInt64) -> Scene {
         let key = "\(t.rawValue).\(seed)"
-        if let s = cache[key] { return s }
-        if cache.count > 8 { cache.removeAll() }
+        cacheLock.lock()
+        if let s = cache[key] {
+            cacheLock.unlock()
+            return s
+        }
+        cacheLock.unlock()
         let s = build(t, seed)
+        cacheLock.lock()
+        if cache.count > 8 { cache.removeAll() }
         cache[key] = s
+        cacheLock.unlock()
         return s
     }
 
@@ -592,12 +606,20 @@ struct SceneryArt {
         return Int(min(designWidth, max(1920, m.rounded(.up))))
     }
 
+    private static let cacheLock = NSLock()
     private static var cache: [String: SceneryArt?] = [:]
-    static var cachedCountForTest: Int { cache.count }
+    static var cachedCountForTest: Int {
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        return cache.count
+    }
     static var override: Int?   // debug renders force a decode size
 
     static func releaseTransientMemory() {
+        cacheLock.lock()
         cache.removeAll()
+        cacheLock.unlock()
+        Scenery.releaseTransientMemory()
         ciContext.clearCaches()
     }
 
@@ -606,13 +628,20 @@ struct SceneryArt {
     }
 
     /// One downsampled decode per theme/night/size; the previous one is dropped to keep memory sane.
-    static func load(_ t: ThemeID, night: Bool) -> SceneryArt? {
-        let px = override ?? targetPixels
+    static func load(_ t: ThemeID, night: Bool, px explicitPx: Int? = nil) -> SceneryArt? {
+        let px = explicitPx ?? override ?? targetPixels
         let k = "\(t.rawValue).\(night).\(px).\(oilStrength.rawValue)"
-        if let hit = cache[k] { return hit }
-        cache.removeAll()
+        cacheLock.lock()
+        if let hit = cache[k] {
+            cacheLock.unlock()
+            return hit
+        }
+        cacheLock.unlock()
         let art = find(t, night: night, px: px)
+        cacheLock.lock()
+        cache.removeAll()
         cache[k] = art
+        cacheLock.unlock()
         return art
     }
 

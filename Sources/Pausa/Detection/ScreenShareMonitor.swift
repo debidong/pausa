@@ -55,12 +55,16 @@ enum ScreenShareMonitor {
         return check(inMeeting: inMeeting, tracker: &defaultTracker.tracker, snapshot: snapshot, now: now)
     }
 
+    static let allWatchedBundleIDs: Set<String> = recorderBundleIDs.union(meetingBundleIDs).union(chromiumBrowsers)
+
     typealias CandidateWindow = (owner: NSRunningApplication, bundleID: String, layer: Int, bounds: CGRect)
 
-    /// Pre-filters on-screen windows to `layer > 0` windows whose geometry can match any recorder,
-    /// meeting share border, or Chromium share bar, then resolves owners via `ProcessInfoCache`
-    /// instead of enumerating all running applications via LaunchServices every second.
-    static func candidateWindows(from snap: DetectionSnapshot) -> [CandidateWindow] {
+    /// Pre-filters on-screen windows by active watched PIDs first so steady-state ticks skip
+    /// `CGWindowListCopyWindowInfo` completely when no recorder (or meeting app during a call) is running,
+    /// and never run `sysctl` / geometry parsing on unrelated menu bar items or desktop apps.
+    static func candidateWindows(from snap: DetectionSnapshot, inMeeting: Bool = true) -> [CandidateWindow] {
+        let watchedByPID = RunningAppTracker.matchingPIDs(bundleIDs: inMeeting ? allWatchedBundleIDs : recorderBundleIDs)
+        guard !watchedByPID.isEmpty else { return [] }
         let list = snap.onScreenWindows
         guard !list.isEmpty else { return [] }
         var displays: [CGRect]?
@@ -69,26 +73,27 @@ enum ScreenShareMonitor {
             let layer = (w[kCGWindowLayer as String] as? NSNumber)?.intValue
                 ?? (w[kCGWindowLayer as String] as? Int) ?? 0
             guard layer > 0 else { continue }
+            guard let pid = (w[kCGWindowOwnerPID as String] as? NSNumber).map({ pid_t($0.int32Value) })
+                    ?? (w[kCGWindowOwnerPID as String] as? pid_t),
+                  let matched = watchedByPID[pid] else { continue }
             guard let bd = w[kCGWindowBounds as String] as? NSDictionary,
                   let r = CGRect(dictionaryRepresentation: bd) else { continue }
-            let maybeSmallOrBar = r.width < 700 && ((r.width > 40 && r.height < 120) || (r.height >= 30 && r.height <= 80))
+            let maybeSmallOrBar = r.width > 40 && r.width < 700 && r.height < 120
             let maybeBorder: Bool
             if maybeSmallOrBar {
                 maybeBorder = false
-            } else {
+            } else if inMeeting && meetingBundleIDs.contains(matched.bundleID) {
                 let screens = displays ?? {
                     let d = snap.displayBounds
                     displays = d
                     return d
                 }()
                 maybeBorder = screens.contains { abs($0.width - r.width) < 8 && abs($0.height - r.height) < 8 }
+            } else {
+                maybeBorder = false
             }
             guard maybeSmallOrBar || maybeBorder else { continue }
-            guard let pid = (w[kCGWindowOwnerPID as String] as? NSNumber).map({ pid_t($0.int32Value) })
-                    ?? (w[kCGWindowOwnerPID as String] as? pid_t),
-                  let info = ProcessInfoCache.lookup(pid, resolveApp: true),
-                  let app = info.app, let bid = info.bundleID else { continue }
-            out.append((owner: app, bundleID: bid, layer: layer, bounds: r))
+            out.append((owner: matched.app, bundleID: matched.bundleID, layer: layer, bounds: r))
         }
         return out
     }
@@ -111,7 +116,7 @@ enum ScreenShareMonitor {
     static func check(inMeeting: Bool, tracker: inout Tracker, snapshot: DetectionSnapshot? = nil,
                       now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Kind? {
         let snap = snapshot ?? DetectionSnapshot()
-        let candidates = candidateWindows(from: snap)
+        let candidates = candidateWindows(from: snap, inMeeting: inMeeting)
         let screens = candidates.isEmpty ? [] : snap.displayBounds
         return check(inMeeting: inMeeting, tracker: &tracker, candidates: candidates, screens: screens, now: now)
     }

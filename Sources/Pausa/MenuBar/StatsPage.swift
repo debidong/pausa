@@ -39,7 +39,7 @@ final class StatsModel: ObservableObject {
 
     /// Where the rows come from: the log, the work span still running, and per-day frontmost app usage.
     var load: () -> (records: [BreakRecord], work: [WorkSpan], open: WorkSpan?, apps: [AppUsageRecord]) = {
-        let s = BreakLog.shared.snapshot()
+        let s = BreakLog.shared.cachedSnapshot()
         return (s.breaks, s.work, nil, BreakLog.shared.appUsage())
     }
     var clearAll: () -> Void = { BreakLog.shared.clear() }
@@ -47,6 +47,7 @@ final class StatsModel: ObservableObject {
     var calendar = Calendar.autoupdatingCurrent
     /// Debug renders: data and selection are set by hand; opening the page changes nothing.
     var frozen = false
+    private(set) var isOpen = false
 
     private var timer: Timer?
     private var dayObserver: Any?
@@ -54,11 +55,14 @@ final class StatsModel: ObservableObject {
     func bind(_ app: AppController) {
         load = { [weak app] in
             let now = app?.clock.wallNow() ?? Date()
-            let s = BreakLog.shared.snapshot(now: now)
+            let s = BreakLog.shared.cachedSnapshot(now: now)
             return (s.breaks, s.work, app?.openWorkSpan, BreakLog.shared.appUsage(now: now))
         }
         clearAll = { [weak app] in app?.clearStats() }
-        app.onStatsChanged = { [weak self] in self?.reload() }
+        app.onStatsChanged = { [weak self] in
+            guard let self, self.isOpen else { return }
+            self.reload()
+        }
     }
 
     /// The window re-fits 统计 to its content after every reload or height-affecting selection change.
@@ -87,12 +91,17 @@ final class StatsModel: ObservableObject {
     func open() {
         guard !frozen else { return }
         selectedDay = nil
-        reload()
-        timer?.invalidate()
-        let t = Timer(timeInterval: 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.reload() } }
-        t.tolerance = 5
-        RunLoop.main.add(t, forMode: .common)
-        timer = t
+        let wasOpen = isOpen
+        isOpen = true
+        if !wasOpen {
+            reload()
+        }
+        if timer == nil {
+            let t = Timer(timeInterval: 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.reload() } }
+            t.tolerance = 5
+            RunLoop.main.add(t, forMode: .common)
+            timer = t
+        }
         if dayObserver == nil {
             dayObserver = NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.reload() }
@@ -108,8 +117,13 @@ final class StatsModel: ObservableObject {
     }
 
     func close() {
+        isOpen = false
         timer?.invalidate(); timer = nil
         if let o = dayObserver { NotificationCenter.default.removeObserver(o); dayObserver = nil }
+        if !frozen {
+            monthDays = []
+            BreakLog.shared.releaseCachedSnapshot()
+        }
     }
 
     var todayIndex: Int { max(0, days.count - 1) }
@@ -188,6 +202,11 @@ final class StatsModel: ObservableObject {
 enum AppIconResolver {
     private static var cache: [String: NSImage] = [:]
     private static var missing: Set<String> = []
+
+    static func releaseCache() {
+        cache.removeAll()
+        missing.removeAll()
+    }
 
     /// Reads the application's real macOS bundle icon via public NSWorkspace APIs (zero permissions required).
     /// Returns nil when `bundleID` is empty or the app bundle cannot be found on disk.

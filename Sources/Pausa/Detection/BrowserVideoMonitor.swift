@@ -79,9 +79,10 @@ enum BrowserVideoMonitor {
     /// No browser list: any app that asks for that assertion by that name is playing a <video>
     /// (Chrome, Aside, other Chromium builds), and only the frontmost one counts.
     static func check(snapshot: DetectionSnapshot? = nil) -> NSRunningApplication? {
+        guard let front = (snapshot ?? DetectionSnapshot()).frontmostApp,
+              front.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return nil }
         let pids = activePlaybackPIDs()
-        guard !pids.isEmpty,
-              let front = (snapshot ?? DetectionSnapshot()).frontmostApp else { return nil }
+        guard !pids.isEmpty else { return nil }
         return pids.contains { pid($0, belongsTo: front) } ? front : nil
     }
 }

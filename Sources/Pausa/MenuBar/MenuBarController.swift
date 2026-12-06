@@ -11,11 +11,20 @@ import os
 final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let app: AppController
+    private struct IconCacheKey: Equatable {
+        let paused: Bool
+        let warning: Bool
+        let step: Int
+        let theme: ThemeChoice
+    }
+
     private let popover = NSPopover()
     private let model = PopoverModel()
     private var lastTitle = ""
-    private var lastIconKey = ""
+    private var lastTitleSeconds: Int?
+    private var lastIconKey: IconCacheKey?
     var settingsWindow: NSWindow?
+    private var settingsCloseObserver: NSObjectProtocol?
     private var langSub: AnyCancellable?
     private var dockSub: AnyCancellable?
     private var themeSub: AnyCancellable?
@@ -45,12 +54,12 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
         item.button?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         themeSub = app.settings.$theme.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in
             if self?.popover.isShown == true { self?.rebuildContent() }   // popover takes the new accent at once
-            DispatchQueue.main.async { self?.lastIconKey = ""; self?.refresh() }   // and the ring
+            DispatchQueue.main.async { self?.lastIconKey = nil; self?.refresh() }   // and the ring
         }
         dockSub = app.settings.$showInDock.receive(on: RunLoop.main).sink { [weak self] on in
             self?.applyDock(on)
         }
-        updateSub = UpdateModel.shared.$phase.receive(on: RunLoop.main).sink { [weak self] _ in
+        updateSub = UpdateModel.shared.$phase.dropFirst().receive(on: RunLoop.main).sink { [weak self] _ in
             DispatchQueue.main.async { self?.refresh() }
         }
         refresh()
@@ -93,6 +102,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
 
     func popoverDidClose(_ notification: Notification) {
         popover.contentViewController = nil
+        MenuPopoverView.releaseIconCache()
     }
 
     func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
@@ -104,7 +114,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
         let policy: NSApplication.ActivationPolicy = on ? .regular : .accessory
         guard NSApp.activationPolicy() != policy else { return }
         NSApp.setActivationPolicy(policy)
-        if on { app.settings.icon.apply() }   // the Dock tile shows the chosen icon
+        if on { app.settings.icon.apply() } else { NSApp.applicationIconImage = nil }   // the Dock tile shows the chosen icon
         if let w = settingsWindow, w.isVisible {
             DispatchQueue.main.async {
                 NSApp.activate(ignoringOtherApps: true)
@@ -172,7 +182,11 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
         panel.collectionBehavior = [.canJoinAllSpaces, .transient]
         panel.contentView = host
         panel.orderFrontRegardless()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { panel.close() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+            panel.orderOut(nil)
+            panel.contentView = nil
+            panel.close()
+        }
     }
 
     /// "20 minutes" / "20 分钟" in the app language (system formatter, never hand-built units).
@@ -227,21 +241,24 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
 
         if app.settings.menuBarDisplay == .progressRing {
             // Original (pre-round-4) ring: pie fills toward the next break, dashed when paused.
-            if !lastTitle.isEmpty { lastTitle = ""; item.button?.title = "" }
+            if !lastTitle.isEmpty { lastTitle = ""; lastTitleSeconds = nil; item.button?.title = "" }
             let paused = app.isPaused
             let warning: Bool = switch app.scheduler.effectiveMode {
             case .warning, .deferred: true
             default: false
             }
             let step = ringStep(fraction: app.scheduler.next.fraction, paused: paused)
-            let key = "\(paused)-\(warning)-\(step)-\(app.settings.theme.rawValue)"
+            let key = IconCacheKey(paused: paused, warning: warning, step: step, theme: app.settings.theme)
             guard key != lastIconKey else { return }
             lastIconKey = key
             item.button?.image = Self.icon(fraction: Double(step) / 24, paused: paused, warning: warning)
             return
         }
-        if !lastIconKey.isEmpty { lastIconKey = ""; item.button?.image = nil }
-        let title = Self.menuTitle(app.scheduler.next.remaining)
+        if lastIconKey != nil { lastIconKey = nil; item.button?.image = nil }
+        let roundedSecs = max(0, Int(app.scheduler.next.remaining.rounded()))
+        guard roundedSecs != lastTitleSeconds else { return }
+        lastTitleSeconds = roundedSecs
+        let title = Self.menuTitle(Double(roundedSecs))
         guard title != lastTitle else { return }
         lastTitle = title
         item.button?.title = title
@@ -302,22 +319,56 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
     }
 
     func showSettings(page: SettingsPage?) {
+        let target = page ?? SettingsNav.shared.page
         if settingsWindow == nil {
+            if let p = page, SettingsNav.shared.page != p {
+                SettingsNav.shared.page = p
+            }
+            if target == .stats {
+                StatsModel.shared.open()   // load today's stats once before makeWindow fits height
+            }
             let (w, tabs) = SettingsTabsController.makeWindow(settings: app.settings,
                                                               onPreview: { [weak app] in app?.previewLong() })
             settingsWindow = w
             settingsTabs = tabs
+            if let existingObs = settingsCloseObserver {
+                NotificationCenter.default.removeObserver(existingObs)
+            }
+            settingsCloseObserver = NotificationCenter.default.addObserver(
+                forName: NSWindow.willCloseNotification, object: w, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.tearDownSettingsWindow() }
+            }
+        } else {
+            if target == .stats {
+                StatsModel.shared.showToday()
+                StatsModel.shared.open()
+            }
+            if let p = page {
+                settingsTabs?.select(p)
+            } else {
+                settingsTabs?.fitHeight(to: target)
+            }
         }
-        if let p = page { settingsTabs?.select(p) }
-        StatsModel.shared.showToday()   // 统计 always opens on today, with fresh numbers
-        settingsTabs?.fitHeight(to: SettingsNav.shared.page)
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
-        if (page ?? SettingsNav.shared.page) == .stats {
-            StatsModel.shared.open()
-        }
         settingsTabs?.logFrame("open")
     }
+
+    private func tearDownSettingsWindow() {
+        if let obs = settingsCloseObserver {
+            NotificationCenter.default.removeObserver(obs)
+            settingsCloseObserver = nil
+        }
+        StatsModel.shared.onContentChange = nil
+        settingsWindow?.contentViewController = nil
+        settingsTabs = nil
+        settingsWindow = nil
+        IconChoice.releaseThumbnailCache()
+        AboutCard.releaseImageCache()
+        AppIconResolver.releaseCache()
+    }
+
     private var settingsTabs: SettingsTabsController?
 }
 
@@ -806,12 +857,21 @@ struct AboutCard: View {
         return true
     }()
 
-    private static let lotusMonoImage: NSImage? = loadImage("about-lotus-mono")
-    private static let lotusColorImage: NSImage? = loadImage("about-lotus-color")
+    @MainActor private static var imageCache: [String: NSImage] = [:]
 
-    private static func loadImage(_ name: String) -> NSImage? {
-        Bundle.main.url(forResource: name, withExtension: "png").flatMap(NSImage.init(contentsOf:))
+    @MainActor static func releaseImageCache() {
+        imageCache.removeAll()
+    }
+
+    @MainActor private static var lotusMonoImage: NSImage? { cachedImage("about-lotus-mono") }
+    @MainActor private static var lotusColorImage: NSImage? { cachedImage("about-lotus-color") }
+
+    @MainActor private static func cachedImage(_ name: String) -> NSImage? {
+        if let hit = imageCache[name] { return hit }
+        let loaded = Bundle.main.url(forResource: name, withExtension: "png").flatMap(NSImage.init(contentsOf:))
             ?? NSImage(contentsOfFile: "App/about/\(name).png")
+        if let loaded { imageCache[name] = loaded }
+        return loaded
     }
 
     @State private var bloomed = true
@@ -1119,7 +1179,7 @@ struct IconChooser: View {
                     Button { selection = c } label: {
                         VStack(spacing: 5) {
                             Group {
-                                if let img = c.image {
+                                if let img = c.thumbnail() {
                                     // The PNG is an Apple-template icon: 824/1024 tile with transparent margins.
                                     // Scale so the visible tile itself is 64 pt and the ring hugs it.
                                     Image(nsImage: img).resizable().interpolation(.high).antialiased(true)

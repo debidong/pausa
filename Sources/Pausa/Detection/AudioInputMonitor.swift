@@ -42,17 +42,27 @@ enum AudioInputMonitor {
         "Background Music", "eqMac", "Audio Hijack", "CADefaultDeviceAggregate",
     ]
 
+    private static let excludedLowerFragments: [String] = excludedNameFragments.map { $0.lowercased() }
+
     private struct CachedDevice {
         let id: AudioObjectID
         let name: String
         let uid: String
         let transport: UInt32
         let isVirtual: Bool
+        let hasRunningListener: Bool
+    }
+
+    private struct RunningListenerEntry {
+        let id: AudioObjectID
+        let block: AudioObjectPropertyListenerBlock
     }
 
     private final class DeviceCache: @unchecked Sendable {
         let lock = NSLock()
         var devices: [CachedDevice]?
+        var runningByID: [AudioObjectID: Bool] = [:]
+        var runningListeners: [RunningListenerEntry] = []
         var listenerInstalled = false
         let listenerQueue = DispatchQueue(label: "pausa.audio.devices", qos: .utility)
     }
@@ -66,7 +76,22 @@ enum AudioInputMonitor {
             return true
         }
         let lower = name.lowercased()
-        return excludedNameFragments.contains { lower.contains($0.lowercased()) }
+        return excludedLowerFragments.contains { lower.contains($0) }
+    }
+
+    private static func runningPropertyAddress() -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyDeviceIsRunningSomewhere,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+    }
+
+    private static func detachRunningListeners(_ entries: [RunningListenerEntry]) {
+        guard !entries.isEmpty else { return }
+        var addr = runningPropertyAddress()
+        for entry in entries {
+            _ = AudioObjectRemovePropertyListenerBlock(entry.id, &addr, cache.listenerQueue, entry.block)
+        }
     }
 
     private static func ensureDeviceListenerLocked() {
@@ -78,58 +103,104 @@ enum AudioInputMonitor {
             mElement: kAudioObjectPropertyElementMain)
         _ = AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &addr, cache.listenerQueue) { _, _ in
             cache.lock.lock()
+            let oldListeners = cache.runningListeners
+            cache.runningListeners = []
+            cache.runningByID.removeAll()
             cache.devices = nil
             cache.lock.unlock()
+            detachRunningListeners(oldListeners)
         }
     }
 
-    private static func cachedInputDevices() -> [CachedDevice] {
+    private static func cachedInputDevices() -> ([CachedDevice], [AudioObjectID: Bool]) {
         cache.lock.lock()
         ensureDeviceListenerLocked()
         if let existing = cache.devices {
+            let running = cache.runningByID
             cache.lock.unlock()
-            return existing
+            return (existing, running)
         }
         cache.lock.unlock()
 
-        let loaded = loadStaticInputDevices()
+        let (loaded, running, listeners) = loadStaticInputDevices()
+        var staleListeners: [RunningListenerEntry] = []
         cache.lock.lock()
+        if let raced = cache.devices {
+            let racedRunning = cache.runningByID
+            cache.lock.unlock()
+            detachRunningListeners(listeners)
+            return (raced, racedRunning)
+        }
+        staleListeners = cache.runningListeners
         cache.devices = loaded
+        cache.runningByID = running
+        cache.runningListeners = listeners
         cache.lock.unlock()
-        return loaded
+        detachRunningListeners(staleListeners)
+        return (loaded, running)
     }
 
-    private static func loadStaticInputDevices() -> [CachedDevice] {
+    private static func loadStaticInputDevices() -> ([CachedDevice], [AudioObjectID: Bool], [RunningListenerEntry]) {
         var addr = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyDevices,
             mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain)
         var size: UInt32 = 0
-        guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size) == noErr else { return [] }
+        guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size) == noErr else {
+            return ([], [:], [])
+        }
         var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
-        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &ids) == noErr else { return [] }
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &ids) == noErr else {
+            return ([], [:], [])
+        }
 
-        return ids.compactMap { id in
-            guard hasInputStreams(id) else { return nil }
+        var devices: [CachedDevice] = []
+        var runningMap: [AudioObjectID: Bool] = [:]
+        var listeners: [RunningListenerEntry] = []
+        var runAddr = runningPropertyAddress()
+
+        for id in ids {
+            guard hasInputStreams(id) else { continue }
             let name = stringProp(id, kAudioObjectPropertyName) ?? "?"
             let uid = stringProp(id, kAudioDevicePropertyDeviceUID) ?? ""
             let transport = u32Prop(id, kAudioDevicePropertyTransportType) ?? 0
-            return CachedDevice(id: id, name: name, uid: uid, transport: transport,
-                                isVirtual: isExcluded(name: name, transport: transport))
+            let virtual = isExcluded(name: name, transport: transport)
+            var listened = false
+            if !virtual {
+                let block: AudioObjectPropertyListenerBlock = { _, _ in
+                    let active = isDeviceRunning(id)
+                    cache.lock.lock()
+                    cache.runningByID[id] = active
+                    cache.lock.unlock()
+                }
+                if AudioObjectAddPropertyListenerBlock(id, &runAddr, cache.listenerQueue, block) == noErr {
+                    listened = true
+                    listeners.append(RunningListenerEntry(id: id, block: block))
+                    runningMap[id] = isDeviceRunning(id)
+                }
+            }
+            devices.append(CachedDevice(id: id, name: name, uid: uid, transport: transport,
+                                        isVirtual: virtual, hasRunningListener: listened))
         }
+        return (devices, runningMap, listeners)
     }
 
     static func inputDevices() -> [AudioInputDevice] {
-        cachedInputDevices().map { d in
-            let running = isDeviceRunning(d.id)
+        let (devices, runningMap) = cachedInputDevices()
+        return devices.map { d in
+            let running = d.hasRunningListener ? (runningMap[d.id] ?? false) : isDeviceRunning(d.id)
             return AudioInputDevice(id: d.id, name: d.name, uid: d.uid, transport: d.transport,
                                     isRunning: running, isVirtual: d.isVirtual)
         }
     }
 
-    /// True if any non-excluded input device is running (queries only `IsRunningSomewhere` on physical devices).
+    /// True if any non-excluded input device is running (event-driven via CoreAudio property listeners).
     static func anyPhysicalInputRunning() -> Bool {
-        cachedInputDevices().contains { !$0.isVirtual && isDeviceRunning($0.id) }
+        let (devices, runningMap) = cachedInputDevices()
+        return devices.contains { d in
+            guard !d.isVirtual else { return false }
+            return d.hasRunningListener ? (runningMap[d.id] ?? false) : isDeviceRunning(d.id)
+        }
     }
 
     private static func isDeviceRunning(_ id: AudioObjectID) -> Bool {

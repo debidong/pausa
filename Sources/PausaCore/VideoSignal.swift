@@ -44,9 +44,24 @@ public enum VideoSignal {
 
     public init() {}
 
+    /// True while a candidate playback assertion has been seen but has not yet reached `minRun`.
+    public var isConfirming: Bool { active != nil && last == nil }
+
+    /// True while a confirmed playback session is active or inside its post-playback grace window.
+    public var isHolding: Bool { last != nil }
+
     public mutating func reset() {
       active = nil
       last = nil
+    }
+
+    /// Evaluates the currently latched grace window at `now` without polling or extending `last.at`.
+    public mutating func currentHeld(now: Double, grace: Double = CallHold.grace) -> Owner? {
+      if let held = last, now - held.at < grace {
+        return held.owner
+      }
+      last = nil
+      return nil
     }
 
     public mutating func update(
@@ -70,11 +85,7 @@ public enum VideoSignal {
       } else {
         active = nil
       }
-      if let held = last, now - held.at < grace {
-        return held.owner
-      }
-      last = nil
-      return nil
+      return currentHeld(now: now, grace: grace)
     }
   }
 }

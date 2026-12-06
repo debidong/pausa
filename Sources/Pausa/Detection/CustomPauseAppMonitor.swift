@@ -50,7 +50,7 @@ enum CustomPauseAppMonitor {
             case .foreground:
                 if front != nil, frontBundleID == e.bundleID { return frontName ?? e.bundleID }
             case .running:
-                if let a = NSRunningApplication.runningApplications(withBundleIdentifier: e.bundleID).first {
+                if let a = RunningAppTracker.firstRunningApp(bundleID: e.bundleID) {
                     let info = ProcessInfoCache.lookup(a.processIdentifier, resolveApp: true)
                     return info?.localizedName ?? a.localizedName ?? e.bundleID
                 }

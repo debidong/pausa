@@ -27,10 +27,50 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     /// Debug-only override (e.g. `--render-settings out.png --lang ru`); never persisted.
     static var override: AppLanguage?
 
+    private final class SystemLanguageCache: @unchecked Sendable {
+        let lock = NSLock()
+        var cached: AppLanguage?
+        var observing = false
+    }
+    private static let sysCache = SystemLanguageCache()
+
+    private static let cachedLocales: [AppLanguage: Locale] = {
+        var map: [AppLanguage: Locale] = [:]
+        for l in AppLanguage.allCases where l != .system {
+            map[l] = Locale(identifier: l.rawValue)
+        }
+        return map
+    }()
+
+    private static func resolvedSystemLanguage() -> AppLanguage {
+        sysCache.lock.lock()
+        if !sysCache.observing {
+            sysCache.observing = true
+            NotificationCenter.default.addObserver(
+                forName: NSLocale.currentLocaleDidChangeNotification, object: nil, queue: nil
+            ) { _ in
+                sysCache.lock.lock()
+                sysCache.cached = nil
+                sysCache.lock.unlock()
+            }
+        }
+        if let hit = sysCache.cached {
+            sysCache.lock.unlock()
+            return hit
+        }
+        sysCache.lock.unlock()
+
+        let resolved = fromSystem(Locale.preferredLanguages)
+        sysCache.lock.lock()
+        sysCache.cached = resolved
+        sysCache.lock.unlock()
+        return resolved
+    }
+
     /// The concrete language in effect right now (never `.system`).
     static var current: AppLanguage {
         let chosen = override ?? Settings.shared.language
-        return chosen == .system ? fromSystem(Locale.preferredLanguages) : chosen
+        return chosen == .system ? resolvedSystemLanguage() : chosen
     }
 
     static func fromSystem(_ preferred: [String]) -> AppLanguage {
@@ -49,7 +89,10 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     }
 
     /// For SwiftUI `.environment(\.locale, AppLanguage.current.locale)`: picks PingFang TC glyphs for zh-Hant etc.
-    var locale: Locale { Locale(identifier: self == .system ? AppLanguage.current.rawValue : rawValue) }
+    var locale: Locale {
+        let concrete = self == .system ? AppLanguage.current : self
+        return Self.cachedLocales[concrete] ?? Locale(identifier: concrete.rawValue)
+    }
 }
 
 /// The name the app shows for itself. The dev build (App/build-app.sh DEV=1) says "Pausa Dev" where
@@ -68,7 +111,7 @@ func L(_ key: String, _ args: CVarArg...) -> String {
     #if DEBUG
     if L10nTables.zhHans[key] == nil { NSLog("Pausa: no string for key %@", key) }
     #endif
-    let fmt = L10nTables.all[lang]?[key] ?? L10nTables.zhHans[key] ?? key
+    let fmt = L10nTables.lookup(key, language: lang) ?? key
     return args.isEmpty ? fmt : String(format: fmt, locale: lang.locale, arguments: args)
 }
 
@@ -89,7 +132,7 @@ enum Plural {
     }
     static func pick(_ key: String, _ n: Int) -> String {
         let lang = AppLanguage.current
-        let table = L10nTables.all[lang] ?? [:]
+        let table = L10nTables.table(for: lang)
         return table["\(key).\(category(n, lang))"] ?? table["\(key).other"]
             ?? L10nTables.zhHans["\(key).other"] ?? key
     }
@@ -100,23 +143,85 @@ enum Plural {
 /// page's strings sit together. Code calls L("<key>"); edit the copy in the JSON, not here.
 /// Plurals: "<key>.one" / ".few" / ".many" / ".other" (see `Plural`). scripts/check-strings.py checks
 /// that every key has all 11 languages, format specifiers match, and no key is unused or missing.
+///
+/// Only the active language table (plus `zh-Hans` fallback) is materialized in memory during normal runs;
+/// switching languages swaps the active slice without keeping 9 unused locales resident in heap.
 enum L10nTables {
-    static let all: [AppLanguage: [String: String]] = {
+    private final class Storage: @unchecked Sendable {
+        let lock = NSLock()
+        var zhFallback: [String: String]?
+        var activeLang: AppLanguage?
+        var activeTable: [String: String] = [:]
+    }
+    private static let storage = Storage()
+
+    private static var stringsURL: URL? {
         let urls = [Bundle.main.url(forResource: "strings", withExtension: "json"),
                     URL(fileURLWithPath: "App/strings.json")].compactMap { $0 }   // 2nd: `swift run` from the repo
-        for url in urls {
-            guard let data = try? Data(contentsOf: url),
-                  let rows = try? JSONDecoder().decode([String: [String: String]].self, from: data) else { continue }
-            var tables: [AppLanguage: [String: String]] = [:]
-            for (key, row) in rows {
-                for (lang, text) in row {
-                    if let l = AppLanguage(rawValue: lang) { tables[l, default: [:]][key] = text }
+        return urls.first { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    private static func loadLanguages(_ wanted: Set<AppLanguage>) -> [AppLanguage: [String: String]] {
+        guard let url = stringsURL,
+              let data = try? Data(contentsOf: url),
+              let rows = try? JSONDecoder().decode([String: [String: String]].self, from: data) else {
+            NSLog("Pausa: strings.json not found, showing source strings")
+            return [:]
+        }
+        var tables: [AppLanguage: [String: String]] = [:]
+        for l in wanted { tables[l] = Dictionary(minimumCapacity: rows.count) }
+        for (key, row) in rows {
+            for l in wanted {
+                if let text = row[l.rawValue] {
+                    tables[l, default: [:]][key] = text
                 }
             }
-            return tables
         }
-        NSLog("Pausa: strings.json not found, showing source strings")
-        return [:]
-    }()
-    static let zhHans = all[.zhHans] ?? [:]
+        return tables
+    }
+
+    static func table(for lang: AppLanguage) -> [String: String] {
+        let concrete = lang == .system ? AppLanguage.current : lang
+        storage.lock.lock()
+        if concrete == .zhHans, let zh = storage.zhFallback {
+            storage.lock.unlock()
+            return zh
+        }
+        if storage.activeLang == concrete, storage.zhFallback != nil {
+            let hit = storage.activeTable
+            storage.lock.unlock()
+            return hit
+        }
+        let needZh = storage.zhFallback == nil
+        storage.lock.unlock()
+
+        var wanted: Set<AppLanguage> = [concrete]
+        if needZh { wanted.insert(.zhHans) }
+        let loaded = loadLanguages(wanted)
+
+        storage.lock.lock()
+        if storage.zhFallback == nil {
+            storage.zhFallback = loaded[.zhHans] ?? [:]
+        }
+        let table = (concrete == .zhHans) ? (storage.zhFallback ?? [:]) : (loaded[concrete] ?? [:])
+        if concrete != .zhHans {
+            storage.activeLang = concrete
+            storage.activeTable = table
+        }
+        storage.lock.unlock()
+        return table
+    }
+
+    static func lookup(_ key: String, language lang: AppLanguage) -> String? {
+        let primary = table(for: lang)
+        if let v = primary[key] { return v }
+        return lang == .zhHans ? nil : zhHans[key]
+    }
+
+    static var zhHans: [String: String] { table(for: .zhHans) }
+
+    /// Full table across all languages (loaded on demand for debug verification tools only).
+    static var all: [AppLanguage: [String: String]] {
+        loadLanguages(Set(AppLanguage.allCases.filter { $0 != .system }))
+    }
 }

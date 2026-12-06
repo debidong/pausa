@@ -524,33 +524,70 @@ enum SystemWallpaper {
         case softDesktop
     }
 
+    private struct CachedPoster {
+        let image: CGImage?
+    }
+
     private static let cacheLock = NSLock()
-    private static var videoMetaCache: [String: (poster: CGImage?, extraDim: Double)] = [:]
+    private static var videoPosterCache: [String: CachedPoster] = [:]
+    private static var videoDimCache: [String: Double] = [:]
     private static var imageDecodeCache: [String: (image: CGImage, extraDim: Double)] = [:]
     private static var activeBackdrops: [CGDirectDisplayID: ScreenBackdrop] = [:]
     private static var defaultBackdrop: ScreenBackdrop = .softDesktop
 
-    /// Warms Aerial video poster + contrast caches off the main thread so the first break opens in 0 ms
-    /// without pre-decoding unused full-resolution static image bitmaps into idle memory.
-    static func prewarmInBackground() {
+    static var cachedVideoPosterCountForTest: Int {
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        return videoPosterCache.count
+    }
+
+    static var cachedVideoDimCountForTest: Int {
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        return videoDimCache.count
+    }
+
+    /// Warms Aerial video poster + contrast caches (and optionally static wallpapers right before a long break)
+    /// off the main thread so the break opens in 0 ms without holding decoded bitmaps while idle.
+    static func prewarmInBackground(includeStaticImages: Bool = false, night: Bool = false, px: Int = 1920) {
         guard probeOverride == nil, !Settings.dryRun else { return }
         let probe = activeProbe
         let auth = authorizedBuckets()
-        let items = currentCandidates(probe: probe)
+        let screens = probe.screens()
         let aspect: Double = Thread.isMainThread
             ? MainActor.assumeIsolated { PhotoImport.referenceAspect }
             : 16.0 / 10.0
         DispatchQueue.global(qos: .utility).async {
+            let plist = probe.loadIndexPlist()
+            let items: [(screenID: CGDirectDisplayID, candidate: WallpaperCandidate)] = screens.isEmpty
+                ? [(0, resolveCandidate(indexPlist: plist, displayUUID: nil, desktopImagePath: nil, home: probe.homeDirectory))]
+                : screens.map { ($0.id, resolveCandidate(indexPlist: plist, displayUUID: $0.uuid, desktopImagePath: $0.desktopImagePath, home: probe.homeDirectory)) }
+            let hasUnauthorizedTCC = items.contains {
+                if case .needsTCC = evaluatePolicy(for: $0.candidate, home: probe.homeDirectory, authorized: auth) { return true }
+                return false
+            }
+            if hasUnauthorizedTCC { return }
             for (_, cand) in items {
-                guard case .aerial = cand else { continue }
-                guard evaluatePolicy(for: cand, home: probe.homeDirectory, authorized: auth) == .ready else { continue }
-                _ = resolveBackdrop(for: cand, seed: 1, night: false, px: 1920, aspect: aspect, probe: probe)
+                switch cand {
+                case .aerial:
+                    guard evaluatePolicy(for: cand, home: probe.homeDirectory, authorized: auth) == .ready else { continue }
+                    _ = resolveBackdrop(for: cand, seed: 1, night: night, px: px, aspect: aspect, probe: probe)
+                case .file(let path) where includeStaticImages:
+                    guard evaluatePolicy(for: cand, home: probe.homeDirectory, authorized: auth) == .ready else { continue }
+                    if tccBucket(forPath: path, home: probe.homeDirectory) != nil, probe.checkReadable(path) != .readable {
+                        continue
+                    }
+                    _ = resolveBackdrop(for: cand, seed: 1, night: night, px: px, aspect: aspect, probe: probe)
+                default:
+                    continue
+                }
             }
         }
     }
 
     static func releaseTransientMemory() {
         cacheLock.lock()
+        videoPosterCache.removeAll()
         imageDecodeCache.removeAll()
         cacheLock.unlock()
         activeBackdrops.removeAll()
@@ -761,18 +798,22 @@ enum SystemWallpaper {
         let mtime = ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date)?.timeIntervalSinceReferenceDate ?? 0
         let key = "\(url.path)|\(mtime)"
         cacheLock.lock()
-        if let hit = videoMetaCache[key] {
-            cacheLock.unlock()
-            return .video(url: url, poster: hit.poster, extraDim: hit.extraDim)
-        }
+        let posterHit = videoPosterCache[key]
+        let dimHit = videoDimCache[key]
         cacheLock.unlock()
 
-        let poster = extractVideoKeyframe(url: url, maxPixelSize: 960)
-        let dim = poster.map { measureExtraDim(image: $0, aspect: aspect) } ?? 0.22
+        if let posterHit, let dimHit {
+            return .video(url: url, poster: posterHit.image, extraDim: dimHit)
+        }
+
+        let poster: CGImage? = posterHit != nil ? posterHit!.image : extractVideoKeyframe(url: url, maxPixelSize: 960)
+        let dim: Double = dimHit ?? (poster.map { measureExtraDim(image: $0, aspect: aspect) } ?? 0.22)
 
         cacheLock.lock()
-        if videoMetaCache.count > 8 { videoMetaCache.removeAll() }
-        videoMetaCache[key] = (poster, dim)
+        if videoPosterCache.count >= 8 { videoPosterCache.removeAll() }
+        videoPosterCache[key] = CachedPoster(image: poster)
+        if videoDimCache.count >= 32 { videoDimCache.removeAll() }
+        videoDimCache[key] = dim
         cacheLock.unlock()
         return .video(url: url, poster: poster, extraDim: dim)
     }

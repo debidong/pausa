@@ -163,7 +163,7 @@ private struct WheelGlyphSlot: View, Animatable {
 
     var body: some View {
         let font = Font.system(size: size, weight: weight).monospacedDigit()
-        if previous == nil {
+        if previous == nil || (progressTarget == base + 1 && current != " ") {
             Text(String(current))
                 .font(font)
         } else {

@@ -50,6 +50,11 @@ struct MenuPopoverView: View {
     @MainActor private static var appIconCache: [String: NSImage] = [:]
     @MainActor private static var missingAppIcons: Set<String> = []
 
+    @MainActor static func releaseIconCache() {
+        appIconCache.removeAll()
+        missingAppIcons.removeAll()
+    }
+
     /// App icon via public NSWorkspace APIs; nil without a bundle ID or when the app isn't installed.
     @MainActor static func appIcon(_ bundleID: String?) -> NSImage? {
         guard let id = bundleID, !id.isEmpty else { return nil }

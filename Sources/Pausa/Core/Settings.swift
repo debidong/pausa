@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import ServiceManagement
 import PausaCore
 
@@ -20,17 +21,43 @@ struct CustomPauseApp: Codable, Hashable, Identifiable {
 }
 
 /// Icon shown in the Dock, About page and inside the app (round 4, restored in 7b). Set with
-/// NSApp.applicationIconImage at every launch, so the bundle and its signature never change; the
-/// Finder icon (AppIcon.icns) stays the default lotus.
+/// NSApp.applicationIconImage when `showInDock` is enabled, so the bundle and its signature never
+/// change; the Finder icon (AppIcon.icns) stays the default lotus.
 enum IconChoice: String, CaseIterable, Identifiable {
     case ink, glass
     var id: String { rawValue }
     var title: String { self == .ink ? L("icon.ink") : L("icon.glass") }
+    private static var thumbnailCache: [IconChoice: NSImage] = [:]
+
+    static func releaseThumbnailCache() {
+        thumbnailCache.removeAll()
+    }
+
     /// PNGs copied into Contents/Resources by App/build-app.sh; nil when run outside the .app.
     var image: NSImage? {
         guard let url = Bundle.main.url(forResource: "icon-\(rawValue)", withExtension: "png") else { return nil }
         return NSImage(contentsOf: url)
     }
+
+    /// Downsampled preview icon for the 64 pt Settings chooser (avoids decoding two 1024×1024 bitmaps).
+    func thumbnail(maxPixelSize: Int = 160) -> NSImage? {
+        if let hit = Self.thumbnailCache[self] { return hit }
+        guard let url = Bundle.main.url(forResource: "icon-\(rawValue)", withExtension: "png") else { return nil }
+        let opts: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else {
+            return image
+        }
+        let img = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+        Self.thumbnailCache[self] = img
+        return img
+    }
+
     func apply() { if let img = image { NSApplication.shared.applicationIconImage = img } }
 }
 
@@ -143,6 +170,8 @@ final class Settings: ObservableObject {
         }
     }
 
+    private var isApplyingPreset = false
+
     var preset: Preset {
         get {
             Preset.allCases.first { p in
@@ -152,8 +181,13 @@ final class Settings: ObservableObject {
         }
         set {
             guard let v = newValue.values else { return }
-            objectWillChange.send()
-            shortEveryMin = v.shortEvery; shortLengthSec = v.shortLength; shortsBeforeLong = v.count; longLengthMin = v.longLength
+            isApplyingPreset = true
+            shortEveryMin = v.shortEvery
+            shortLengthSec = v.shortLength
+            shortsBeforeLong = v.count
+            longLengthMin = v.longLength
+            isApplyingPreset = false
+            save()
         }
     }
 
@@ -209,7 +243,7 @@ final class Settings: ObservableObject {
     @Published var icon: IconChoice {
         didSet {
             d.set(icon.rawValue, forKey: DefaultsKey.icon)
-            if !isIsolated { icon.apply() }
+            if !isIsolated && showInDock { icon.apply() }
         }
     }
     @Published var showInDock: Bool {
@@ -293,9 +327,6 @@ final class Settings: ObservableObject {
         if rawTheme == nil && (!isolated || SystemWallpaper.probeOverride != nil) {
             ud.set(initialTheme.rawValue, forKey: DefaultsKey.theme)
         }
-        if initialTheme == .systemWallpaper && !isolated {
-            SystemWallpaper.prewarmInBackground()
-        }
         showInDock = ud.bool(forKey: DefaultsKey.showInDock)
         menuBarDisplay = MenuBarDisplay(rawValue: ud.string(forKey: DefaultsKey.menuBarDisplay) ?? "") ?? .progressRing   // saved choices are kept; fresh installs get the ring
         appearance = AppearanceMode(rawValue: ud.string(forKey: DefaultsKey.appearance) ?? "") ?? .system
@@ -334,6 +365,7 @@ final class Settings: ObservableObject {
     }
 
     private func save() {
+        guard !isApplyingPreset else { return }
         d.set(shortEveryMin, forKey: DefaultsKey.shortEveryMin)
         d.set(shortsBeforeLong, forKey: DefaultsKey.shortsBeforeLong)
         d.set(shortLengthSec, forKey: DefaultsKey.shortLengthSec)

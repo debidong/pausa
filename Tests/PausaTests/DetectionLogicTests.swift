@@ -289,4 +289,36 @@ final class DetectionLogicTests: XCTestCase {
 
         XCTAssertNil(ProcessInfoCache.lookup(-1, resolveApp: true))
     }
+
+    func testVideoHoldCurrentHeldEvaluatesGraceWithoutExtendingLastTimestamp() {
+        var hold = VideoSignal.Hold<String>()
+        XCTAssertFalse(hold.isConfirming)
+        XCTAssertFalse(hold.isHolding)
+        XCTAssertNil(hold.currentHeld(now: 0))
+
+        // Warmup (< 5s): confirming is true, holding is false.
+        XCTAssertNil(hold.update(frontPlaying: "Safari", now: 10.0))
+        XCTAssertTrue(hold.isConfirming)
+        XCTAssertFalse(hold.isHolding)
+
+        // Confirmed at t = 15.0: confirming clears, holding becomes true.
+        XCTAssertEqual(hold.update(frontPlaying: "Safari", now: 15.0), "Safari")
+        XCTAssertFalse(hold.isConfirming)
+        XCTAssertTrue(hold.isHolding)
+
+        // Intermediate ticks via currentHeld(now:) evaluate the 120s grace from t = 15.0 without extending it.
+        XCTAssertEqual(hold.currentHeld(now: 60.0), "Safari")
+        XCTAssertEqual(hold.currentHeld(now: 134.9), "Safari")
+        XCTAssertNil(hold.currentHeld(now: 135.0))
+        XCTAssertFalse(hold.isHolding)
+    }
+
+    func testScreenShareMonitorIgnoresNarrowMenuBarItems() {
+        let screen = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+        var tracker = ScreenShareMonitor.Tracker()
+
+        // A 30x37 Notch-Mac menu bar item (layer 25) owned by a recorder app must not falsely trigger `.recording`.
+        let obsMenuBarIcon = [(owner: "OBS", bundleID: "com.obsproject.obs-studio", layer: 25, bounds: CGRect(x: 1620, y: 0, width: 30, height: 37))]
+        XCTAssertNil(ScreenShareMonitor.evaluate(windows: obsMenuBarIcon, screens: [screen], inMeeting: false, tracker: &tracker, now: 10))
+    }
 }
