@@ -149,13 +149,13 @@ public final class BreakOverlayController {
         tearDownActiveOverlay(animated: false)
         holdToSkip.holdDuration = max(0.1, holdDuration)
         session = .short(onSkip: onSkip, onFinish: onFinish)
+        let cd = Countdown(total: duration, publishesSeconds: false) { [weak self] in self?.finish() }
+        countdown = cd
         guard rendersWindows else { return }
 
         RandomScene.roll()
         PhotoBackground.prepare(long: false)
         SystemWallpaper.prepare(long: false)
-        let cd = Countdown(total: duration, publishesSeconds: false) { [weak self] in self?.finish() }
-        countdown = cd
 
         sceneSeed = UInt64.random(in: 1...UInt64.max)
         shortQuote = RestQuotes.nextShort()
@@ -211,6 +211,8 @@ public final class BreakOverlayController {
     }
 
     private func presentLongScene(duration: TimeInterval, options: LongOptions, hasUrgent: Bool) {
+        let cd = Countdown(total: duration, publishesSeconds: true) { [weak self] in self?.finish() }
+        countdown = cd
         guard rendersWindows else { return }
         sceneSeed = UInt64.random(in: 1...UInt64.max)
         daypart = .current()
@@ -220,8 +222,6 @@ public final class BreakOverlayController {
         RandomScene.roll()
         PhotoBackground.prepare(long: true)   // 我的照片…: decode now, or this break falls back to random
         SystemWallpaper.prepare(long: true, seed: sceneSeed, night: Scenery.isNight() || daypart != .day)
-        let cd = Countdown(total: duration, publishesSeconds: false) { [weak self] in self?.finish() }
-        countdown = cd
 
         let front = NSWorkspace.shared.frontmostApplication
         if front?.processIdentifier != ProcessInfo.processInfo.processIdentifier { previousApp = front }
@@ -666,6 +666,8 @@ extension BreakOverlayController {
     static func holdFor(mustNotDefer: Bool, _ hold: HoldToSkip) -> HoldToSkip? { mustNotDefer ? nil : hold }
     /// Debug self-test hook: the window that should be key while a break is up.
     var keyTargetForTest: NSWindow? { longWindows.first { $0.isKeyWindow } ?? capsules.first }
+    /// Unit-test hook: inspect the active break's Countdown configuration without rendering windows.
+    var countdownForTest: Countdown? { countdown }
 }
 
 /// Long-break window: takes key so it hears Space.
@@ -773,6 +775,15 @@ final class Countdown: ObservableObject {
     func startForTest() { startedAt = clock.uptimeNow() }
     func stepForTest() { tick(reschedule: false) }
 
+    func nextTickDelay(for left: TimeInterval) -> TimeInterval {
+        guard publishesSeconds else { return left }
+        // Align exactly to the next integer-second rollover (where ceil(remaining) drops by 1),
+        // keeping the 5 ms margin even when `left` is an exact whole second (e.g. 300.0 -> 1.005).
+        let currentCeil = Int(left.rounded(.up))
+        let nextBoundary = Double(max(0, currentCeil - 1))
+        return max(0.02, min(1.005, left - nextBoundary + 0.005))
+    }
+
     private func scheduleNextTick() {
         timer?.invalidate(); timer = nil
         let left = max(0, total - (clock.uptimeNow() - startedAt))
@@ -781,15 +792,7 @@ final class Countdown: ObservableObject {
             onDone()
             return
         }
-        let delay: TimeInterval
-        if !publishesSeconds {
-            delay = left
-        } else {
-            // Align exactly to the next integer-second rollover (where ceil(remaining) drops by 1).
-            let currentCeil = Int(left.rounded(.up))
-            let nextBoundary = Double(max(0, currentCeil - 1))
-            delay = max(0.02, min(1.0, left - nextBoundary + 0.005))
-        }
+        let delay = nextTickDelay(for: left)
         let t = Timer(timeInterval: delay, repeats: false) { [weak self] _ in self?.tick(reschedule: true) }
         t.tolerance = publishesSeconds ? 0.015 : 0.03
         RunLoop.main.add(t, forMode: .common)

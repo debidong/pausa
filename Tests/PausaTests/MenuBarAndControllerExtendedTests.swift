@@ -622,6 +622,48 @@ final class MenuBarAndControllerExtendedTests: XCTestCase {
         XCTAssertEqual(publishCount, 3, "Countdown should publish once per integer second instead of 10x/sec")
     }
 
+    func testBreakOverlayCountdownPublishesSecondsForLongAndPreviewOnly() {
+        let overlay = BreakOverlayController(rendersWindows: false)
+
+        overlay.showLong(duration: 300, onSnooze: { _ in }, onSkip: {})
+        XCTAssertEqual(overlay.countdownForTest?.publishesSeconds, true,
+                       "Long break must publish whole seconds so the on-screen clock ticks down")
+        XCTAssertEqual(overlay.countdownForTest?.nextTickDelay(for: 300.0) ?? 0, 1.005, accuracy: 0.0001)
+        XCTAssertEqual(overlay.countdownForTest?.nextTickDelay(for: 299.4) ?? 0, 0.405, accuracy: 0.0001)
+
+        overlay.showPreview(duration: 5)
+        XCTAssertEqual(overlay.countdownForTest?.publishesSeconds, true,
+                       "Settings 5s long-break preview must publish whole seconds")
+
+        overlay.showShort(duration: 20)
+        XCTAssertEqual(overlay.countdownForTest?.publishesSeconds, false,
+                       "Short break uses a GPU wipe and should keep a single completion shot")
+        XCTAssertEqual(overlay.countdownForTest?.nextTickDelay(for: 20.0) ?? 0, 20.0, accuracy: 0.0001)
+
+        overlay.dismiss(animated: false)
+        XCTAssertNil(overlay.countdownForTest)
+    }
+
+    func testLongBreakCountdownLiveTimerTicksDownSecondsBeforeCompletion() {
+        let doneExp = expectation(description: "countdown finishes")
+        var publishedCeils: [Int] = []
+        let cd = Countdown(total: 1.25, publishesSeconds: true) {
+            doneExp.fulfill()
+        }
+        let sub = cd.$remaining.dropFirst().sink { val in
+            publishedCeils.append(Int(val.rounded(.up)))
+        }
+        defer {
+            sub.cancel()
+            cd.stop()
+        }
+
+        cd.start()
+        wait(for: [doneExp], timeout: 3.0)
+        XCTAssertEqual(publishedCeils, [1, 0],
+                       "Live 1.25s countdown should tick from 2s -> 1s -> 0s on RunLoop.main")
+    }
+
     func testDismissPurgesTransientBackdropCachesWhenIdle() throws {
         let photoURL = tempDir.appendingPathComponent("cache-purge.png")
         let cs = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
