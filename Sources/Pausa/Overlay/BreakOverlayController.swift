@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import SwiftUI
 
 /// Break UI. Short break = glass card centered on the screen under the mouse + a light click-through
@@ -153,7 +154,7 @@ public final class BreakOverlayController {
         RandomScene.roll()
         PhotoBackground.prepare(long: false)
         SystemWallpaper.prepare(long: false)
-        let cd = Countdown(total: duration) { [weak self] in self?.finish() }
+        let cd = Countdown(total: duration, publishesSeconds: false) { [weak self] in self?.finish() }
         countdown = cd
 
         sceneSeed = UInt64.random(in: 1...UInt64.max)
@@ -219,7 +220,7 @@ public final class BreakOverlayController {
         RandomScene.roll()
         PhotoBackground.prepare(long: true)   // 我的照片…: decode now, or this break falls back to random
         SystemWallpaper.prepare(long: true, seed: sceneSeed, night: Scenery.isNight() || daypart != .day)
-        let cd = Countdown(total: duration) { [weak self] in self?.finish() }
+        let cd = Countdown(total: duration, publishesSeconds: false) { [weak self] in self?.finish() }
         countdown = cd
 
         let front = NSWorkspace.shared.frontmostApplication
@@ -277,6 +278,7 @@ public final class BreakOverlayController {
         PhotoBackground.releaseTransientMemory()
         SystemWallpaper.releaseTransientMemory()
         RestQuotes.releaseTransientMemory()
+        malloc_zone_pressure_relief(nil, 0)
     }
 
     private func tearDownActiveOverlay(animated: Bool) {
@@ -740,16 +742,20 @@ final class HoldToSkip: ObservableObject {
 }
 
 /// Wall-clock-free countdown driven by a monotonic clock.
+/// Uses phase-aligned one-shot timers (1 Hz for whole-second long-break displays, or a single
+/// completion shot for short breaks) instead of a 10 Hz polling loop.
 final class Countdown: ObservableObject {
     let total: TimeInterval
+    let publishesSeconds: Bool
     @Published private(set) var remaining: TimeInterval
     private(set) var startedAt: TimeInterval = 0
     private let clock: PausaClock
     private var timer: Timer?
     private let onDone: () -> Void
 
-    init(total: TimeInterval, clock: PausaClock = .system, onDone: @escaping () -> Void) {
+    init(total: TimeInterval, publishesSeconds: Bool = true, clock: PausaClock = .system, onDone: @escaping () -> Void) {
         self.total = max(total, 0.1)
+        self.publishesSeconds = publishesSeconds
         self.remaining = total
         self.clock = clock
         self.onDone = onDone
@@ -759,18 +765,38 @@ final class Countdown: ObservableObject {
 
     func start() {
         startedAt = clock.uptimeNow()
-        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
-        t.tolerance = 0.02
-        RunLoop.main.add(t, forMode: .common)
-        timer = t
+        scheduleNextTick()
     }
 
     func stop() { timer?.invalidate(); timer = nil }
 
     func startForTest() { startedAt = clock.uptimeNow() }
-    func stepForTest() { tick() }
+    func stepForTest() { tick(reschedule: false) }
 
-    private func tick() {
+    private func scheduleNextTick() {
+        timer?.invalidate(); timer = nil
+        let left = max(0, total - (clock.uptimeNow() - startedAt))
+        guard left > 0 else {
+            remaining = 0
+            onDone()
+            return
+        }
+        let delay: TimeInterval
+        if !publishesSeconds {
+            delay = left
+        } else {
+            // Align exactly to the next integer-second rollover (where ceil(remaining) drops by 1).
+            let currentCeil = Int(left.rounded(.up))
+            let nextBoundary = Double(max(0, currentCeil - 1))
+            delay = max(0.02, min(1.0, left - nextBoundary + 0.005))
+        }
+        let t = Timer(timeInterval: delay, repeats: false) { [weak self] _ in self?.tick(reschedule: true) }
+        t.tolerance = publishesSeconds ? 0.015 : 0.03
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    private func tick(reschedule: Bool) {
         let next = max(0, total - (clock.uptimeNow() - startedAt))
         if next <= 0 {
             remaining = 0
@@ -778,8 +804,11 @@ final class Countdown: ObservableObject {
             onDone()
             return
         }
-        if Int(next.rounded(.up)) != Int(remaining.rounded(.up)) {
+        if publishesSeconds, Int(next.rounded(.up)) != Int(remaining.rounded(.up)) {
             remaining = next
+        }
+        if reschedule {
+            scheduleNextTick()
         }
     }
 }

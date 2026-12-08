@@ -1,5 +1,6 @@
 import AppKit
 import CoreText
+import Darwin
 import SwiftUI
 import PausaCore
 import Combine
@@ -91,6 +92,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
     @objc func togglePopover() {
         guard let button = item.button else { return }
         if popover.isShown { popover.performClose(nil); return }
+        app.setPopoverOpen(true)
         var st = Self.state(of: app)
         st.remaining = max(0, st.remaining.rounded())
         if model.state != st { model.state = st }
@@ -101,8 +103,10 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
     }
 
     func popoverDidClose(_ notification: Notification) {
+        app.setPopoverOpen(false)
         popover.contentViewController = nil
         MenuPopoverView.releaseIconCache()
+        malloc_zone_pressure_relief(nil, 0)
     }
 
     func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
@@ -367,6 +371,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
         IconChoice.releaseThumbnailCache()
         AboutCard.releaseImageCache()
         AppIconResolver.releaseCache()
+        malloc_zone_pressure_relief(nil, 0)
     }
 
     private var settingsTabs: SettingsTabsController?
@@ -473,9 +478,48 @@ final class SettingsTabsController: NSTabViewController {
     nonisolated static let autosave = "PausaSettingsFrame.v3"
     static let legacyAutosaves = ["PausaSettingsWindow", "PausaSettingsFrame.v2"]
     private let settings: Settings
+    private let onPreview: () -> Void
+    private var isInitialLoadComplete = false
+    private var heightCache: [HeightCacheKey: CGFloat] = [:]
     private var resizeObserver: Any?
     private var liveResizeObserver: Any?
     private var closeObserver: Any?
+
+    private struct HeightCacheKey: Hashable {
+        let page: SettingsPage
+        let width: Int
+        let language: AppLanguage
+        let iconHidden: Bool
+        let detailSig: Int
+    }
+
+    private func heightCacheKey(for page: SettingsPage, width: CGFloat) -> HeightCacheKey {
+        var h = Hasher()
+        switch page {
+        case .general, .about:
+            break
+        case .breaks:
+            h.combine(settings.pauseForCustomApps)
+            h.combine(settings.customPauseApps.count)
+            h.combine(settings.schedule.enabled)
+            h.combine(settings.schedule.include.rules.count)
+            h.combine(settings.schedule.exclude.rules.count)
+            h.combine(settings.schedule.days.count)
+        case .stats:
+            let m = StatsModel.shared
+            h.combine(m.hasData)
+            h.combine(m.range)
+            h.combine(m.selected.apps.count)
+            h.combine(m.isToday)
+        }
+        return HeightCacheKey(
+            page: page,
+            width: Int(width.rounded()),
+            language: settings.language,
+            iconHidden: IconHint.shared.hidden,
+            detailSig: h.finalize()
+        )
+    }
 
     /// Builds the window without showing it (also used by the self-test with its own autosave key).
     static func makeWindow(settings: Settings, onPreview: @escaping () -> Void,
@@ -519,24 +563,48 @@ final class SettingsTabsController: NSTabViewController {
 
     init(settings: Settings, onPreview: @escaping () -> Void) {
         self.settings = settings
+        self.onPreview = onPreview
         super.init(nibName: nil, bundle: nil)
         tabStyle = .toolbar
         transitionOptions = []   // no size change and no system crossfade; we fade the new page in
         canPropagateSelectedChildViewControllerTitle = false
+        let initialPage = SettingsNav.shared.page
         for p in SettingsPage.allCases {
-            let host = NSHostingController(rootView: SettingsView(settings: settings, page: p, onPreview: onPreview))
-            host.sizingOptions = []   // SwiftUI never sizes the window
-            let item = NSTabViewItem(viewController: host)
+            // Each tab keeps a permanent lightweight container VC so NSTabViewController's child
+            // hierarchy never mutates after init, while unselected tabs defer building their
+            // SwiftUI NSHostingController until first selected.
+            let holder = LazyTabHostController { [settings, onPreview] in
+                NSHostingController(rootView: SettingsView(settings: settings, page: p, onPreview: onPreview))
+            }
+            if p == initialPage {
+                holder.mountIfNeeded()
+            }
+            let item = NSTabViewItem(viewController: holder)
             item.identifier = p.rawValue
             item.label = p.title
             item.image = NSImage(systemSymbolName: p.symbol, accessibilityDescription: p.title)
             addTabViewItem(item)
         }
-        selectedTabViewItemIndex = SettingsPage.allCases.firstIndex(of: SettingsNav.shared.page) ?? 0
+        selectedTabViewItemIndex = SettingsPage.allCases.firstIndex(of: initialPage) ?? 0
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    func select(_ p: SettingsPage) { selectedTabViewItemIndex = SettingsPage.allCases.firstIndex(of: p) ?? 0 }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        isInitialLoadComplete = true
+    }
+
+    private func mountTabIfNeeded(_ page: SettingsPage) {
+        guard let idx = SettingsPage.allCases.firstIndex(of: page),
+              idx < tabViewItems.count,
+              let holder = tabViewItems[idx].viewController as? LazyTabHostController else { return }
+        holder.mountIfNeeded()
+    }
+
+    func select(_ p: SettingsPage) {
+        mountTabIfNeeded(p)
+        selectedTabViewItemIndex = SettingsPage.allCases.firstIndex(of: p) ?? 0
+    }
 
     func relabel() {
         for (item, p) in zip(tabViewItems, SettingsPage.allCases) { item.label = p.title }
@@ -577,7 +645,16 @@ final class SettingsTabsController: NSTabViewController {
     /// with the system default. Width is kept and the top edge stays put; a capped page scrolls.
     func fitHeight(to page: SettingsPage) {
         guard let w = view.window else { return }
-        let content = SettingsView.contentHeight(settings, page, width: w.contentLayoutRect.width) + 1
+        let key = heightCacheKey(for: page, width: w.contentLayoutRect.width)
+        let measured: CGFloat
+        if let hit = heightCache[key] {
+            measured = hit
+        } else {
+            measured = SettingsView.contentHeight(settings, page, width: w.contentLayoutRect.width)
+            if heightCache.count >= 24 { heightCache.removeAll(keepingCapacity: true) }
+            heightCache[key] = measured
+        }
+        let content = measured + 1
         let chrome = w.frame.height - w.contentLayoutRect.height   // title bar + toolbar
         let screen = (w.screen ?? NSScreen.main)?.visibleFrame
         var capH = screen?.height ?? .greatestFiniteMagnitude, faked = false
@@ -594,6 +671,11 @@ final class SettingsTabsController: NSTabViewController {
 
     private var frameBeforeSwitch: NSRect?
     override func tabView(_ tabView: NSTabView, willSelect tabViewItem: NSTabViewItem?) {
+        if isInitialLoadComplete,
+           let id = tabViewItem?.identifier as? String,
+           let p = SettingsPage(rawValue: id) {
+            mountTabIfNeeded(p)
+        }
         adoptWindowSize()
         frameBeforeSwitch = view.window?.frame
         super.tabView(tabView, willSelect: tabViewItem)
@@ -642,6 +724,41 @@ final class SettingsTabsController: NSTabViewController {
             "\(event, privacy: .public) tab=\(SettingsNav.shared.page.rawValue, privacy: .public) frame=\(Int(f.minX)),\(Int(f.minY)) \(Int(f.width))x\(Int(f.height)) content=\(Int(c.width))x\(Int(c.height))"
         )
         #endif
+    }
+}
+
+/// Permanent lightweight container VC for each Settings tab so NSTabViewController's child VC
+/// hierarchy stays fixed while unselected tabs defer building their SwiftUI NSHostingController.
+@MainActor
+private final class LazyTabHostController: NSViewController {
+    private var factory: (() -> NSHostingController<SettingsView>)?
+    private var mountedHost: NSHostingController<SettingsView>?
+
+    init(factory: @escaping () -> NSHostingController<SettingsView>) {
+        self.factory = factory
+        super.init(nibName: nil, bundle: nil)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func loadView() {
+        let container = NSView(frame: .zero)
+        container.autoresizingMask = [.width, .height]
+        self.view = container
+    }
+
+    func mountIfNeeded() {
+        guard mountedHost == nil, let make = factory else { return }
+        factory = nil
+        let host = make()
+        host.sizingOptions = []   // SwiftUI never sizes the window
+        host.preferredContentSize = .zero
+        addChild(host)
+        let hostView = host.view
+        hostView.translatesAutoresizingMaskIntoConstraints = true
+        hostView.autoresizingMask = [.width, .height]
+        hostView.frame = view.bounds
+        view.addSubview(hostView)
+        mountedHost = host
     }
 }
 

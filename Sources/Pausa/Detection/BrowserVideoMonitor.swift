@@ -36,27 +36,87 @@ enum BrowserVideoMonitor {
         return out
     }
 
-    /// Fast path for 1 Hz polling: extracts only PIDs holding a recognized playback assertion
-    /// without allocating `VideoSignal.Holder` entries for unrelated system assertions.
-    private static func activePlaybackPIDs() -> [pid_t] {
+    private static let cfTypeKey: CFString = kIOPMAssertionTypeKey as CFString
+    private static let cfNameKey: CFString = kIOPMAssertionNameKey as CFString
+    private static let cfDisplaySleepTypes: [CFString] = VideoSignal.types.map { $0 as CFString }
+    private static let cfPlaybackNames: [CFString] = VideoSignal.playbackNames.map { $0 as CFString }
+
+    /// Lightweight system-wide pre-check via `IOPMCopyAssertionsStatus`: returns false immediately
+    /// when no process on the Mac holds a display-sleep assertion, skipping `IOPMCopyAssertionsByProcess`.
+    static func hasAnyDisplaySleepAssertion() -> Bool {
+        var statusRef: Unmanaged<CFDictionary>?
+        guard IOPMCopyAssertionsStatus(&statusRef) == kIOReturnSuccess,
+              let status = statusRef?.takeRetainedValue() else { return true }
+        for key in cfDisplaySleepTypes {
+            guard let raw = CFDictionaryGetValue(status, Unmanaged.passUnretained(key).toOpaque()) else { continue }
+            let num = unsafeBitCast(raw, to: CFNumber.self)
+            var level: Int32 = 0
+            if CFNumberGetValue(num, .sInt32Type, &level), level != 0 {
+                return true
+            }
+        }
+        return false
+    }
+
+    @inline(__always)
+    private static func matchesAny(_ value: CFTypeRef, in candidates: [CFString]) -> Bool {
+        for candidate in candidates {
+            if CFEqual(value, candidate) { return true }
+        }
+        return false
+    }
+
+    /// Zero-bridge CoreFoundation fast path: avoids bridging macOS's entire assertion dictionary
+    /// into Swift `[AnyHashable: Any]` / `[[String: Any]]` and skips `IOPMCopyAssertionsByProcess`
+    /// completely when no display-sleep assertion is active system-wide.
+    static func activePlaybackPIDs() -> [pid_t] {
+        guard hasAnyDisplaySleepAssertion() else { return [] }
         var dictRef: Unmanaged<CFDictionary>?
         guard IOPMCopyAssertionsByProcess(&dictRef) == kIOReturnSuccess,
-              let dict = dictRef?.takeRetainedValue() as? [AnyHashable: Any] else { return [] }
+              let dict = dictRef?.takeRetainedValue() else { return [] }
+
+        let count = CFDictionaryGetCount(dict)
+        guard count > 0 else { return [] }
+
+        let typeKeyPtr = Unmanaged.passUnretained(cfTypeKey).toOpaque()
+        let nameKeyPtr = Unmanaged.passUnretained(cfNameKey).toOpaque()
         var out: [pid_t] = []
-        for (k, v) in dict {
-            guard let list = v as? [[String: Any]] else { continue }
-            var matched = false
-            for a in list {
-                let type = a[kIOPMAssertionTypeKey as String] as? String
-                let name = a[kIOPMAssertionNameKey as String] as? String
-                if VideoSignal.isPlayback(type: type, name: name) {
-                    matched = true
-                    break
+
+        withUnsafeTemporaryAllocation(of: UnsafeRawPointer?.self, capacity: count) { keys in
+            withUnsafeTemporaryAllocation(of: UnsafeRawPointer?.self, capacity: count) { values in
+                CFDictionaryGetKeysAndValues(dict, keys.baseAddress, values.baseAddress)
+                for idx in 0..<count {
+                    guard let kPtr = keys[idx], let vPtr = values[idx] else { continue }
+                    let valObj = Unmanaged<CFTypeRef>.fromOpaque(vPtr).takeUnretainedValue()
+                    guard CFGetTypeID(valObj) == CFArrayGetTypeID() else { continue }
+                    let arr = unsafeBitCast(valObj, to: CFArray.self)
+                    let arrCount = CFArrayGetCount(arr)
+                    var matched = false
+                    for j in 0..<arrCount {
+                        guard let itemPtr = CFArrayGetValueAtIndex(arr, j) else { continue }
+                        let itemObj = Unmanaged<CFTypeRef>.fromOpaque(itemPtr).takeUnretainedValue()
+                        guard CFGetTypeID(itemObj) == CFDictionaryGetTypeID() else { continue }
+                        let entry = unsafeBitCast(itemObj, to: CFDictionary.self)
+                        guard let tPtr = CFDictionaryGetValue(entry, typeKeyPtr),
+                              let nPtr = CFDictionaryGetValue(entry, nameKeyPtr) else { continue }
+                        let tVal = Unmanaged<CFTypeRef>.fromOpaque(tPtr).takeUnretainedValue()
+                        guard matchesAny(tVal, in: cfDisplaySleepTypes) else { continue }
+                        let nVal = Unmanaged<CFTypeRef>.fromOpaque(nPtr).takeUnretainedValue()
+                        if matchesAny(nVal, in: cfPlaybackNames) {
+                            matched = true
+                            break
+                        }
+                    }
+                    guard matched else { continue }
+                    let keyObj = Unmanaged<CFTypeRef>.fromOpaque(kPtr).takeUnretainedValue()
+                    if CFGetTypeID(keyObj) == CFNumberGetTypeID() {
+                        var pid: Int32 = 0
+                        if CFNumberGetValue(unsafeBitCast(keyObj, to: CFNumber.self), .sInt32Type, &pid), pid > 0 {
+                            out.append(pid)
+                        }
+                    }
                 }
             }
-            guard matched else { continue }
-            let pid: pid_t? = (k as? NSNumber).map { pid_t($0.int32Value) } ?? (k as? Int).map { pid_t($0) }
-            if let pid { out.append(pid) }
         }
         return out
     }
@@ -64,13 +124,14 @@ enum BrowserVideoMonitor {
     /// True if `pid` (a helper or the app itself) belongs to `app`.
     static func pid(_ pid: pid_t, belongsTo app: NSRunningApplication) -> Bool {
         let appPID = app.processIdentifier
+        if pid == appPID { return true }
         if ProcessLineage.lineage(of: pid).contains(appPID) { return true }
         guard let pidInfo = ProcessInfoCache.lookup(pid, resolveApp: false),
               let path = pidInfo.path else { return false }
-        let appInfo = ProcessInfoCache.lookup(appPID, resolveApp: true)
-        let appBundlePath = appInfo?.bundlePath ?? app.bundleURL?.path
+        let appMeta = RunningAppTracker.trackedApp(forPID: appPID)
+        let appBundlePath = appMeta?.bundlePath ?? ProcessInfoCache.lookup(appPID, resolveApp: true)?.bundlePath ?? app.bundleURL?.path
         if let outer = pidInfo.outerBundlePath, appBundlePath == outer { return true }
-        let appBundleID = appInfo?.bundleID ?? app.bundleIdentifier
+        let appBundleID = appMeta?.bundleID ?? ProcessInfoCache.lookup(appPID, resolveApp: true)?.bundleID ?? app.bundleIdentifier
         // Safari's WebKit XPC services are launchd children, shared by every WebKit app.
         return path.contains("com.apple.WebKit") && appBundleID?.hasPrefix("com.apple.Safari") == true
     }
@@ -79,10 +140,10 @@ enum BrowserVideoMonitor {
     /// No browser list: any app that asks for that assertion by that name is playing a <video>
     /// (Chrome, Aside, other Chromium builds), and only the frontmost one counts.
     static func check(snapshot: DetectionSnapshot? = nil) -> NSRunningApplication? {
-        guard let front = (snapshot ?? DetectionSnapshot()).frontmostApp,
-              front.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return nil }
+        guard let front = (snapshot ?? DetectionSnapshot()).frontmostMeta,
+              front.pid != ProcessInfo.processInfo.processIdentifier else { return nil }
         let pids = activePlaybackPIDs()
         guard !pids.isEmpty else { return nil }
-        return pids.contains { pid($0, belongsTo: front) } ? front : nil
+        return pids.contains { pid($0, belongsTo: front.app) } ? front.app : nil
     }
 }

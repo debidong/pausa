@@ -6,17 +6,22 @@ import CoreGraphics
 /// Instantiated once at the top of `PauseDetector.tick()` so monitors share a single snapshot
 /// instead of querying WindowServer and LaunchServices 2–3 times per second.
 final class DetectionSnapshot {
-    private var cachedFrontmost: NSRunningApplication??
+    private var cachedFrontmostMeta: RunningAppTracker.TrackedApp??
     private var cachedRunningApps: [NSRunningApplication]?
     private var cachedAppsByPID: [pid_t: NSRunningApplication]?
+    private var cachedRawWindows: CFArray??
     private var cachedWindows: [[String: Any]]?
     private var cachedDisplays: [CGRect]?
 
+    var frontmostMeta: RunningAppTracker.TrackedApp? {
+        if let f = cachedFrontmostMeta { return f }
+        let meta = RunningAppTracker.frontmostMeta()
+        cachedFrontmostMeta = .some(meta)
+        return meta
+    }
+
     var frontmostApp: NSRunningApplication? {
-        if let f = cachedFrontmost { return f }
-        let app = RunningAppTracker.frontmostApplication()
-        cachedFrontmost = .some(app)
-        return app
+        frontmostMeta?.app
     }
 
     var runningApps: [NSRunningApplication] {
@@ -33,9 +38,17 @@ final class DetectionSnapshot {
         return map
     }
 
+    /// Raw CoreFoundation window array (zero ObjC/Swift dictionary bridging).
+    var rawOnScreenWindows: CFArray? {
+        if let cached = cachedRawWindows { return cached }
+        let arr = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+        cachedRawWindows = .some(arr)
+        return arr
+    }
+
     var onScreenWindows: [[String: Any]] {
         if let list = cachedWindows { return list }
-        let list = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
+        let list = (rawOnScreenWindows as? [[String: Any]]) ?? []
         cachedWindows = list
         return list
     }

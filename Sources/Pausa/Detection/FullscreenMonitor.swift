@@ -30,23 +30,28 @@ enum FullscreenMonitor {
     /// Returns the pausing fullscreen app, or nil.
     static func check(snapshot: DetectionSnapshot? = nil) -> Result? {
         let snap = snapshot ?? DetectionSnapshot()
-        guard let app = snap.frontmostApp else { return nil }
-        let bid = app.bundleIdentifier ?? ""
-        guard isAllowlisted(app) else { return nil }
-        guard frontmostCoversDisplay(pid: app.processIdentifier, snapshot: snap) else { return nil }
-        return Result(appName: app.localizedName ?? bid, bundleID: bid)
+        guard let meta = snap.frontmostMeta else { return nil }
+        let bid = meta.bundleID ?? ""
+        guard isAllowlisted(bundleID: bid, bundlePath: meta.bundlePath) else { return nil }
+        guard frontmostCoversDisplay(pid: meta.pid, snapshot: snap) else { return nil }
+        return Result(appName: meta.localizedName ?? bid, bundleID: bid)
     }
 
     /// Debug helper: does the frontmost app cover a display, regardless of allowlist?
     static func frontmostCoversDisplay() -> (app: String, covers: Bool, allowlisted: Bool)? {
         let snap = DetectionSnapshot()
-        guard let app = snap.frontmostApp else { return nil }
-        return (app.localizedName ?? "?", frontmostCoversDisplay(pid: app.processIdentifier, snapshot: snap), isAllowlisted(app))
+        guard let meta = snap.frontmostMeta else { return nil }
+        return (meta.localizedName ?? "?", frontmostCoversDisplay(pid: meta.pid, snapshot: snap), isAllowlisted(bundleID: meta.bundleID, bundlePath: meta.bundlePath))
     }
 
     static func isAllowlisted(_ app: NSRunningApplication) -> Bool {
-        if let bid = app.bundleIdentifier, pausingBundleIDs.contains(bid) { return true }
-        return isGame(app)
+        isAllowlisted(bundleID: app.bundleIdentifier, bundlePath: app.bundleURL?.path)
+    }
+
+    static func isAllowlisted(bundleID: String?, bundlePath: String?) -> Bool {
+        if let bid = bundleID, pausingBundleIDs.contains(bid) { return true }
+        guard let bundlePath else { return false }
+        return isGame(bundlePath: bundlePath)
     }
 
     private final class CategoryCache: @unchecked Sendable {
@@ -62,18 +67,64 @@ enum FullscreenMonitor {
 
     static func isGame(_ app: NSRunningApplication) -> Bool {
         guard let url = app.bundleURL else { return false }
-        let key = url.path
-        categoryCache.lock.lock(); defer { categoryCache.lock.unlock() }
-        if let v = categoryCache.map[key] { return v }
-        let cat = Bundle(url: url)?.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String
+        return isGame(bundlePath: url.path)
+    }
+
+    static func isGame(bundlePath: String) -> Bool {
+        categoryCache.lock.lock()
+        if let v = categoryCache.map[bundlePath] {
+            categoryCache.lock.unlock()
+            return v
+        }
+        categoryCache.lock.unlock()
+        let cat = Bundle(path: bundlePath)?.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String
         let v = isGameCategory(cat)
-        categoryCache.map[key] = v
+        categoryCache.lock.lock()
+        categoryCache.map[bundlePath] = v
+        categoryCache.lock.unlock()
         return v
     }
 
     static func frontmostCoversDisplay(pid: pid_t, snapshot: DetectionSnapshot? = nil) -> Bool {
         let snap = snapshot ?? DetectionSnapshot()
-        return windowCoversAnyDisplay(pid: pid, windows: snap.onScreenWindows, displays: snap.displayBounds)
+        guard let raw = snap.rawOnScreenWindows else { return false }
+        return windowCoversAnyDisplay(pid: pid, rawWindows: raw, displays: snap.displayBounds)
+    }
+
+    private static let cfOwnerPIDKey = Unmanaged.passUnretained(kCGWindowOwnerPID).toOpaque()
+    private static let cfLayerKey = Unmanaged.passUnretained(kCGWindowLayer).toOpaque()
+    private static let cfBoundsKey = Unmanaged.passUnretained(kCGWindowBounds).toOpaque()
+    private static let cfAlphaKey = Unmanaged.passUnretained(kCGWindowAlpha).toOpaque()
+
+    /// Zero-bridge CoreFoundation fast path: skips non-matching PIDs and layers with `CFNumberGetValue`
+    /// without bridging the full WindowServer array into Swift `[[String: Any]]`.
+    static func windowCoversAnyDisplay(pid: pid_t, rawWindows: CFArray, displays: [CGRect]) -> Bool {
+        let count = CFArrayGetCount(rawWindows)
+        guard count > 0, !displays.isEmpty else { return false }
+        let maxLayer = Int(CGWindowLevelForKey(.mainMenuWindow))
+        for idx in 0..<count {
+            guard let ptr = CFArrayGetValueAtIndex(rawWindows, idx) else { continue }
+            let dict = unsafeBitCast(ptr, to: CFDictionary.self)
+            guard let pidPtr = CFDictionaryGetValue(dict, cfOwnerPIDKey) else { continue }
+            var owner: Int32 = 0
+            guard CFNumberGetValue(unsafeBitCast(pidPtr, to: CFNumber.self), .sInt32Type, &owner),
+                  owner == pid else { continue }
+            guard let layerPtr = CFDictionaryGetValue(dict, cfLayerKey) else { continue }
+            var layer: Int = 0
+            guard CFNumberGetValue(unsafeBitCast(layerPtr, to: CFNumber.self), .intType, &layer),
+                  layer >= 0, layer < maxLayer else { continue }
+            if let alphaPtr = CFDictionaryGetValue(dict, cfAlphaKey) {
+                var alpha: Double = 1.0
+                if CFNumberGetValue(unsafeBitCast(alphaPtr, to: CFNumber.self), .doubleType, &alpha), alpha < 0.1 {
+                    continue
+                }
+            }
+            guard let boundsPtr = CFDictionaryGetValue(dict, cfBoundsKey) else { continue }
+            var rect = CGRect.zero
+            guard CGRectMakeWithDictionaryRepresentation(unsafeBitCast(boundsPtr, to: CFDictionary.self), &rect) else { continue }
+            for d in displays where rect.insetBy(dx: -1, dy: -1).contains(d) { return true }
+        }
+        return false
     }
 
     static func windowCoversAnyDisplay(pid: pid_t, windows: [[String: Any]], displays: [CGRect]) -> Bool {
@@ -95,12 +146,47 @@ enum FullscreenMonitor {
         return false
     }
 
-    /// Display bounds in the CG global (top-left origin) space, same as window bounds.
+    private final class DisplayCache: @unchecked Sendable {
+        let lock = NSLock()
+        var bounds: [CGRect]?
+        var observing = false
+    }
+    private static let displayCache = DisplayCache()
+
+    /// Display bounds in the CG global (top-left origin) space, cached until screen parameters change.
     static func activeDisplayBounds() -> [CGRect] {
+        displayCache.lock.lock()
+        let needObserver = !displayCache.observing
+        displayCache.observing = true
+        if let hit = displayCache.bounds {
+            displayCache.lock.unlock()
+            return hit
+        }
+        displayCache.lock.unlock()
+
+        if needObserver {
+            let install: @Sendable () -> Void = {
+                NotificationCenter.default.addObserver(
+                    forName: NSApplication.didChangeScreenParametersNotification,
+                    object: nil,
+                    queue: nil
+                ) { _ in
+                    displayCache.lock.lock()
+                    displayCache.bounds = nil
+                    displayCache.lock.unlock()
+                }
+            }
+            if Thread.isMainThread { install() } else { DispatchQueue.main.async(execute: install) }
+        }
+
         var count: UInt32 = 0
         CGGetActiveDisplayList(0, nil, &count)
         var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
         CGGetActiveDisplayList(count, &ids, &count)
-        return ids.map { CGDisplayBounds($0) }
+        let fresh = ids.map { CGDisplayBounds($0) }
+        displayCache.lock.lock()
+        displayCache.bounds = fresh
+        displayCache.lock.unlock()
+        return fresh
     }
 }

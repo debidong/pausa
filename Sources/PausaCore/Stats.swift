@@ -144,7 +144,6 @@ public enum Stats {
       case .completed:
         out[i].taken += 1; out[i].seconds += r.planned
         weightedTaken[i] += weight
-        out[i].gaps.append(worked(workByDay[i], from: days[i], to: r.start))
         completedTimes[i].append(r.start)
       case .skipped where r.redeemed:
         break
@@ -170,13 +169,23 @@ public enum Stats {
     for (i, day) in days.enumerated() {
       let next = dayEnds[i]
       let dayWork = workByDay[i]
-      out[i].work = worked(dayWork, from: day, to: next)
-      out[i].gaps.sort()
-      out[i].stretches = computeStretches(work: dayWork, completed: completedTimes[i], from: day, to: next, totalWork: out[i].work)
+      let sortedCuts = completedTimes[i].sorted()
+      let clippedAll = clipAndSort(dayWork, from: day, to: next)
+      let totalWork = clippedAll.reduce(0.0) { $0 + $1.1.timeIntervalSince($1.0) }
+      out[i].work = totalWork
+      out[i].gaps = computeGaps(clipped: clippedAll, sortedCuts: sortedCuts)
+      out[i].stretches = computeStretches(clipped: clippedAll, sortedCuts: sortedCuts, totalWork: totalWork)
       out[i].longestStretch = out[i].stretches.max() ?? 0
-      let dayNonHold = dayWork.filter { !$0.isHold }
-      let nonHoldTotal = worked(dayNonHold, from: day, to: next)
-      let scoreStretches = computeStretches(work: dayNonHold, completed: completedTimes[i], from: day, to: next, totalWork: nonHoldTotal)
+      let hasHold = dayWork.contains(where: \.isHold)
+      let scoreStretches: [Double]
+      if hasHold {
+        let dayNonHold = dayWork.filter { !$0.isHold }
+        let clippedNonHold = clipAndSort(dayNonHold, from: day, to: next)
+        let nonHoldTotal = clippedNonHold.reduce(0.0) { $0 + $1.1.timeIntervalSince($1.0) }
+        scoreStretches = computeStretches(clipped: clippedNonHold, sortedCuts: sortedCuts, totalWork: nonHoldTotal)
+      } else {
+        scoreStretches = out[i].stretches
+      }
       out[i].rhythmScore = computeRhythmScore(
         work: out[i].work,
         taken: out[i].taken,
@@ -192,6 +201,53 @@ public enum Stats {
     return out
   }
 
+  private static func clipAndSort(_ work: [WorkSpan], from: Date, to: Date) -> [(Date, Date)] {
+    var clipped: [(Date, Date)] = []
+    clipped.reserveCapacity(work.count)
+    for w in work {
+      let s = max(w.start, from), e = min(w.end, to)
+      if e > s { clipped.append((s, e)) }
+    }
+    clipped.sort { $0.0 < $1.0 }
+    return clipped
+  }
+
+  /// Computes cumulative worked seconds before each sorted completed break in O(W + B).
+  private static func computeGaps(clipped: [(Date, Date)], sortedCuts: [Date]) -> [Double] {
+    guard !sortedCuts.isEmpty else { return [] }
+    if clipped.isEmpty { return Array(repeating: 0, count: sortedCuts.count) }
+    var gaps: [Double] = []
+    gaps.reserveCapacity(sortedCuts.count)
+    var doneSum = 0.0
+    var active: [(Date, Date)] = []
+    var wIdx = 0
+    for cut in sortedCuts {
+      while wIdx < clipped.count && clipped[wIdx].0 < cut {
+        let seg = clipped[wIdx]
+        if seg.1 <= cut {
+          doneSum += seg.1.timeIntervalSince(seg.0)
+        } else {
+          active.append(seg)
+        }
+        wIdx += 1
+      }
+      var partial = 0.0
+      var keepIdx = 0
+      for seg in active {
+        if seg.1 <= cut {
+          doneSum += seg.1.timeIntervalSince(seg.0)
+        } else {
+          partial += cut.timeIntervalSince(seg.0)
+          active[keepIdx] = seg
+          keepIdx += 1
+        }
+      }
+      if keepIdx < active.count { active.removeSubrange(keepIdx..<active.count) }
+      gaps.append(doneSum + partial)
+    }
+    return gaps
+  }
+
   /// Seconds of `work` inside [from, to).
   static func worked(_ work: [WorkSpan], from: Date, to: Date) -> Double {
     work.reduce(0) { sum, w in
@@ -203,32 +259,46 @@ public enum Stats {
   /// Slices clipped work spans by completed breaks and away/idle gaps (> 15 s) into chronological continuous stretches.
   static func computeStretches(work: [WorkSpan], completed: [Date], from: Date, to: Date, totalWork: Double) -> [Double] {
     guard totalWork > 0 else { return [] }
-    let clipped = work.compactMap { w -> (Date, Date)? in
-      let s = max(w.start, from), e = min(w.end, to)
-      return e > s ? (s, e) : nil
-    }.sorted { $0.0 < $1.0 }
-    guard !clipped.isEmpty else { return [] }
+    let clipped = clipAndSort(work, from: from, to: to)
+    return computeStretches(clipped: clipped, sortedCuts: completed.sorted(), totalWork: totalWork)
+  }
 
-    let cuts = completed.sorted()
+  /// Linear O(W + C) sweep over pre-clipped sorted spans and sorted completed-break timestamps.
+  private static func computeStretches(clipped: [(Date, Date)], sortedCuts: [Date], totalWork: Double) -> [Double] {
+    guard totalWork > 0, !clipped.isEmpty else { return [] }
+
     // Merge micro-adjacent spans (< 15 s apart) only when no completed break fell between them.
     var merged: [(Date, Date)] = []
+    merged.reserveCapacity(clipped.count)
+    var mergeCutIdx = 0
     for seg in clipped {
-      if let last = merged.last,
-         seg.0.timeIntervalSince(last.1) <= 15,
-         !cuts.contains(where: { $0 >= last.1 && $0 <= seg.0 }) {
-        merged[merged.count - 1].1 = max(last.1, seg.1)
-      } else {
-        merged.append(seg)
+      if let last = merged.last, seg.0.timeIntervalSince(last.1) <= 15 {
+        while mergeCutIdx < sortedCuts.count && sortedCuts[mergeCutIdx] < last.1 {
+          mergeCutIdx += 1
+        }
+        let hasCutBetween = mergeCutIdx < sortedCuts.count && sortedCuts[mergeCutIdx] <= seg.0
+        if !hasCutBetween {
+          merged[merged.count - 1].1 = max(last.1, seg.1)
+          continue
+        }
       }
+      merged.append(seg)
     }
 
-    // Split any span that contains interior completed break timestamps.
+    // Split any span that contains interior completed break timestamps using one advancing pointer.
     var pieces: [Double] = []
+    pieces.reserveCapacity(merged.count + sortedCuts.count)
+    var splitCutIdx = 0
     for (segStart, segEnd) in merged {
       var cursor = segStart
-      for cut in cuts where cut > cursor && cut < segEnd {
+      while splitCutIdx < sortedCuts.count && sortedCuts[splitCutIdx] <= cursor {
+        splitCutIdx += 1
+      }
+      while splitCutIdx < sortedCuts.count && sortedCuts[splitCutIdx] < segEnd {
+        let cut = sortedCuts[splitCutIdx]
         pieces.append(cut.timeIntervalSince(cursor))
         cursor = cut
+        splitCutIdx += 1
       }
       if segEnd > cursor {
         pieces.append(segEnd.timeIntervalSince(cursor))

@@ -922,7 +922,7 @@ enum SystemWallpaper {
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         guard let data = ctx.data else { return 0 }
         let rowBytes = ctx.bytesPerRow
-        let pixels = [UInt8](UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: rowBytes * h))
+        let pixels = UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: rowBytes * h)
         return PhotoContrast.measure(pixels: pixels, width: w, height: h, bytesPerPixel: 4, rowBytes: rowBytes, aspect: aspect).extraDim
     }
 }

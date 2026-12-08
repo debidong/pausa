@@ -42,12 +42,41 @@ final class AppController {
     private var cachedScheduleWindow: (validFrom: Date, validUntil: Date, outsideHours: Bool, schedule: PausaSchedule)?
     private var hadVisiblePreBreak = false
     private var wasIdleAway = false
+    private var isPopoverOpen = false
+    private var lastTickDelay: TimeInterval = 1.0
+    private var idleWakeMonitor: Any?
+    private var appSwitchToken: UUID?
+    private var lastSavedKey: SavedStateKey?
     /// Wall-clock calendar that follows time-zone / locale changes.
     private var cal: Calendar { Calendar.autoupdatingCurrent }
     var onChange: (() -> Void)?
     /// Fired whenever a break or full-screen preview clears, letting `Updater` run any held install.
     var onOverlayCleared: (() -> Void)?
     private var lastSave: Double = 0
+
+    private struct SavedStateKey: Equatable {
+        let sinceLongDone: Int
+        let deferUsed: Int
+        let sinceBreak: Int
+        let breaksSinceLong: Int
+        let manualPausedSince: Double?
+        let manualPauseUntil: Double?
+        let consecutiveSkips: Int?
+        let consecutiveShortSkips: Int?
+        let lastShortSkipped: Bool?
+
+        init(_ s: PausaCore.Scheduler.Saved) {
+            sinceLongDone = Int(s.sinceLongDone.rounded())
+            deferUsed = Int(s.deferUsed.rounded())
+            sinceBreak = Int(s.sinceBreak.rounded())
+            breaksSinceLong = s.breaksSinceLong
+            manualPausedSince = s.manualPausedSince
+            manualPauseUntil = s.manualPauseUntil
+            consecutiveSkips = s.consecutiveSkips
+            consecutiveShortSkips = s.consecutiveShortSkips
+            lastShortSkipped = s.lastShortSkipped
+        }
+    }
 
     init(settings: Settings = .shared,
          detector: PauseDetector? = nil,
@@ -77,8 +106,27 @@ final class AppController {
 
         self.detector.$reasons.sink { [weak self] r in
             guard let self else { return }
+            let changed = self.rawReasons != r
             self.rawReasons = r
             self.updateReasons(r)
+            if changed, self.wasTimerStarted {
+                DispatchQueue.main.async { [weak self] in self?.tick() }
+            }
+        }.store(in: &bag)
+
+        self.detector.$deferrals.dropFirst().sink { [weak self] _ in
+            guard let self, self.wasTimerStarted else { return }
+            DispatchQueue.main.async { [weak self] in self?.tick() }
+        }.store(in: &bag)
+
+        self.detector.$isScreenEngaged.dropFirst().sink { [weak self] _ in
+            guard let self, self.wasTimerStarted else { return }
+            DispatchQueue.main.async { [weak self] in self?.tick() }
+        }.store(in: &bag)
+
+        settings.$menuBarDisplay.dropFirst().sink { [weak self] _ in
+            guard let self, self.wasTimerStarted else { return }
+            DispatchQueue.main.async { [weak self] in self?.tick() }
         }.store(in: &bag)
 
         // @Published fires before the value changes (`willSet`), so re-evaluate on the next run-loop turn
@@ -176,7 +224,14 @@ final class AppController {
     func start() {
         wasTimerStarted = true
         detector.start()
-        startTickTimer()
+        if appSwitchToken == nil {
+            appSwitchToken = RunningAppTracker.addChangeListener { [weak self] kind in
+                guard kind == .frontmost else { return }
+                DispatchQueue.main.async { [weak self] in
+                    self?.handleFrontmostAppChanged()
+                }
+            }
+        }
         armBoundaryTimer()
         tick()
     }
@@ -184,19 +239,87 @@ final class AppController {
     func stop() {
         wasTimerStarted = false
         wasIdleAway = false
+        removeIdleWakeMonitor()
+        if let token = appSwitchToken {
+            RunningAppTracker.removeChangeListener(token)
+            appSwitchToken = nil
+        }
         timer?.invalidate(); timer = nil
         boundaryTimer?.invalidate(); boundaryTimer = nil
         detector.stop()
     }
 
-    private func startTickTimer() {
-        guard timer == nil else { return }
-        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+    /// Called by `MenuBarController` when the popover opens or closes so the timer shifts
+    /// between 1 Hz live countdown updates and deep adaptive sleep.
+    func setPopoverOpen(_ open: Bool) {
+        guard isPopoverOpen != open else { return }
+        isPopoverOpen = open
+        detector.setPopoverOpen(open)
+        if wasTimerStarted {
+            tick()
+        }
+    }
+
+    /// Exposed for unit tests and diagnostics: the next dynamically scheduled timer delay.
+    var nextTickDelayForTest: TimeInterval { lastTickDelay }
+
+    private func scheduleNextTick(after delay: TimeInterval) {
+        timer?.invalidate(); timer = nil
+        guard wasTimerStarted, delay.isFinite else { return }
+        let clamped = max(0.2, delay)
+        lastTickDelay = clamped
+        let t = Timer(timeInterval: clamped, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
-        t.tolerance = 0.3
+        t.tolerance = clamped >= 10 ? min(2.0, clamped * 0.1) : (clamped >= 2 ? 0.3 : 0.25)
         RunLoop.main.add(t, forMode: .common)
         timer = t
+    }
+
+    private func installIdleWakeMonitor() {
+        guard showUI, idleWakeMonitor == nil else { return }
+        let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDown, .rightMouseDown, .scrollWheel]
+        idleWakeMonitor = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.wasIdleAway, self.wasTimerStarted else { return }
+                self.removeIdleWakeMonitor()
+                self.tick()
+            }
+        }
+    }
+
+    private func removeIdleWakeMonitor() {
+        if let m = idleWakeMonitor {
+            NSEvent.removeMonitor(m)
+            idleWakeMonitor = nil
+        }
+    }
+
+    /// Event-driven app-usage attribution on `NSWorkspace.didActivateApplicationNotification`:
+    /// credits exact elapsed time to the outgoing app even while `AppController` sleeps between ring steps.
+    private func handleFrontmostAppChanged() {
+        guard wasTimerStarted, !usesInjectedFrontmostProvider, !scheduler.isLockedAway else { return }
+        if wasIdleAway {
+            removeIdleWakeMonitor()
+            tick()
+            return
+        }
+        guard let prevAt = lastAppSampleAt else { return }
+        let now = clock.continuousNow()
+        let wall = clock.wallNow()
+        let dt = min(max(0, now - prevAt), 65.0)
+        if dt > 0, let prevApp = lastActiveApp {
+            log.recordAppUsage(bundleID: prevApp.bundleID, appName: prevApp.name, seconds: dt, at: wall)
+            let idle = max(0, inputIdleProvider())
+            if idle > 0 {
+                let sliceStart = max(prevAt, now - idle)
+                if now > sliceStart {
+                    recentAppSlices.append((start: sliceStart, end: now, wall: wall, bundleID: prevApp.bundleID))
+                }
+            }
+        }
+        lastActiveApp = frontmostAppProvider()
+        lastAppSampleAt = now
     }
 
     /// Monotonic seconds that keep counting while the Mac sleeps.
@@ -231,11 +354,18 @@ final class AppController {
         }
     }
 
-    /// Called every minute from tick(), on manual-pause toggles, on quit, and right before an update relaunch.
-    func saveState() {
-        guard let data = try? JSONEncoder().encode(scheduler.saved(wallClock: wallClock())) else { return }
+    /// Called periodically from tick() (when state changed), on manual-pause toggles, on quit, and before relaunch.
+    func saveState(force: Bool = true) {
+        let snapshot = scheduler.saved(wallClock: wallClock())
+        let key = SavedStateKey(snapshot)
+        let now = clock.continuousNow()
+        if !force, key == lastSavedKey, now - lastSave < 600 {
+            return
+        }
+        guard let data = try? JSONEncoder().encode(snapshot) else { return }
         store.set(data, forKey: DefaultsKey.schedulerState)
-        lastSave = clock.continuousNow()
+        lastSave = now
+        lastSavedKey = key
     }
 
     /// True while a scheduled break is active in the scheduler.
@@ -253,17 +383,80 @@ final class AppController {
     private func syncDetectorIdleAway() {
         let idleAway: Bool
         if case .away(kind: .idle, _) = scheduler.presence { idleAway = true } else { idleAway = false }
+        if idleAway { installIdleWakeMonitor() } else { removeIdleWakeMonitor() }
         guard idleAway != wasIdleAway else { return }
         wasIdleAway = idleAway
         detector.setIdleAway(idleAway)
+    }
+
+    private func syncDetectorBreakImminent() {
+        let imminent: Bool = {
+            if scheduler.isManuallyPaused || outsideHours || scheduler.isLockedAway { return false }
+            switch scheduler.phase {
+            case .deferred: return true
+            case .warning, .working: return scheduler.next.remaining <= 6
+            case .onBreak, .paused: return false
+            }
+        }()
+        detector.setBreakImminent(imminent)
+    }
+
+    func computeNextTickDelay(now: Double, wall: Double, effectiveIdle: Double, presenceHolding: Bool) -> TimeInterval {
+        if scheduler.isLockedAway { return .infinity }
+
+        if case .onBreak(_, let endsAt, _) = scheduler.phase {
+            if isPopoverOpen || settings.menuBarDisplay == .timeLeft { return 1.0 }
+            return max(0.2, min(15.0, endsAt - now + 0.05))
+        }
+
+        if case .paused(let sinceWall, let untilWall) = scheduler.manualPause {
+            let expiryDelay = untilWall.map { max(0.5, $0 - wall + 0.2) } ?? Double.infinity
+            if wasIdleAway { return min(expiryDelay, 15.0) }
+            if isPopoverOpen {
+                let elapsed = max(0, wall - sinceWall)
+                let toNextMinute = max(1.0, 60.0 - elapsed.truncatingRemainder(dividingBy: 60.0) + 0.2)
+                return min(expiryDelay, toNextMinute)
+            }
+            return min(expiryDelay, 60.0)
+        }
+
+        if outsideHours {
+            return isPopoverOpen ? 15.0 : 60.0
+        }
+
+        if wasIdleAway {
+            return 5.0
+        }
+
+        switch scheduler.phase {
+        case .warning, .deferred:
+            return 1.0
+        case .paused:
+            return isPopoverOpen ? 15.0 : 30.0
+        case .onBreak:
+            return 1.0
+        case .working:
+            if isPopoverOpen || settings.menuBarDisplay == .timeLeft { return 1.0 }
+            let next = scheduler.next
+            let toWarn = next.remaining - scheduler.config.warnLead
+            if toWarn <= 2.0 { return 1.0 }
+            let step = ringStep(fraction: next.fraction, paused: false)
+            let nextFrac = Double(min(24, step + 1)) / 24.0
+            let toNextRing = max(1.0, (nextFrac - next.fraction) * scheduler.config.breakEvery + 0.1)
+            let toIdleFreeze = presenceHolding ? 60.0 : max(2.0, scheduler.config.idleFreezeThreshold - effectiveIdle + 0.5)
+            return max(1.0, min(55.0, min(toNextRing, min(toWarn - 0.5, toIdleFreeze))))
+        }
     }
 
     // MARK: driving the scheduler
 
     func tick() {
         let now = clock.continuousNow()
-        if now - lastSave >= 60 { saveState() }
-        if scheduler.isLockedAway { return }
+        if now - lastSave >= 120 { saveState(force: false) }
+        if scheduler.isLockedAway {
+            timer?.invalidate(); timer = nil
+            return
+        }
 
         let active = !outsideHours
         let idle = inputIdleProvider()
@@ -286,9 +479,11 @@ final class AppController {
             }
             if scheduler.isManuallyPaused {
                 refreshPreBreak()
-                trackWork(now: now, idle: idle, inHours: active, pauseHolding: false, presenceHolding: engaged, unboundedHold: false)
+                let effIdle = trackWork(now: now, idle: idle, inHours: active, pauseHolding: false, presenceHolding: engaged, unboundedHold: false)
                 syncDetectorIdleAway()
-                onChange?()   // refresh every tick; 「提醒已暂停 N 分钟」 updates each whole minute
+                syncDetectorBreakImminent()
+                onChange?()
+                scheduleNextTick(after: computeNextTickDelay(now: now, wall: wall, effectiveIdle: effIdle, presenceHolding: engaged))
                 return
             }
         }
@@ -302,10 +497,12 @@ final class AppController {
         let pauseHolding = !rs.isDisjoint(with: Self.holds)
         let presenceHolding = engaged || pauseHolding
         let unboundedHold = !rs.isDisjoint(with: Self.unboundedHolds)
-        trackWork(now: now, idle: idle, inHours: active,
-                  pauseHolding: pauseHolding, presenceHolding: presenceHolding, unboundedHold: unboundedHold)
+        let effIdle = trackWork(now: now, idle: idle, inHours: active,
+                                pauseHolding: pauseHolding, presenceHolding: presenceHolding, unboundedHold: unboundedHold)
         syncDetectorIdleAway()
+        syncDetectorBreakImminent()
         onChange?()
+        scheduleNextTick(after: computeNextTickDelay(now: now, wall: wall, effectiveIdle: effIdle, presenceHolding: presenceHolding))
     }
 
     // MARK: work time (stats)
@@ -318,24 +515,22 @@ final class AppController {
     var onStatsChanged: (() -> Void)?
     private var lastWorkCheckpoint: Double = 0
     private static let workCheckpointEvery: Double = 300
+    private var usesInjectedFrontmostProvider = false
     /// Injectable frontmost regular-app reader (public NSWorkspace API, zero TCC permissions).
-    var frontmostAppProvider: () -> (bundleID: String, name: String)? = AppController.systemFrontmostApp
+    var frontmostAppProvider: () -> (bundleID: String, name: String)? = AppController.systemFrontmostApp {
+        didSet { usesInjectedFrontmostProvider = true }
+    }
     private var lastAppSampleAt: Double?
     private var lastActiveApp: (bundleID: String, name: String)?
     private var breakTriggerApp: (bundleID: String, name: String)?
-    private var recentAppSlices: [(at: Double, wall: Date, bundleID: String, seconds: Double)] = []
+    private var recentAppSlices: [(start: Double, end: Double, wall: Date, bundleID: String)] = []
 
     nonisolated static func systemFrontmostApp() -> (bundleID: String, name: String)? {
-        guard let app = RunningAppTracker.frontmostApplication() else { return nil }
-        if let info = ProcessInfoCache.lookup(app.processIdentifier, resolveApp: true) {
-            guard info.isRegular, let id = info.bundleID, !id.isEmpty else { return nil }
-            if id == Bundle.main.bundleIdentifier { return nil }
-            return (id, info.localizedName ?? id)
-        }
-        guard app.activationPolicy == .regular,
-              let id = app.bundleIdentifier, !id.isEmpty else { return nil }
+        guard let meta = RunningAppTracker.frontmostMeta(),
+              meta.isRegular,
+              let id = meta.bundleID, !id.isEmpty else { return nil }
         if id == Bundle.main.bundleIdentifier { return nil }
-        return (id, app.localizedName ?? id)
+        return (id, meta.localizedName ?? id)
     }
 
     private static let holds: Set<PausaCore.PauseReason> = [.meeting, .micInUse, .screenSharing, .video, .fullscreen]
@@ -343,8 +538,9 @@ final class AppController {
 
     /// After the scheduler has moved, so a break that just started ends the span at its start.
     /// Hours come from `isActive` directly, not from the phase: a meeting outside hours shows as .paused(.meeting).
+    @discardableResult
     private func trackWork(now: Double, idle: Double, inHours: Bool,
-                           pauseHolding: Bool, presenceHolding: Bool, unboundedHold: Bool) {
+                           pauseHolding: Bool, presenceHolding: Bool, unboundedHold: Bool) -> Double {
         let idleLimit = scheduler.config.idleFreezeThreshold
         let rawIdle = max(0, idle)
         let workDt = lastWorkTickAt.map { max(0, now - $0) } ?? 0
@@ -363,8 +559,11 @@ final class AppController {
 
         if !presenceHolding && effectiveIdle >= idleLimit && !recentAppSlices.isEmpty {
             let idleStart = now - effectiveIdle
-            for slice in recentAppSlices where slice.at >= idleStart {
-                log.subtractAppUsage(bundleID: slice.bundleID, seconds: slice.seconds, at: slice.wall)
+            for slice in recentAppSlices where slice.end > idleStart {
+                let overlap = slice.end - max(slice.start, idleStart)
+                if overlap > 0 {
+                    log.subtractAppUsage(bundleID: slice.bundleID, seconds: overlap, at: slice.wall)
+                }
             }
             recentAppSlices.removeAll(keepingCapacity: true)
         } else if effectiveIdle <= 0 || presenceHolding {
@@ -374,16 +573,19 @@ final class AppController {
         let activeWorking = counting && !pauseHolding && (presenceHolding || effectiveIdle < idleLimit)
         if activeWorking {
             if let prev = lastAppSampleAt {
-                let dt = min(max(0, now - prev), 5.0)
+                let dt = min(max(0, now - prev), 65.0)
                 if dt > 0, let app = frontmostAppProvider() {
                     lastActiveApp = app
                     let wall = clock.wallNow()
                     log.recordAppUsage(bundleID: app.bundleID, appName: app.name, seconds: dt, at: wall)
                     if !presenceHolding && effectiveIdle > 0 {
-                        recentAppSlices.append((at: now, wall: wall, bundleID: app.bundleID, seconds: dt))
-                        if let first = recentAppSlices.first, first.at < now - idleLimit - 10 {
+                        let sliceStart = max(prev, now - effectiveIdle)
+                        if now > sliceStart {
+                            recentAppSlices.append((start: sliceStart, end: now, wall: wall, bundleID: app.bundleID))
+                        }
+                        if let first = recentAppSlices.first, first.end < now - idleLimit - 10 {
                             let keepFrom = now - effectiveIdle
-                            recentAppSlices.removeAll { $0.at < keepFrom }
+                            recentAppSlices.removeAll { $0.end <= keepFrom }
                         }
                     }
                 }
@@ -417,6 +619,7 @@ final class AppController {
                 lastWorkCheckpoint = now
             }
         }
+        return effectiveIdle
     }
 
     /// 清除数据…: everything goes, and the span running now starts over from this moment.
@@ -547,7 +750,12 @@ final class AppController {
     /// Wall-clock start of the break on screen, for its stats row (the scheduler runs on a monotonic clock).
     private var breakStart: Date?
 
-    func finish(_ o: BreakOutcome) { apply(scheduler.finish(o, now: clock.continuousNow())) }
+    func finish(_ o: BreakOutcome) {
+        apply(scheduler.finish(o, now: clock.continuousNow()))
+        if wasTimerStarted {
+            scheduleNextTick(after: computeNextTickDelay(now: clock.continuousNow(), wall: wallClock(), effectiveIdle: unengagedWorkIdle, presenceHolding: isScreenEngaged))
+        }
+    }
 
     /// Break screen 「休息延后 N 分钟」: a snooze brings the break back in snoozeLength (5 min);
     /// 15 adds the rest from the shared postpone allowance.
@@ -585,6 +793,7 @@ final class AppController {
             endWork(at: now)
             scheduler.enterAway(now: now)
             wasIdleAway = false
+            removeIdleWakeMonitor()
             timer?.invalidate(); timer = nil
             overlay.dismiss(animated: false)
             overlay.releaseTransientMemoryIfIdle()
@@ -602,8 +811,7 @@ final class AppController {
                     onStatsChanged?()
                 }
             }
-            if timer == nil, wasTimerStarted { startTickTimer() }
-            tick()
+            if wasTimerStarted { tick() }
             return
         }
         onChange?()
@@ -613,10 +821,18 @@ final class AppController {
 
     // MARK: menu actions
 
-    func breakNow(_ kind: BreakKind) { apply(scheduler.breakNow(kind, now: clock.continuousNow())) }
+    func breakNow(_ kind: BreakKind) {
+        apply(scheduler.breakNow(kind, now: clock.continuousNow()))
+        if wasTimerStarted { scheduleNextTick(after: computeNextTickDelay(now: clock.continuousNow(), wall: wallClock(), effectiveIdle: unengagedWorkIdle, presenceHolding: isScreenEngaged)) }
+    }
 
     /// Popover +5分 / +15分: push the next break back within the shared budget (greyed out otherwise).
-    func postpone(by seconds: Double) { scheduler.postpone(by: seconds); refreshPreBreak(); onChange?() }
+    func postpone(by seconds: Double) {
+        scheduler.postpone(by: seconds)
+        refreshPreBreak()
+        onChange?()
+        if wasTimerStarted { scheduleNextTick(after: computeNextTickDelay(now: clock.continuousNow(), wall: wallClock(), effectiveIdle: unengagedWorkIdle, presenceHolding: isScreenEngaged)) }
+    }
 
     /// Settings "预览": 5 s of the long-break scene in explicit `.preview` mode. Never mutates `scheduler`,
     /// blocks Sparkle relaunches, suppresses pre-break panels while visible, and chimes only on natural completion.
@@ -650,6 +866,7 @@ final class AppController {
         overlay.releaseTransientMemoryIfIdle()
         if showUI { hadVisiblePreBreak = false; preBreak.update(nil, removal: .animated) }
         onChange?()
+        if wasTimerStarted { scheduleNextTick(after: computeNextTickDelay(now: clock.continuousNow(), wall: wallClock(), effectiveIdle: unengagedWorkIdle, presenceHolding: isScreenEngaged)) }
     }
 
     /// 「紧急暂停提醒」 (long-break screen / pre-break panel, only at the hard line): end that long
@@ -662,6 +879,7 @@ final class AppController {
         overlay.releaseTransientMemoryIfIdle()
         if showUI { hadVisiblePreBreak = false; preBreak.update(nil, removal: .immediate) }
         onChange?()
+        if wasTimerStarted { scheduleNextTick(after: computeNextTickDelay(now: clock.continuousNow(), wall: wallClock(), effectiveIdle: unengagedWorkIdle, presenceHolding: isScreenEngaged)) }
     }
 
     func resume() {
@@ -669,6 +887,7 @@ final class AppController {
         saveState()
         apply(cmds, notify: false)
         onChange?()
+        if wasTimerStarted { scheduleNextTick(after: computeNextTickDelay(now: clock.continuousNow(), wall: wallClock(), effectiveIdle: unengagedWorkIdle, presenceHolding: isScreenEngaged)) }
     }
 
     // MARK: what the menu shows
