@@ -46,16 +46,34 @@ public final class PauseDetector: ObservableObject {
     private var timer: DispatchSourceTimer?
     private var timerSuspended = false
     private var isIdleAwayThrottled = false
+    private var isBreakImminent = false
+    private var isPopoverOpen = false
     private var forceFullPoll = true
     private var lastVideoPollAt: TimeInterval = -.infinity
     private var lastVideoFrontPID: pid_t = -1
     private var lastSharePollAt: TimeInterval = -.infinity
+    private var lastScheduledDelay: TimeInterval = 1.0
     private var publishedSnapshot: PublishedSnapshot?
     private var call = CallHold()                  // mic / camera, monotonic (uptimeNow)
     private var shareTracker = ScreenShareMonitor.Tracker()
     private var engagedShareTracker = ScreenShareMonitor.Tracker()
     private var awayKinds: Set<AwayKind> = []
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+    private var appTrackerToken: UUID?
+    private var audioListenerToken: UUID?
+    private var cameraListenerToken: UUID?
+
+    private struct CachedFlags {
+        var valid = false
+        var pauseForMeetings = true
+        var pauseWhileTyping = true
+        var pauseForBrowserVideo = true
+        var pauseForScreenSharing = true
+        var pauseForFocusMode = true
+        var focusFilterActive = false
+        var focusModeShortOnly = true
+    }
+    private var cachedFlags = CachedFlags()
 
     private struct PublishedSnapshot: Equatable {
         let customAppName: String?
@@ -80,19 +98,35 @@ public final class PauseDetector: ObservableObject {
             t.cancel()
         }
         for (c, o) in observers { c.removeObserver(o) }
+        if let token = appTrackerToken { RunningAppTracker.removeChangeListener(token) }
+        if let token = audioListenerToken { AudioInputMonitor.removeChangeListener(token) }
+        if let token = cameraListenerToken { CameraMonitor.removeChangeListener(token) }
     }
 
     public func start() {
         guard timer == nil else { return }
         observeAway()
         observeFocusFilter()
+        observeDefaults()
         MicUserMonitor.watchInputMethods()
+
+        appTrackerToken = RunningAppTracker.addChangeListener { [weak self] _ in
+            self?.wakeOnEvent()
+        }
+        audioListenerToken = AudioInputMonitor.addChangeListener { [weak self] in
+            self?.wakeOnEvent()
+        }
+        cameraListenerToken = CameraMonitor.addChangeListener { [weak self] in
+            self?.wakeOnEvent()
+        }
+
         let t = DispatchSource.makeTimerSource(queue: queue)
-        t.schedule(deadline: .now(), repeating: pollInterval, leeway: .milliseconds(250))
         t.setEventHandler { [weak self] in self?.tick() }
         timerSuspended = false
         isIdleAwayThrottled = false
         forceFullPoll = true
+        cachedFlags.valid = false
+        t.schedule(deadline: .now(), repeating: .never, leeway: .milliseconds(100))
         t.resume()
         timer = t
     }
@@ -105,8 +139,23 @@ public final class PauseDetector: ObservableObject {
         timer = nil
         timerSuspended = false
         isIdleAwayThrottled = false
+        isBreakImminent = false
+        isPopoverOpen = false
         for (c, o) in observers { c.removeObserver(o) }
         observers.removeAll()
+        if let token = appTrackerToken { RunningAppTracker.removeChangeListener(token); appTrackerToken = nil }
+        if let token = audioListenerToken { AudioInputMonitor.removeChangeListener(token); audioListenerToken = nil }
+        if let token = cameraListenerToken { CameraMonitor.removeChangeListener(token); cameraListenerToken = nil }
+    }
+
+    private func wakeOnEvent() {
+        guard timer != nil, !isAway else { return }
+        queue.async { [weak self] in
+            guard let self, let t = self.timer, !self.timerSuspended else { return }
+            self.forceFullPoll = true
+            // Coalesce bursty workspace/CoreAudio callbacks within 60 ms into a single tick.
+            t.schedule(deadline: .now() + .milliseconds(60), repeating: .never, leeway: .milliseconds(40))
+        }
     }
 
     /// Re-evaluates signals immediately (e.g. when an auto-pause setting or Focus Filter toggles).
@@ -114,38 +163,92 @@ public final class PauseDetector: ObservableObject {
         guard timer != nil, !isAway else { return }
         queue.async { [weak self] in
             guard let self else { return }
+            self.cachedFlags.valid = false
             self.forceFullPoll = true
             self.tick()
         }
     }
 
+    /// Enables 1 Hz typing/dragging deferral polling only when a break is actually imminent (<= 6 s)
+    /// or deferred, eliminating >99% of steady-state HID IPCs during the rest of the work interval.
+    func setBreakImminent(_ imminent: Bool) {
+        guard timer != nil else { return }
+        queue.async { [weak self] in
+            guard let self, self.isBreakImminent != imminent else { return }
+            self.isBreakImminent = imminent
+            if imminent, !self.timerSuspended {
+                self.forceFullPoll = true
+                self.tick()
+            }
+        }
+    }
+
+    /// Refreshes signals immediately when the menu bar popover opens and returns to adaptive
+    /// sleep when it closes.
+    func setPopoverOpen(_ open: Bool) {
+        guard timer != nil else { return }
+        queue.async { [weak self] in
+            guard let self, self.isPopoverOpen != open else { return }
+            self.isPopoverOpen = open
+            if open, !self.timerSuspended {
+                self.forceFullPoll = true
+                self.tick()
+            }
+        }
+    }
+
     /// Slows background detector polling while the user is away from an unlocked desk (`>= 5 min` idle),
-    /// and restores 1 Hz immediately when activity resumes.
+    /// and restores responsive cadence immediately when activity resumes.
     func setIdleAway(_ idleAway: Bool) {
         guard timer != nil else { return }
         queue.async { [weak self] in
-            guard let self, let t = self.timer, self.isIdleAwayThrottled != idleAway else { return }
+            guard let self, self.isIdleAwayThrottled != idleAway else { return }
             self.isIdleAwayThrottled = idleAway
-            if idleAway {
-                let slow = max(self.pollInterval, 5.0)
-                t.schedule(deadline: .now() + slow, repeating: slow, leeway: .seconds(1))
-            } else {
-                t.schedule(deadline: .now(), repeating: self.pollInterval, leeway: .milliseconds(250))
-                if !self.isAway {
-                    self.forceFullPoll = true
-                    self.tick()
-                }
+            if !idleAway, !self.isAway, !self.timerSuspended {
+                self.forceFullPoll = true
+                self.tick()
+            } else if idleAway, let t = self.timer, !self.timerSuspended {
+                t.schedule(deadline: .now() + .seconds(30), repeating: .never, leeway: .seconds(2))
             }
         }
+    }
+
+    /// Exposed for tests/diagnostics: the next dynamically computed wakeup delay in seconds.
+    var nextScheduledDelayForTest: TimeInterval {
+        queue.sync { lastScheduledDelay }
     }
 
     // MARK: polling
 
     private var store: UserDefaults { injectedDefaults ?? PausaDefaults.store }
 
-    private func flag(_ key: String, default def: Bool) -> Bool {
+    private func loadFlagsIfNeeded() -> CachedFlags {
+        if cachedFlags.valid { return cachedFlags }
         let ud = store
-        return ud.object(forKey: key) == nil ? def : ud.bool(forKey: key)
+        func readBool(_ key: String, default def: Bool) -> Bool {
+            ud.object(forKey: key) == nil ? def : ud.bool(forKey: key)
+        }
+        cachedFlags = CachedFlags(
+            valid: true,
+            pauseForMeetings: readBool(DefaultsKey.pauseForMeetings, default: true),
+            pauseWhileTyping: readBool(DefaultsKey.pauseWhileTyping, default: true),
+            pauseForBrowserVideo: readBool(DefaultsKey.pauseForBrowserVideo, default: true),
+            pauseForScreenSharing: readBool(DefaultsKey.pauseForScreenSharing, default: true),
+            pauseForFocusMode: readBool(DefaultsKey.pauseForFocusMode, default: true),
+            focusFilterActive: ud.bool(forKey: DefaultsKey.focusFilterActive),
+            focusModeShortOnly: ud.string(forKey: DefaultsKey.focusModeScope) != FocusModeScope.all.rawValue
+        )
+        return cachedFlags
+    }
+
+    private func observeDefaults() {
+        let nc = NotificationCenter.default
+        let o = nc.addObserver(forName: UserDefaults.didChangeNotification, object: store, queue: nil) { [weak self] _ in
+            self?.queue.async { [weak self] in
+                self?.cachedFlags.valid = false
+            }
+        }
+        observers.append((nc, o))
     }
 
     private var videoHold = VideoSignal.Hold<NSRunningApplication>()
@@ -163,6 +266,7 @@ public final class PauseDetector: ObservableObject {
         forceFullPoll = false
         let snap = DetectionSnapshot()
         let ud = store
+        let flags = loadFlagsIfNeeded()
 
         let physicalMic = AudioInputMonitor.anyPhysicalInputRunning()
         let micSummary = physicalMic ? MicUserMonitor.inspectActiveInputs(snapshot: snap) : .init(nonInputMethodActive: false, apps: [])
@@ -192,14 +296,27 @@ public final class PauseDetector: ObservableObject {
         }
 
         // §1 browser video & raw engagement tracking:
-        // Poll powerd every 1 s only during the 5 s pulse-confirmation window (or immediately on app switch);
-        // poll every 3 s when idle and every 5 s while holding the 2-min grace.
-        let pauseVideoEnabled = flag(DefaultsKey.pauseForBrowserVideo, default: true)
+        // Poll powerd every 1 s during the 5 s pulse-confirmation window (or immediately on app switch);
+        // 5 s when a browser is frontmost, 15 s for non-browsers or while holding the 2-min grace.
+        let pauseVideoEnabled = flags.pauseForBrowserVideo
         if !pauseVideoEnabled { videoHold.reset() }
-        let frontPID = snap.frontmostApp?.processIdentifier ?? -1
+        let frontMeta = snap.frontmostMeta
+        let frontPID = frontMeta?.pid ?? -1
+        let frontIsBrowser = frontMeta?.bundleID.map { BrowserVideoMonitor.browserBundleIDs.contains($0) } ?? false
         let videoConfirming = engagedVideoHold.isConfirming || videoHold.isConfirming
         let videoHolding = engagedVideoHold.isHolding || videoHold.isHolding
-        let videoCadence: TimeInterval = videoConfirming ? 0 : (videoHolding ? 5.0 : 3.0)
+        let videoCadence: TimeInterval
+        if videoConfirming {
+            videoCadence = 0
+        } else if isIdleAwayThrottled {
+            videoCadence = 30.0
+        } else if videoHolding {
+            videoCadence = 15.0
+        } else if frontIsBrowser || isPopoverOpen || isBreakImminent {
+            videoCadence = 5.0
+        } else {
+            videoCadence = 15.0
+        }
         let shouldPollVideo = fullPoll || pollInterval != 1 || frontPID != lastVideoFrontPID || (now - lastVideoPollAt) >= (videoCadence - 0.05)
 
         let rawHeldVideo: NSRunningApplication?
@@ -241,15 +358,16 @@ public final class PauseDetector: ObservableObject {
         }
 
         // §2 screen sharing / recording:
-        // Poll at 1 s during meetings or browser-bar confirmation; every 3 s outside meetings (120 s grace).
-        let pauseShareEnabled = flag(DefaultsKey.pauseForScreenSharing, default: true)
+        // Poll at 1 s during browser-bar confirmation, 3 s during meetings, 10 s when a recorder is running outside meetings.
+        let pauseShareEnabled = flags.pauseForScreenSharing
         if !pauseShareEnabled {
             lastShare = nil
             shareTracker.browserBarSince = nil
         }
         let shareInMeeting = micOrCam || inMeeting
-        let shareConfirming = shareInMeeting || engagedShareTracker.browserBarSince != nil || shareTracker.browserBarSince != nil
-        let shouldPollShare = fullPoll || pollInterval != 1 || shareConfirming || (now - lastSharePollAt) >= 2.95
+        let browserBarConfirming = engagedShareTracker.browserBarSince != nil || shareTracker.browserBarSince != nil
+        let shareCadence: TimeInterval = browserBarConfirming ? 1.0 : (shareInMeeting ? 3.0 : (isIdleAwayThrottled ? 30.0 : 10.0))
+        let shouldPollShare = fullPoll || pollInterval != 1 || (now - lastSharePollAt) >= (shareCadence - 0.05)
 
         if shouldPollShare {
             lastSharePollAt = now
@@ -279,18 +397,35 @@ public final class PauseDetector: ObservableObject {
         let rawShareActive = lastEngagedShare.map { now - $0.at < meetingGrace } ?? false
         let engaged = inMeeting || micOrCam || fs != nil || rawHeldVideo != nil || rawShareActive
 
-        // §4 typing / dragging: report only kind + cap; the scheduler decides when it matters.
+        // §4 typing / dragging: Scheduler only consumes `.typing` once a break is due (`remaining <= 0`).
+        // Gate the 2–3 HID IPCs on `isBreakImminent || isPopoverOpen` so normal work does zero typing polls.
         var defs: [Deferral] = []
-        if flag(DefaultsKey.pauseWhileTyping, default: true), InputActivityMonitor.isBusy() { defs.append(.typing) }
+        if flags.pauseWhileTyping, (isBreakImminent || isPopoverOpen), InputActivityMonitor.isBusy() {
+            defs.append(.typing)
+        }
         // Mic on, not yet a meeting (dictation, or a call's first minute): a due break waits for it.
-        if callState.micPending, flag(DefaultsKey.pauseForMeetings, default: true) { defs.append(.microphone) }
+        if callState.micPending, flags.pauseForMeetings { defs.append(.microphone) }
         // §3 custom apps (15 min cap, shared budget).
         let custom = CustomPauseAppMonitor.check(snapshot: snap, defaults: ud)
         if custom != nil { defs.append(.focusApp()) }
         // §5 macOS Focus Filter (`Metadata.appintents` bundled by App/build-app.sh).
-        if flag(DefaultsKey.pauseForFocusMode, default: true), ud.bool(forKey: DefaultsKey.focusFilterActive) {
-            defs.append(.focusMode(shortOnly: ud.string(forKey: DefaultsKey.focusModeScope) != FocusModeScope.all.rawValue))
+        if flags.pauseForFocusMode, flags.focusFilterActive {
+            defs.append(.focusMode(shortOnly: flags.focusModeShortOnly))
         }
+
+        // Compute the next wakeup interval based on what can actually change without an OS push notification.
+        let delay = computeNextDelay(
+            frontMeta: frontMeta,
+            frontIsBrowser: frontIsBrowser,
+            inMeeting: inMeeting,
+            micOrCam: micOrCam,
+            micPending: callState.micPending,
+            videoConfirming: engagedVideoHold.isConfirming || videoHold.isConfirming,
+            browserBarConfirming: engagedShareTracker.browserBarSince != nil || shareTracker.browserBarSince != nil,
+            hasActiveGrace: inMeeting || rawHeldVideo != nil || rawShareActive,
+            ud: ud
+        )
+        scheduleNextTick(after: delay)
 
         let candidate = PublishedSnapshot(
             customAppName: custom,
@@ -310,6 +445,50 @@ public final class PauseDetector: ObservableObject {
             if self.sources != src { self.sources = src }
             if self.reasons != next { self.reasons = next }
         }
+    }
+
+    private func computeNextDelay(
+        frontMeta: RunningAppTracker.TrackedApp?,
+        frontIsBrowser: Bool,
+        inMeeting: Bool,
+        micOrCam: Bool,
+        micPending: Bool,
+        videoConfirming: Bool,
+        browserBarConfirming: Bool,
+        hasActiveGrace: Bool,
+        ud: UserDefaults
+    ) -> TimeInterval {
+        if pollInterval != 1 { return max(0.1, pollInterval) }
+        if isIdleAwayThrottled { return 30.0 }
+        if isBreakImminent || videoConfirming || browserBarConfirming || micPending { return 1.0 }
+        if isPopoverOpen { return 2.0 }
+
+        var nextDelay: TimeInterval = 15.0
+        if inMeeting || micOrCam {
+            nextDelay = min(nextDelay, 3.0)
+        }
+        // Only poll window bounds frequently when the frontmost app can actually toggle fullscreen pause.
+        if let frontMeta {
+            if FullscreenMonitor.isAllowlisted(bundleID: frontMeta.bundleID, bundlePath: frontMeta.bundlePath) {
+                nextDelay = min(nextDelay, 3.0)
+            } else if let bid = frontMeta.bundleID,
+                      CustomPauseAppMonitor.load(defaults: ud).contains(where: { $0.mode == .foregroundFullscreen && $0.bundleID == bid }) {
+                nextDelay = min(nextDelay, 3.0)
+            }
+        }
+        if frontIsBrowser && !hasActiveGrace {
+            nextDelay = min(nextDelay, 5.0)
+        } else if RunningAppTracker.containsAnyRunning(bundleIDs: ScreenShareMonitor.recorderBundleIDs) {
+            nextDelay = min(nextDelay, 10.0)
+        }
+        return nextDelay
+    }
+
+    private func scheduleNextTick(after delay: TimeInterval) {
+        lastScheduledDelay = delay
+        guard let t = timer, !timerSuspended else { return }
+        let leewayMs = min(1000, max(100, Int(delay * 150)))
+        t.schedule(deadline: .now() + delay, repeating: .never, leeway: .milliseconds(leewayMs))
     }
 
     /// Adds a soft deferral from another source. Kept here so all sources flow through the same list. Call on main.
@@ -357,8 +536,14 @@ public final class PauseDetector: ObservableObject {
     }
 
     private func setPollingSuspended(_ suspend: Bool) {
-        guard let t = timer, suspend != timerSuspended else { return }
-        timerSuspended = suspend
-        if suspend { t.suspend() } else { t.resume() }
+        queue.async { [weak self] in
+            guard let self, let t = self.timer, suspend != self.timerSuspended else { return }
+            self.timerSuspended = suspend
+            if suspend {
+                t.suspend()
+            } else {
+                t.resume()
+            }
+        }
     }
 }

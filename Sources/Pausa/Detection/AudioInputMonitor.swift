@@ -64,10 +64,34 @@ enum AudioInputMonitor {
         var runningByID: [AudioObjectID: Bool] = [:]
         var runningListeners: [RunningListenerEntry] = []
         var listenerInstalled = false
+        var changeListeners: [UUID: @Sendable () -> Void] = [:]
         let listenerQueue = DispatchQueue(label: "pausa.audio.devices", qos: .utility)
     }
 
     private static let cache = DeviceCache()
+
+    @discardableResult
+    static func addChangeListener(_ handler: @escaping @Sendable () -> Void) -> UUID {
+        let id = UUID()
+        cache.lock.lock()
+        ensureDeviceListenerLocked()
+        cache.changeListeners[id] = handler
+        cache.lock.unlock()
+        return id
+    }
+
+    static func removeChangeListener(_ id: UUID) {
+        cache.lock.lock()
+        cache.changeListeners.removeValue(forKey: id)
+        cache.lock.unlock()
+    }
+
+    private static func notifyChange() {
+        cache.lock.lock()
+        let listeners = Array(cache.changeListeners.values)
+        cache.lock.unlock()
+        for fn in listeners { fn() }
+    }
 
     static func isExcluded(name: String, transport: UInt32) -> Bool {
         if transport == kAudioDeviceTransportTypeVirtual
@@ -109,6 +133,7 @@ enum AudioInputMonitor {
             cache.devices = nil
             cache.lock.unlock()
             detachRunningListeners(oldListeners)
+            notifyChange()
         }
     }
 
@@ -170,8 +195,10 @@ enum AudioInputMonitor {
                 let block: AudioObjectPropertyListenerBlock = { _, _ in
                     let active = isDeviceRunning(id)
                     cache.lock.lock()
+                    let changed = cache.runningByID[id] != active
                     cache.runningByID[id] = active
                     cache.lock.unlock()
+                    if changed { notifyChange() }
                 }
                 if AudioObjectAddPropertyListenerBlock(id, &runAddr, cache.listenerQueue, block) == noErr {
                     listened = true
@@ -196,6 +223,25 @@ enum AudioInputMonitor {
 
     /// True if any non-excluded input device is running (event-driven via CoreAudio property listeners).
     static func anyPhysicalInputRunning() -> Bool {
+        cache.lock.lock()
+        ensureDeviceListenerLocked()
+        if let devices = cache.devices {
+            var needsFallback: [AudioObjectID] = []
+            for d in devices where !d.isVirtual {
+                if d.hasRunningListener {
+                    if cache.runningByID[d.id] == true {
+                        cache.lock.unlock()
+                        return true
+                    }
+                } else {
+                    needsFallback.append(d.id)
+                }
+            }
+            cache.lock.unlock()
+            return needsFallback.contains(where: isDeviceRunning)
+        }
+        cache.lock.unlock()
+
         let (devices, runningMap) = cachedInputDevices()
         return devices.contains { d in
             guard !d.isVirtual else { return false }

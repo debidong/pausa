@@ -59,25 +59,37 @@ enum ScreenShareMonitor {
 
     typealias CandidateWindow = (owner: NSRunningApplication, bundleID: String, layer: Int, bounds: CGRect)
 
-    /// Pre-filters on-screen windows by active watched PIDs first so steady-state ticks skip
-    /// `CGWindowListCopyWindowInfo` completely when no recorder (or meeting app during a call) is running,
-    /// and never run `sysctl` / geometry parsing on unrelated menu bar items or desktop apps.
+    private static let cfLayerKey = Unmanaged.passUnretained(kCGWindowLayer).toOpaque()
+    private static let cfOwnerPIDKey = Unmanaged.passUnretained(kCGWindowOwnerPID).toOpaque()
+    private static let cfBoundsKey = Unmanaged.passUnretained(kCGWindowBounds).toOpaque()
+
+    /// Pre-filters on-screen windows by active watched PIDs first using raw CoreFoundation APIs
+    /// so steady-state ticks skip `CGWindowListCopyWindowInfo` completely when no recorder (or
+    /// meeting app during a call) is running, and never bridge the full macOS window list to Swift.
     static func candidateWindows(from snap: DetectionSnapshot, inMeeting: Bool = true) -> [CandidateWindow] {
-        let watchedByPID = RunningAppTracker.matchingPIDs(bundleIDs: inMeeting ? allWatchedBundleIDs : recorderBundleIDs)
+        let targetBundleIDs = inMeeting ? allWatchedBundleIDs : recorderBundleIDs
+        guard RunningAppTracker.containsAnyRunning(bundleIDs: targetBundleIDs) else { return [] }
+        let watchedByPID = RunningAppTracker.matchingPIDs(bundleIDs: targetBundleIDs)
         guard !watchedByPID.isEmpty else { return [] }
-        let list = snap.onScreenWindows
-        guard !list.isEmpty else { return [] }
+        guard let rawList = snap.rawOnScreenWindows else { return [] }
+        let count = CFArrayGetCount(rawList)
+        guard count > 0 else { return [] }
         var displays: [CGRect]?
         var out: [CandidateWindow] = []
-        for w in list {
-            let layer = (w[kCGWindowLayer as String] as? NSNumber)?.intValue
-                ?? (w[kCGWindowLayer as String] as? Int) ?? 0
-            guard layer > 0 else { continue }
-            guard let pid = (w[kCGWindowOwnerPID as String] as? NSNumber).map({ pid_t($0.int32Value) })
-                    ?? (w[kCGWindowOwnerPID as String] as? pid_t),
+        for idx in 0..<count {
+            guard let ptr = CFArrayGetValueAtIndex(rawList, idx) else { continue }
+            let dict = unsafeBitCast(ptr, to: CFDictionary.self)
+            guard let layerPtr = CFDictionaryGetValue(dict, cfLayerKey) else { continue }
+            var layer: Int = 0
+            guard CFNumberGetValue(unsafeBitCast(layerPtr, to: CFNumber.self), .intType, &layer),
+                  layer > 0 else { continue }
+            guard let pidPtr = CFDictionaryGetValue(dict, cfOwnerPIDKey) else { continue }
+            var pid: Int32 = 0
+            guard CFNumberGetValue(unsafeBitCast(pidPtr, to: CFNumber.self), .sInt32Type, &pid),
                   let matched = watchedByPID[pid] else { continue }
-            guard let bd = w[kCGWindowBounds as String] as? NSDictionary,
-                  let r = CGRect(dictionaryRepresentation: bd) else { continue }
+            guard let boundsPtr = CFDictionaryGetValue(dict, cfBoundsKey) else { continue }
+            var r = CGRect.zero
+            guard CGRectMakeWithDictionaryRepresentation(unsafeBitCast(boundsPtr, to: CFDictionary.self), &r) else { continue }
             let maybeSmallOrBar = r.width > 40 && r.width < 700 && r.height < 120
             let maybeBorder: Bool
             if maybeSmallOrBar {

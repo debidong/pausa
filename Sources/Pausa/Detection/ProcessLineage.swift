@@ -108,9 +108,14 @@ enum ProcessInfoCache {
 
     private static let storage = Storage()
     private static let maxEntries = 128
-    /// Avoids duplicate `sysctl(KERN_PROC_PID)` syscalls when multiple monitors inspect the same PID
-    /// within one tick or adjacent ticks while still re-verifying kernel `(pid, p_starttime)` regularly.
-    private static let reverifyInterval: Double = 2.0
+    /// Re-verifies kernel `(pid, p_starttime)` periodically for non-GUI helper PIDs while
+    /// GUI apps tracked by `RunningAppTracker` are invalidated immediately on termination.
+    private static let reverifyInterval: Double = 10.0
+
+    @inline(__always)
+    private static func isPIDAlive(_ pid: pid_t) -> Bool {
+        kill(pid, 0) == 0 || errno == EPERM
+    }
 
     static func lookup(_ pid: pid_t, resolveApp: Bool = true) -> CachedProcessInfo? {
         guard pid > 0 else { return nil }
@@ -122,8 +127,14 @@ enum ProcessInfoCache {
 
         if let existing,
            now - existing.verifiedAt < reverifyInterval,
-           (!resolveApp || (existing.didResolveApp && existing.app?.isTerminated != true)) {
-            return existing
+           (!resolveApp || existing.didResolveApp) {
+            // Avoid `NSRunningApplication.isTerminated` (which triggers synchronous LaunchServices XPC).
+            // Tracked GUI apps are removed immediately via `didTerminateApplicationNotification`.
+            if RunningAppTracker.hasTrackedPID(pid) || isPIDAlive(pid) {
+                return existing
+            }
+            remove(pid)
+            return nil
         }
 
         guard let id = ProcessLineage.identity(of: pid) else {
@@ -134,23 +145,23 @@ enum ProcessInfoCache {
         if var existing,
            existing.identity.startSec == id.startSec,
            existing.identity.startUsec == id.startUsec {
-            if !resolveApp || (existing.didResolveApp && existing.app?.isTerminated != true) {
+            if !resolveApp || existing.didResolveApp {
                 existing.verifiedAt = now
                 store(existing, for: pid, now: now)
                 return existing
             }
-            let app = NSRunningApplication(processIdentifier: pid)
+            let meta = resolveAppMetadata(pid: pid)
             let upgraded = CachedProcessInfo(
                 identity: id,
                 path: existing.path,
                 outerBundlePath: existing.outerBundlePath,
                 responsiblePID: existing.responsiblePID,
                 didResolveApp: true,
-                app: app,
-                bundleID: app?.bundleIdentifier,
-                localizedName: app?.localizedName,
-                bundlePath: app?.bundleURL?.path,
-                isRegular: app?.activationPolicy == .regular,
+                app: meta.app,
+                bundleID: meta.bundleID,
+                localizedName: meta.localizedName,
+                bundlePath: meta.bundlePath,
+                isRegular: meta.isRegular,
                 verifiedAt: now
             )
             store(upgraded, for: pid, now: now)
@@ -160,22 +171,33 @@ enum ProcessInfoCache {
         let path = ProcessLineage.uncachedPath(of: pid)
         let outerBundlePath = path.flatMap(ProcessLineage.outerAppBundle)
         let responsiblePID = ProcessLineage.responsiblePID(of: pid)
-        let app = resolveApp ? NSRunningApplication(processIdentifier: pid) : nil
+        let meta = resolveApp ? resolveAppMetadata(pid: pid) : (app: nil, bundleID: nil, localizedName: nil, bundlePath: nil, isRegular: false)
         let entry = CachedProcessInfo(
             identity: id,
             path: path,
             outerBundlePath: outerBundlePath,
             responsiblePID: responsiblePID,
             didResolveApp: resolveApp,
-            app: app,
-            bundleID: app?.bundleIdentifier,
-            localizedName: app?.localizedName,
-            bundlePath: app?.bundleURL?.path,
-            isRegular: app?.activationPolicy == .regular,
+            app: meta.app,
+            bundleID: meta.bundleID,
+            localizedName: meta.localizedName,
+            bundlePath: meta.bundlePath,
+            isRegular: meta.isRegular,
             verifiedAt: now
         )
         store(entry, for: pid, now: now)
         return entry
+    }
+
+    private static func resolveAppMetadata(pid: pid_t) -> (app: NSRunningApplication?, bundleID: String?, localizedName: String?, bundlePath: String?, isRegular: Bool) {
+        // Fast path: use already-indexed metadata from `RunningAppTracker` with zero LaunchServices XPC.
+        if let tracked = RunningAppTracker.trackedApp(forPID: pid) {
+            return (tracked.app, tracked.bundleID, tracked.localizedName, tracked.bundlePath, tracked.isRegular)
+        }
+        guard let app = NSRunningApplication(processIdentifier: pid) else {
+            return (nil, nil, nil, nil, false)
+        }
+        return (app, app.bundleIdentifier, app.localizedName, app.bundleURL?.path, app.activationPolicy == .regular)
     }
 
     static func remove(_ pid: pid_t) {
@@ -187,8 +209,8 @@ enum ProcessInfoCache {
     private static func store(_ entry: CachedProcessInfo, for pid: pid_t, now: Double) {
         storage.lock.lock()
         if storage.entries.count >= maxEntries && storage.entries[pid] == nil {
-            storage.entries = storage.entries.filter { _, v in
-                (v.app?.isTerminated != true) && (now - v.verifiedAt < 120)
+            storage.entries = storage.entries.filter { k, v in
+                (now - v.verifiedAt < 120) && isPIDAlive(k)
             }
             if storage.entries.count >= maxEntries {
                 storage.entries.removeAll()
@@ -206,23 +228,72 @@ enum ProcessInfoCache {
 }
 
 /// Event-driven index of running GUI/accessory applications and the frontmost application.
-/// Kept current via `NSWorkspace` notifications (with a 60 s background resync backstop) so
-/// 1 Hz ticks never need to query LaunchServices (`runningApplications` / `frontmostApplication`)
-/// unless an application actually launched, terminated, or switched focus.
+/// Captures immutable metadata once on launch/activation and relies on `NSWorkspace` notifications
+/// instead of calling `NSRunningApplication.isTerminated` (which forces synchronous LaunchServices
+/// XPC `_LSCopyApplicationInformation` + `_LSCopyFrontApplication` round-trips).
 enum RunningAppTracker {
+    struct TrackedApp: @unchecked Sendable {
+        let pid: pid_t
+        let bundleID: String?
+        let localizedName: String?
+        let bundlePath: String?
+        let isRegular: Bool
+        let app: NSRunningApplication
+
+        init?(_ app: NSRunningApplication) {
+            let pid = app.processIdentifier
+            guard pid > 0 else { return nil }
+            self.pid = pid
+            self.bundleID = app.bundleIdentifier
+            self.localizedName = app.localizedName
+            self.bundlePath = app.bundleURL?.path
+            self.isRegular = app.activationPolicy == .regular
+            self.app = app
+        }
+    }
+
+    enum ChangeKind: Sendable {
+        case frontmost
+        case appList
+    }
+
     private final class State: @unchecked Sendable {
         let lock = NSLock()
         var seeded = false
         var observersInstalled = false
         var frontmostDirty = true
         var lastFullSyncAt: Double = 0
-        var frontmost: NSRunningApplication?
-        var appsByPID: [pid_t: NSRunningApplication] = [:]
+        var frontmost: TrackedApp?
+        var appsByPID: [pid_t: TrackedApp] = [:]
         var pidsByBundleID: [String: Set<pid_t>] = [:]
+        var changeListeners: [UUID: @Sendable (ChangeKind) -> Void] = [:]
     }
 
     private static let state = State()
-    private static let fullSyncInterval: Double = 60
+    private static let fullSyncInterval: Double = 600
+
+    @discardableResult
+    static func addChangeListener(_ handler: @escaping @Sendable (ChangeKind) -> Void) -> UUID {
+        installObserversIfNeeded()
+        let id = UUID()
+        state.lock.lock()
+        state.changeListeners[id] = handler
+        state.lock.unlock()
+        return id
+    }
+
+    static func removeChangeListener(_ id: UUID) {
+        state.lock.lock()
+        state.changeListeners.removeValue(forKey: id)
+        state.lock.unlock()
+    }
+
+    private static func notifyListeners(_ kind: ChangeKind) {
+        state.lock.lock()
+        let listeners = Array(state.changeListeners.values)
+        state.lock.unlock()
+        for fn in listeners { fn(kind) }
+    }
 
     private static func installObserversIfNeeded() {
         state.lock.lock()
@@ -239,6 +310,7 @@ enum RunningAppTracker {
                     return
                 }
                 recordLaunch(app)
+                notifyListeners(.appList)
             }
             nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { n in
                 guard let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else {
@@ -246,20 +318,34 @@ enum RunningAppTracker {
                     return
                 }
                 recordTermination(app)
+                notifyListeners(.appList)
             }
             nc.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { n in
-                if let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
+                if let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                   let tracked = TrackedApp(app) {
                     state.lock.lock()
-                    state.frontmost = app
+                    state.frontmost = tracked
                     state.frontmostDirty = false
+                    state.appsByPID[tracked.pid] = tracked
+                    if let bid = tracked.bundleID, !bid.isEmpty {
+                        state.pidsByBundleID[bid, default: []].insert(tracked.pid)
+                    }
                     state.lock.unlock()
-                    recordLaunch(app)
                 } else {
                     markFrontmostDirty()
                 }
+                notifyListeners(.frontmost)
             }
-            nc.addObserver(forName: NSWorkspace.didDeactivateApplicationNotification, object: nil, queue: .main) { _ in
-                markFrontmostDirty()
+            nc.addObserver(forName: NSWorkspace.didDeactivateApplicationNotification, object: nil, queue: .main) { n in
+                let deactivatedPID = (n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
+                state.lock.lock()
+                if deactivatedPID == nil || state.frontmost?.pid == deactivatedPID {
+                    state.frontmostDirty = true
+                }
+                state.lock.unlock()
+            }
+            nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+                invalidate()
             }
         }
 
@@ -284,28 +370,26 @@ enum RunningAppTracker {
     }
 
     private static func recordLaunch(_ app: NSRunningApplication) {
-        let pid = app.processIdentifier
-        guard pid > 0 else { return }
-        let bid = app.bundleIdentifier
+        guard let tracked = TrackedApp(app) else { return }
         state.lock.lock()
-        state.appsByPID[pid] = app
-        if let bid, !bid.isEmpty {
-            state.pidsByBundleID[bid, default: []].insert(pid)
+        state.appsByPID[tracked.pid] = tracked
+        if let bid = tracked.bundleID, !bid.isEmpty {
+            state.pidsByBundleID[bid, default: []].insert(tracked.pid)
         }
         state.lock.unlock()
     }
 
     private static func recordTermination(_ app: NSRunningApplication) {
         let pid = app.processIdentifier
-        let bid = app.bundleIdentifier
         state.lock.lock()
-        state.appsByPID.removeValue(forKey: pid)
+        let removed = state.appsByPID.removeValue(forKey: pid)
+        let bid = removed?.bundleID ?? app.bundleIdentifier
         if let bid, var set = state.pidsByBundleID[bid] {
             set.remove(pid)
             if set.isEmpty { state.pidsByBundleID.removeValue(forKey: bid) }
             else { state.pidsByBundleID[bid] = set }
         }
-        if state.frontmost?.processIdentifier == pid {
+        if state.frontmost?.pid == pid {
             state.frontmost = nil
             state.frontmostDirty = true
         }
@@ -322,71 +406,96 @@ enum RunningAppTracker {
         guard needsSync else { return }
 
         let apps = NSWorkspace.shared.runningApplications
-        let front = NSWorkspace.shared.frontmostApplication
-        var byPID: [pid_t: NSRunningApplication] = [:]
+        let frontApp = NSWorkspace.shared.frontmostApplication
+        var byPID: [pid_t: TrackedApp] = [:]
         byPID.reserveCapacity(apps.count)
         var byBundle: [String: Set<pid_t>] = [:]
-        for a in apps where a.processIdentifier > 0 && !a.isTerminated {
-            let pid = a.processIdentifier
-            byPID[pid] = a
-            if let bid = a.bundleIdentifier, !bid.isEmpty {
-                byBundle[bid, default: []].insert(pid)
+        for a in apps {
+            guard let tracked = TrackedApp(a) else { continue }
+            byPID[tracked.pid] = tracked
+            if let bid = tracked.bundleID, !bid.isEmpty {
+                byBundle[bid, default: []].insert(tracked.pid)
             }
         }
+        let frontTracked: TrackedApp? = frontApp.flatMap { byPID[$0.processIdentifier] ?? TrackedApp($0) }
         state.lock.lock()
         state.appsByPID = byPID
         state.pidsByBundleID = byBundle
-        state.frontmost = front
+        state.frontmost = frontTracked
         state.frontmostDirty = false
         state.seeded = true
         state.lastFullSyncAt = now
         state.lock.unlock()
     }
 
-    static func frontmostApplication() -> NSRunningApplication? {
+    static func frontmostMeta() -> TrackedApp? {
         ensureSynced()
         state.lock.lock()
         if !state.frontmostDirty {
             let current = state.frontmost
-            if current?.isTerminated != true {
-                state.lock.unlock()
-                return current
-            }
+            state.lock.unlock()
+            return current
         }
         state.lock.unlock()
 
         let fresh = NSWorkspace.shared.frontmostApplication
         state.lock.lock()
-        state.frontmost = fresh
+        let tracked: TrackedApp? = fresh.flatMap { state.appsByPID[$0.processIdentifier] ?? TrackedApp($0) }
+        state.frontmost = tracked
         state.frontmostDirty = false
+        if let tracked {
+            state.appsByPID[tracked.pid] = tracked
+            if let bid = tracked.bundleID, !bid.isEmpty {
+                state.pidsByBundleID[bid, default: []].insert(tracked.pid)
+            }
+        }
         state.lock.unlock()
-        return fresh
+        return tracked
+    }
+
+    static func frontmostApplication() -> NSRunningApplication? {
+        frontmostMeta()?.app
     }
 
     static func runningApplications() -> [NSRunningApplication] {
         ensureSynced()
         state.lock.lock()
-        let list = Array(state.appsByPID.values)
+        let list = state.appsByPID.values.map(\.app)
         state.lock.unlock()
         return list
     }
 
-    static func app(forPID pid: pid_t) -> NSRunningApplication? {
+    static func hasTrackedPID(_ pid: pid_t) -> Bool {
+        state.lock.lock()
+        let hit = state.seeded && state.appsByPID[pid] != nil
+        state.lock.unlock()
+        return hit
+    }
+
+    static func trackedApp(forPID pid: pid_t) -> TrackedApp? {
         ensureSynced()
         state.lock.lock()
         let a = state.appsByPID[pid]
         state.lock.unlock()
-        return (a?.isTerminated == true) ? nil : a
+        return a
     }
 
-    static func firstRunningApp(bundleID: String) -> NSRunningApplication? {
+    static func app(forPID pid: pid_t) -> NSRunningApplication? {
+        trackedApp(forPID: pid)?.app
+    }
+
+    static func firstRunningMeta(bundleID: String) -> TrackedApp? {
         guard !bundleID.isEmpty else { return nil }
         ensureSynced()
         state.lock.lock()
         let pids = state.pidsByBundleID[bundleID]
-        let found = pids?.lazy.compactMap { state.appsByPID[$0] }.first { !$0.isTerminated }
+        let found = pids?.lazy.compactMap { state.appsByPID[$0] }.first
         state.lock.unlock()
         return found
+    }
+
+    static func firstRunningApp(bundleID: String) -> NSRunningApplication? {
+        firstRunningMeta(bundleID: bundleID)?.app
     }
 
     static func containsAnyRunning(bundleIDs: Set<String>) -> Bool {
@@ -394,7 +503,7 @@ enum RunningAppTracker {
         state.lock.lock()
         defer { state.lock.unlock() }
         for bid in bundleIDs {
-            if let pids = state.pidsByBundleID[bid], pids.contains(where: { state.appsByPID[$0]?.isTerminated == false }) {
+            if let pids = state.pidsByBundleID[bid], !pids.isEmpty {
                 return true
             }
         }
@@ -409,8 +518,8 @@ enum RunningAppTracker {
         for bid in bundleIDs {
             guard let pids = state.pidsByBundleID[bid] else { continue }
             for pid in pids {
-                if let app = state.appsByPID[pid], !app.isTerminated {
-                    out[pid] = (app, bid)
+                if let tracked = state.appsByPID[pid] {
+                    out[pid] = (tracked.app, bid)
                 }
             }
         }

@@ -26,10 +26,34 @@ enum CameraMonitor {
         var runningByID: [CMIOObjectID: Bool] = [:]
         var runningListeners: [RunningListenerEntry] = []
         var listenerInstalled = false
+        var changeListeners: [UUID: @Sendable () -> Void] = [:]
         let listenerQueue = DispatchQueue(label: "pausa.camera.devices", qos: .utility)
     }
 
     private static let cache = DeviceCache()
+
+    @discardableResult
+    static func addChangeListener(_ handler: @escaping @Sendable () -> Void) -> UUID {
+        let id = UUID()
+        cache.lock.lock()
+        ensureDeviceListenerLocked()
+        cache.changeListeners[id] = handler
+        cache.lock.unlock()
+        return id
+    }
+
+    static func removeChangeListener(_ id: UUID) {
+        cache.lock.lock()
+        cache.changeListeners.removeValue(forKey: id)
+        cache.lock.unlock()
+    }
+
+    private static func notifyChange() {
+        cache.lock.lock()
+        let listeners = Array(cache.changeListeners.values)
+        cache.lock.unlock()
+        for fn in listeners { fn() }
+    }
 
     private static func runningPropertyAddress() -> CMIOObjectPropertyAddress {
         CMIOObjectPropertyAddress(
@@ -61,6 +85,7 @@ enum CameraMonitor {
             cache.cameras = nil
             cache.lock.unlock()
             detachRunningListeners(oldListeners)
+            notifyChange()
         }
     }
 
@@ -85,8 +110,10 @@ enum CameraMonitor {
             let block: CMIOObjectPropertyListenerBlock = { _, _ in
                 let active = isRunning(id)
                 cache.lock.lock()
+                let changed = cache.runningByID[id] != active
                 cache.runningByID[id] = active
                 cache.lock.unlock()
+                if changed { notifyChange() }
             }
             if CMIOObjectAddPropertyListenerBlock(id, &runAddr, cache.listenerQueue, block) == noErr {
                 listeners.append(RunningListenerEntry(id: id, block: block))
@@ -135,8 +162,27 @@ enum CameraMonitor {
         }
     }
 
-    /// Fast path for 1 Hz polling: event-driven via CoreMediaIO property listeners with zero steady-state XPC.
+    /// Fast path for steady-state polling: event-driven via CoreMediaIO property listeners with zero XPC/allocs.
     static func anyRunning() -> Bool {
+        cache.lock.lock()
+        ensureDeviceListenerLocked()
+        if let list = cache.cameras {
+            var needsFallback: [CMIOObjectID] = []
+            for c in list {
+                if c.hasRunningListener {
+                    if cache.runningByID[c.id] == true {
+                        cache.lock.unlock()
+                        return true
+                    }
+                } else {
+                    needsFallback.append(c.id)
+                }
+            }
+            cache.lock.unlock()
+            return needsFallback.contains(where: isRunning)
+        }
+        cache.lock.unlock()
+
         let (list, runningMap) = cachedCameras()
         return list.contains { c in
             c.hasRunningListener ? (runningMap[c.id] ?? false) : isRunning(c.id)

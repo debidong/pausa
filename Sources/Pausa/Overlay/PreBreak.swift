@@ -633,17 +633,22 @@ final class PreBreakController {
     func update(_ s: PreBreakState?, removal: Removal) {
         guard let s else { closePanel(removal); hidePill(); model = nil; return }
         var stateChanged = false
+        var layoutChanged = false
         if let model {
-            if model.state != s {
+            let prev = model.state
+            if prev != s {
+                layoutChanged = prev.kind != s.kind || prev.atHardLine != s.atHardLine
+                    || prev.snooze != s.snooze || prev.canSkip != s.canSkip
                 model.state = s
                 stateChanged = true
             }
         } else {
             model = PreBreakModel(s)
             stateChanged = true
+            layoutChanged = true
         }
         if s.showCard {
-            if panel == nil { openPanel() } else { resizeSoon() }
+            if panel == nil { openPanel() } else if layoutChanged { resizeSoon() }
         } else {
             closePanel(removal)
         }
@@ -882,10 +887,12 @@ final class PreBreakController {
             NSEvent.addGlobalMonitorForEvents(matching: moves) { [weak self] _ in MainActor.assumeIsolated { self?.follow() } },
             NSEvent.addLocalMonitorForEvents(matching: moves) { [weak self] e in MainActor.assumeIsolated { self?.follow() }; return e },
         ].compactMap { $0 }
-        let t = Timer(timeInterval: 1.0 / 10, repeats: true) { [weak self] _ in
+        // Backstop at 2 Hz for pointer jumps without mouse events (space/display switch); active motion
+        // is already delivered directly by the global/local mouse monitors at full display refresh rate.
+        let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.follow() }
         }
-        t.tolerance = 0.05
+        t.tolerance = 0.1
         RunLoop.main.add(t, forMode: .common)
         pillTimer = t
     }

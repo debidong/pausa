@@ -88,9 +88,9 @@ enum PhotoImport {
         ctx.interpolationQuality = .high
         ctx.draw(thumb, in: CGRect(x: 0, y: 0, width: w, height: h))
         guard let image = ctx.makeImage(), let data = ctx.data else { return .failure(.decode) }
-        // 5. Contrast (§3.5) on the redrawn RGBX bytes (row 0 is the top row in memory).
+        // 5. Contrast (§3.5) directly on the CGContext RGBX buffer (zero 33 MB Array copy).
         let rowBytes = ctx.bytesPerRow
-        let pixels = [UInt8](UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: rowBytes * h))
+        let pixels = UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: rowBytes * h)
         let dim = PhotoContrast.measure(pixels: pixels, width: w, height: h, bytesPerPixel: 4, rowBytes: rowBytes, aspect: aspect).extraDim
         // 6. JPEG q 0.9, no metadata, to my-photo.tmp.jpg, then atomically over my-photo.jpg.
         let fm = FileManager.default

@@ -18,6 +18,7 @@ enum DefaultsKey {
     static let legacyMenuBarStyle = "menuBarStyle"
     static let legacyBrowserVideoScope = "browserVideoScope"
     static let legacyShortCountPrefix = "shortCount."
+    static let didRemoveLegacyShortCountKeys = "didRemoveLegacyShortCountKeys"
 
     // Appearance, sound & shell
     static let breakSound = "breakSound"

@@ -3,6 +3,7 @@ import CoreImage
 import SwiftUI
 import AppKit
 import ImageIO
+import UniformTypeIdentifiers
 
 /// v0.2 themes. Accents are system colors (HIG), never literal hex, so light/dark/
 /// increased-contrast variants come for free. Scenery is original pixel art drawn here.
@@ -453,9 +454,9 @@ struct SceneryView: View {
             if still || !art.layers.contains(where: { $0.pans }) {
                 artCanvas(art, t: 0)
             } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 15)) { ctx in
-                    artCanvas(art, t: ctx.date.timeIntervalSince(art.born))
-                }
+                // Pure GPU CoreAnimation layer stack: 0 CPU redraws across the entire 5-min long break
+                // instead of 15 fps SwiftUI Canvas re-rendering of multiple 4K bitmaps.
+                GPUPaintedSceneryView(art: art)
             }
             if dimmed { Color.black.opacity(0.6) }
             else if night && !art.isNightArt { Color.black.opacity(SceneryArt.nightDim) }
@@ -618,9 +619,9 @@ struct SceneryArt {
     static func releaseTransientMemory() {
         cacheLock.lock()
         cache.removeAll()
+        ciContextStorage = nil
         cacheLock.unlock()
         Scenery.releaseTransientMemory()
-        ciContext.clearCaches()
     }
 
     static func available(_ t: ThemeID) -> Bool {
@@ -645,20 +646,77 @@ struct SceneryArt {
         return art
     }
 
-    private static func decode(_ url: URL, px: Int) -> CGImage? {
-        autoreleasepool {
-            guard FileManager.default.fileExists(atPath: url.path),
-                  let src = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
-            let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                                         kCGImageSourceThumbnailMaxPixelSize: px,
-                                         kCGImageSourceCreateThumbnailWithTransform: true,
-                                         kCGImageSourceShouldCacheImmediately: true]
-            guard let img = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
-            return painted(img) ?? img
+    private static var diskCacheDir: URL? {
+        guard !Settings.dryRun else { return nil }
+        guard let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
+        return base.appendingPathComponent(appName, isDirectory: true).appendingPathComponent("painted-v1", isDirectory: true)
+    }
+
+    private static func cachedPaintedURL(for sourceURL: URL, px: Int, strength: OilStrength) -> URL? {
+        guard let dir = diskCacheDir,
+              let attrs = try? FileManager.default.attributesOfItem(atPath: sourceURL.path),
+              let size = (attrs[.size] as? NSNumber)?.int64Value,
+              let mtime = (attrs[.modificationDate] as? Date)?.timeIntervalSince1970 else { return nil }
+        let stem = sourceURL.deletingPathExtension().lastPathComponent
+        let stamp = Int64(mtime.rounded())
+        return dir.appendingPathComponent("\(stem)-\(px)-\(strength.rawValue)-\(size)-\(stamp).heic")
+    }
+
+    private static func decodeRaw(_ url: URL, px: Int) -> CGImage? {
+        guard FileManager.default.fileExists(atPath: url.path),
+              let src = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                     kCGImageSourceThumbnailMaxPixelSize: px,
+                                     kCGImageSourceCreateThumbnailWithTransform: true,
+                                     kCGImageSourceShouldCacheImmediately: true]
+        return CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary)
+    }
+
+    private static func writeDiskCache(_ image: CGImage, to dst: URL) {
+        let fm = FileManager.default
+        let dir = dst.deletingLastPathComponent()
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let tmp = dir.appendingPathComponent(".\(dst.lastPathComponent).tmp")
+        try? fm.removeItem(at: tmp)
+        guard let dest = CGImageDestinationCreateWithURL(tmp as CFURL, UTType.heic.identifier as CFString, 1, nil) else { return }
+        CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary)
+        if CGImageDestinationFinalize(dest) {
+            if fm.fileExists(atPath: dst.path) {
+                _ = try? fm.replaceItemAt(dst, withItemAt: tmp)
+            } else {
+                try? fm.moveItem(at: tmp, to: dst)
+            }
+        } else {
+            try? fm.removeItem(at: tmp)
         }
     }
 
-    private static let ciContext = CIContext(options: [.cacheIntermediates: false])
+    private static func decode(_ url: URL, px: Int) -> CGImage? {
+        autoreleasepool {
+            let strength = oilStrength
+            let cacheURL = strength != .off ? cachedPaintedURL(for: url, px: px, strength: strength) : nil
+            if let cacheURL, let cached = decodeRaw(cacheURL, px: px) {
+                return cached
+            }
+            guard let img = decodeRaw(url, px: px) else { return nil }
+            guard let out = painted(img) else { return img }
+            if let cacheURL {
+                writeDiskCache(out, to: cacheURL)
+            }
+            return out
+        }
+    }
+
+    /// Transient `CIContext` released when idle so Metal/CoreImage working memory is never held between breaks.
+    private static var ciContextStorage: CIContext?
+    private static func borrowCIContext() -> CIContext {
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        if let ctx = ciContextStorage { return ctx }
+        let ctx = CIContext(options: [.cacheIntermediates: false])
+        ciContextStorage = ctx
+        return ctx
+    }
 
     /// Generalized Kuwahara (Papari et al. style smooth weighting over 4 circular quadrants):
     /// each pixel takes the variance-weighted mean of its neighborhood quadrants, so flat areas
@@ -708,8 +766,8 @@ struct SceneryArt {
             let ci = CIImage(cgImage: img)
             guard let out = k.apply(extent: ci.extent, roiCallback: { _, rect in rect.insetBy(dx: -r - 1, dy: -r - 1) },
                                     arguments: [ci.clampedToExtent(), r]) else { return nil }
-            let cg = ciContext.createCGImage(out.cropped(to: ci.extent), from: ci.extent, format: .RGBA8,
-                                             colorSpace: img.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB))
+            let cg = borrowCIContext().createCGImage(out.cropped(to: ci.extent), from: ci.extent, format: .RGBA8,
+                                                     colorSpace: img.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB))
             lastFilterSeconds = ProcessInfo.processInfo.systemUptime - t0
             #if DEBUG
             if ProcessInfo.processInfo.environment["PAUSA_OIL_TIMING"] != nil {
@@ -721,7 +779,12 @@ struct SceneryArt {
     }
 
     private static func find(_ t: ThemeID, night: Bool, px: Int) -> SceneryArt? {
-        defer { ciContext.clearCaches() }
+        defer {
+            cacheLock.lock()
+            ciContextStorage?.clearCaches()
+            ciContextStorage = nil
+            cacheLock.unlock()
+        }
         let k = key(t)
         for dir in searchDirs {
             func img(_ name: String) -> CGImage? {
@@ -741,5 +804,125 @@ struct SceneryArt {
             return SceneryArt(base: base, layers: layers, isNightArt: false)
         }
         return nil
+    }
+}
+
+/// Pure CoreAnimation layer stack for painted long-break scenes: places the base and panning cloud/mist
+/// `CGImage`s onto hardware-composited `CALayer`s and runs the slow 240 s cosine pan entirely on the GPU
+/// with zero SwiftUI/CPU redraws during the 5-minute break.
+private struct GPUPaintedSceneryView: NSViewRepresentable {
+    let art: SceneryArt
+
+    final class SceneryHostNSView: NSView {
+        private let baseLayer = CALayer()
+        private var overlayLayers: [(layer: CALayer, pans: Bool)] = []
+        private var configuredArtBorn: Date?
+        private var laidOutSize: CGSize = .zero
+        private var art: SceneryArt?
+
+        override init(frame frameRect: NSRect) {
+            super.init(frame: frameRect)
+            wantsLayer = true
+            layer?.masksToBounds = true
+            baseLayer.magnificationFilter = .linear
+            baseLayer.minificationFilter = .trilinear
+            layer?.addSublayer(baseLayer)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError() }
+
+        func configure(_ next: SceneryArt) {
+            if configuredArtBorn == next.born { return }
+            configuredArtBorn = next.born
+            art = next
+            laidOutSize = .zero
+
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            for item in overlayLayers {
+                item.layer.removeAllAnimations()
+                item.layer.removeFromSuperlayer()
+            }
+            overlayLayers.removeAll(keepingCapacity: true)
+            baseLayer.contents = next.base
+            for l in next.layers {
+                let sub = CALayer()
+                sub.contents = l.image
+                sub.opacity = Float(l.opacity)
+                sub.magnificationFilter = .linear
+                sub.minificationFilter = .trilinear
+                layer?.addSublayer(sub)
+                overlayLayers.append((layer: sub, pans: l.pans))
+            }
+            CATransaction.commit()
+            needsLayout = true
+        }
+
+        override func layout() {
+            super.layout()
+            guard let art, bounds.width > 0.5, bounds.height > 0.5, bounds.size != laidOutSize else { return }
+            laidOutSize = bounds.size
+            let iw = CGFloat(art.base.width), ih = CGFloat(art.base.height)
+            guard iw > 0, ih > 0 else { return }
+            let s = max(bounds.width / iw, bounds.height / ih) * SceneryArt.overscale
+            let rect = CGRect(
+                x: (bounds.width - iw * s) / 2,
+                y: (bounds.height - ih * s) / 2,
+                width: iw * s,
+                height: ih * s
+            )
+            let srcScale = Double(rect.width) / SceneryArt.designWidth
+            let elapsed = max(0, Date().timeIntervalSince(art.born)).truncatingRemainder(dividingBy: 240.0)
+
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            baseLayer.frame = rect
+            for item in overlayLayers {
+                item.layer.removeAllAnimations()
+                item.layer.frame = rect
+                if item.pans {
+                    // Exact cosine pan `12 * (1 - cos(2*pi*t/240)) * srcScale` sampled into a GPU keyframe animation.
+                    let anim = CAKeyframeAnimation(keyPath: "transform.translation.x")
+                    let samples = 25
+                    var values: [NSNumber] = []
+                    var keyTimes: [NSNumber] = []
+                    values.reserveCapacity(samples)
+                    keyTimes.reserveCapacity(samples)
+                    for i in 0..<samples {
+                        let frac = Double(i) / Double(samples - 1)
+                        let dx = SceneryArt.panOffset(frac * 240.0) * srcScale
+                        values.append(NSNumber(value: dx))
+                        keyTimes.append(NSNumber(value: frac))
+                    }
+                    anim.values = values
+                    anim.keyTimes = keyTimes
+                    anim.calculationMode = .linear
+                    anim.duration = 240.0
+                    anim.repeatCount = .infinity
+                    anim.timeOffset = elapsed
+                    anim.isRemovedOnCompletion = false
+                    item.layer.add(anim, forKey: "pausaCloudPan")
+                }
+            }
+            CATransaction.commit()
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if window == nil {
+                for item in overlayLayers { item.layer.removeAllAnimations() }
+            }
+        }
+    }
+
+    func makeNSView(context: Context) -> SceneryHostNSView {
+        let v = SceneryHostNSView(frame: .zero)
+        v.configure(art)
+        return v
+    }
+
+    func updateNSView(_ nsView: SceneryHostNSView, context: Context) {
+        nsView.configure(art)
     }
 }
