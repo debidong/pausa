@@ -110,16 +110,6 @@ public final class PauseDetector: ObservableObject {
         observeDefaults()
         MicUserMonitor.watchInputMethods()
 
-        appTrackerToken = RunningAppTracker.addChangeListener { [weak self] _ in
-            self?.wakeOnEvent()
-        }
-        audioListenerToken = AudioInputMonitor.addChangeListener { [weak self] in
-            self?.wakeOnEvent()
-        }
-        cameraListenerToken = CameraMonitor.addChangeListener { [weak self] in
-            self?.wakeOnEvent()
-        }
-
         let t = DispatchSource.makeTimerSource(queue: queue)
         t.setEventHandler { [weak self] in self?.tick() }
         timerSuspended = false
@@ -129,9 +119,22 @@ public final class PauseDetector: ObservableObject {
         t.schedule(deadline: .now(), repeating: .never, leeway: .milliseconds(100))
         t.resume()
         timer = t
+
+        appTrackerToken = RunningAppTracker.addChangeListener { [weak self] _ in
+            self?.wakeOnEvent()
+        }
+        audioListenerToken = AudioInputMonitor.addChangeListener { [weak self] in
+            self?.wakeOnEvent()
+        }
+        cameraListenerToken = CameraMonitor.addChangeListener { [weak self] in
+            self?.wakeOnEvent()
+        }
     }
 
     public func stop() {
+        if let token = appTrackerToken { RunningAppTracker.removeChangeListener(token); appTrackerToken = nil }
+        if let token = audioListenerToken { AudioInputMonitor.removeChangeListener(token); audioListenerToken = nil }
+        if let token = cameraListenerToken { CameraMonitor.removeChangeListener(token); cameraListenerToken = nil }
         if let t = timer {
             if timerSuspended { t.resume() }
             t.cancel()
@@ -143,13 +146,9 @@ public final class PauseDetector: ObservableObject {
         isPopoverOpen = false
         for (c, o) in observers { c.removeObserver(o) }
         observers.removeAll()
-        if let token = appTrackerToken { RunningAppTracker.removeChangeListener(token); appTrackerToken = nil }
-        if let token = audioListenerToken { AudioInputMonitor.removeChangeListener(token); audioListenerToken = nil }
-        if let token = cameraListenerToken { CameraMonitor.removeChangeListener(token); cameraListenerToken = nil }
     }
 
     private func wakeOnEvent() {
-        guard timer != nil, !isAway else { return }
         queue.async { [weak self] in
             guard let self, let t = self.timer, !self.timerSuspended else { return }
             self.forceFullPoll = true

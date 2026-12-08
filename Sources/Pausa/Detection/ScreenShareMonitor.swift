@@ -78,18 +78,26 @@ enum ScreenShareMonitor {
         var out: [CandidateWindow] = []
         for idx in 0..<count {
             guard let ptr = CFArrayGetValueAtIndex(rawList, idx) else { continue }
-            let dict = unsafeBitCast(ptr, to: CFDictionary.self)
+            let dictObj = Unmanaged<CFTypeRef>.fromOpaque(ptr).takeUnretainedValue()
+            guard CFGetTypeID(dictObj) == CFDictionaryGetTypeID() else { continue }
+            let dict = unsafeBitCast(dictObj, to: CFDictionary.self)
             guard let layerPtr = CFDictionaryGetValue(dict, cfLayerKey) else { continue }
+            let layerObj = Unmanaged<CFTypeRef>.fromOpaque(layerPtr).takeUnretainedValue()
+            guard CFGetTypeID(layerObj) == CFNumberGetTypeID() else { continue }
             var layer: Int = 0
-            guard CFNumberGetValue(unsafeBitCast(layerPtr, to: CFNumber.self), .intType, &layer),
+            guard CFNumberGetValue(unsafeBitCast(layerObj, to: CFNumber.self), .intType, &layer),
                   layer > 0 else { continue }
             guard let pidPtr = CFDictionaryGetValue(dict, cfOwnerPIDKey) else { continue }
+            let pidObj = Unmanaged<CFTypeRef>.fromOpaque(pidPtr).takeUnretainedValue()
+            guard CFGetTypeID(pidObj) == CFNumberGetTypeID() else { continue }
             var pid: Int32 = 0
-            guard CFNumberGetValue(unsafeBitCast(pidPtr, to: CFNumber.self), .sInt32Type, &pid),
+            guard CFNumberGetValue(unsafeBitCast(pidObj, to: CFNumber.self), .sInt32Type, &pid),
                   let matched = watchedByPID[pid] else { continue }
             guard let boundsPtr = CFDictionaryGetValue(dict, cfBoundsKey) else { continue }
+            let boundsObj = Unmanaged<CFTypeRef>.fromOpaque(boundsPtr).takeUnretainedValue()
+            guard CFGetTypeID(boundsObj) == CFDictionaryGetTypeID() else { continue }
             var r = CGRect.zero
-            guard CGRectMakeWithDictionaryRepresentation(unsafeBitCast(boundsPtr, to: CFDictionary.self), &r) else { continue }
+            guard CGRectMakeWithDictionaryRepresentation(unsafeBitCast(boundsObj, to: CFDictionary.self), &r) else { continue }
             let maybeSmallOrBar = r.width > 40 && r.width < 700 && r.height < 120
             let maybeBorder: Bool
             if maybeSmallOrBar {

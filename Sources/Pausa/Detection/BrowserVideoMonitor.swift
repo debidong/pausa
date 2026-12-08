@@ -49,7 +49,9 @@ enum BrowserVideoMonitor {
               let status = statusRef?.takeRetainedValue() else { return true }
         for key in cfDisplaySleepTypes {
             guard let raw = CFDictionaryGetValue(status, Unmanaged.passUnretained(key).toOpaque()) else { continue }
-            let num = unsafeBitCast(raw, to: CFNumber.self)
+            let obj = Unmanaged<CFTypeRef>.fromOpaque(raw).takeUnretainedValue()
+            guard CFGetTypeID(obj) == CFNumberGetTypeID() else { continue }
+            let num = unsafeBitCast(obj, to: CFNumber.self)
             var level: Int32 = 0
             if CFNumberGetValue(num, .sInt32Type, &level), level != 0 {
                 return true

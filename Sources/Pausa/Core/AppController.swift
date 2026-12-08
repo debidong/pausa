@@ -171,7 +171,14 @@ final class AppController {
             self.apply(self.scheduler.skipUpcoming(now: self.clock.continuousNow()))
         }
         preBreak.onUrgent = { [weak self] in self?.urgentPause() }
-        settings.onChange = { [weak self] c in self?.scheduler.config = c; self?.onChange?() }
+        settings.onChange = { [weak self] c in
+            guard let self else { return }
+            self.scheduler.config = c
+            self.onChange?()
+            if self.wasTimerStarted {
+                DispatchQueue.main.async { [weak self] in self?.tick() }
+            }
+        }
         settings.onScheduleChange = { [weak self] in self?.scheduleChanged() }
 
         // Wall clock moved under us: re-evaluate 时段 and re-arm the boundary timer.

@@ -104,24 +104,35 @@ enum FullscreenMonitor {
         let maxLayer = Int(CGWindowLevelForKey(.mainMenuWindow))
         for idx in 0..<count {
             guard let ptr = CFArrayGetValueAtIndex(rawWindows, idx) else { continue }
-            let dict = unsafeBitCast(ptr, to: CFDictionary.self)
+            let dictObj = Unmanaged<CFTypeRef>.fromOpaque(ptr).takeUnretainedValue()
+            guard CFGetTypeID(dictObj) == CFDictionaryGetTypeID() else { continue }
+            let dict = unsafeBitCast(dictObj, to: CFDictionary.self)
             guard let pidPtr = CFDictionaryGetValue(dict, cfOwnerPIDKey) else { continue }
+            let pidObj = Unmanaged<CFTypeRef>.fromOpaque(pidPtr).takeUnretainedValue()
+            guard CFGetTypeID(pidObj) == CFNumberGetTypeID() else { continue }
             var owner: Int32 = 0
-            guard CFNumberGetValue(unsafeBitCast(pidPtr, to: CFNumber.self), .sInt32Type, &owner),
+            guard CFNumberGetValue(unsafeBitCast(pidObj, to: CFNumber.self), .sInt32Type, &owner),
                   owner == pid else { continue }
             guard let layerPtr = CFDictionaryGetValue(dict, cfLayerKey) else { continue }
+            let layerObj = Unmanaged<CFTypeRef>.fromOpaque(layerPtr).takeUnretainedValue()
+            guard CFGetTypeID(layerObj) == CFNumberGetTypeID() else { continue }
             var layer: Int = 0
-            guard CFNumberGetValue(unsafeBitCast(layerPtr, to: CFNumber.self), .intType, &layer),
+            guard CFNumberGetValue(unsafeBitCast(layerObj, to: CFNumber.self), .intType, &layer),
                   layer >= 0, layer < maxLayer else { continue }
             if let alphaPtr = CFDictionaryGetValue(dict, cfAlphaKey) {
-                var alpha: Double = 1.0
-                if CFNumberGetValue(unsafeBitCast(alphaPtr, to: CFNumber.self), .doubleType, &alpha), alpha < 0.1 {
-                    continue
+                let alphaObj = Unmanaged<CFTypeRef>.fromOpaque(alphaPtr).takeUnretainedValue()
+                if CFGetTypeID(alphaObj) == CFNumberGetTypeID() {
+                    var alpha: Double = 1.0
+                    if CFNumberGetValue(unsafeBitCast(alphaObj, to: CFNumber.self), .doubleType, &alpha), alpha < 0.1 {
+                        continue
+                    }
                 }
             }
             guard let boundsPtr = CFDictionaryGetValue(dict, cfBoundsKey) else { continue }
+            let boundsObj = Unmanaged<CFTypeRef>.fromOpaque(boundsPtr).takeUnretainedValue()
+            guard CFGetTypeID(boundsObj) == CFDictionaryGetTypeID() else { continue }
             var rect = CGRect.zero
-            guard CGRectMakeWithDictionaryRepresentation(unsafeBitCast(boundsPtr, to: CFDictionary.self), &rect) else { continue }
+            guard CGRectMakeWithDictionaryRepresentation(unsafeBitCast(boundsObj, to: CFDictionary.self), &rect) else { continue }
             for d in displays where rect.insetBy(dx: -1, dy: -1).contains(d) { return true }
         }
         return false

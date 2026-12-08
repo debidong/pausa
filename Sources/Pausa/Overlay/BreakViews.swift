@@ -53,21 +53,18 @@ struct ShortBreakCapsule: View {
             let fontSize = LongBreakView.clockSize(referenceHeight ?? g.size.height) * Self.promptScale
             ZStack {
                 Group {
-                    if fixedRemaining != nil || flatBackground {
+                    if fixedRemaining != nil {
                         GlassClock(text: label,
                                    size: fontSize,
                                    flat: flatBackground, monospaced: false, tone: .short)
                             .mask(mask(elapsed(0)))
                     } else {
-                        GPUWipeHost(
-                            duration: countdown.total,
-                            startedAt: countdown.startedAt,
-                            edgeFraction: Self.edge,
-                            reduceMotion: reduceMotion
-                        ) {
+                        TimelineView(.animation(minimumInterval: 1.0 / 30)) { _ in
+                            let t = elapsed(ProcessInfo.processInfo.systemUptime)
                             GlassClock(text: label,
                                        size: fontSize,
                                        flat: flatBackground, monospaced: false, tone: .short)
+                                .mask(mask(t))
                         }
                     }
                 }
@@ -91,175 +88,6 @@ struct ShortBreakCapsule: View {
                                    .init(color: .white, location: x + e)],
                            startPoint: .leading, endPoint: .trailing)
         }
-    }
-}
-
-/// Hosts a static SwiftUI view and drives the short-break left-to-right soft wipe (or Reduce Motion
-/// fade) entirely on the GPU via a single Core Animation `CABasicAnimation` on a `CAGradientLayer`
-/// mask — eliminating 30 fps SwiftUI view-tree and Liquid Glass re-evaluations during short breaks.
-private struct GPUWipeHost<Content: View>: NSViewRepresentable {
-    let duration: TimeInterval
-    let startedAt: TimeInterval
-    let edgeFraction: CGFloat
-    let reduceMotion: Bool
-    let content: Content
-
-    init(duration: TimeInterval, startedAt: TimeInterval, edgeFraction: CGFloat, reduceMotion: Bool,
-         @ViewBuilder content: () -> Content) {
-        self.duration = duration
-        self.startedAt = startedAt
-        self.edgeFraction = edgeFraction
-        self.reduceMotion = reduceMotion
-        self.content = content()
-    }
-
-    final class ContainerView: NSView {
-        let host: NSHostingView<Content>
-        private let maskLayer = CAGradientLayer()
-        private var animatedSize: CGSize = .zero
-        private var appliedReduceMotion: Bool?
-        var duration: TimeInterval = 20
-        var startedAt: TimeInterval = 0
-        var edgeFraction: CGFloat = 0.25
-        var reduceMotion: Bool = false
-
-        init(rootView: Content) {
-            self.host = NSHostingView(rootView: rootView)
-            super.init(frame: .zero)
-            wantsLayer = true
-            layer?.masksToBounds = false
-            host.wantsLayer = true
-            host.layer?.masksToBounds = false
-            addSubview(host)
-
-            maskLayer.colors = [
-                NSColor.clear.cgColor,
-                NSColor.clear.cgColor,
-                NSColor.white.cgColor,
-                NSColor.white.cgColor,
-            ]
-            maskLayer.startPoint = CGPoint(x: 0, y: 0.5)
-            maskLayer.endPoint = CGPoint(x: 1, y: 0.5)
-            maskLayer.anchorPoint = CGPoint(x: 0, y: 0)
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) { fatalError() }
-
-        override var intrinsicContentSize: NSSize { host.intrinsicContentSize }
-        override var fittingSize: NSSize { host.fittingSize }
-
-        func tightSize(maxWidth: CGFloat?) -> CGSize {
-            if let maxWidth, maxWidth.isFinite, maxWidth > 0 {
-                let prev = host.frame
-                host.frame = NSRect(x: 0, y: 0, width: maxWidth, height: 1000)
-                host.layoutSubtreeIfNeeded()
-                let fit = host.fittingSize
-                host.frame = prev
-                return CGSize(width: min(maxWidth, ceil(fit.width)), height: ceil(fit.height))
-            }
-            let fit = host.fittingSize
-            return CGSize(width: ceil(fit.width), height: ceil(fit.height))
-        }
-
-        override func layout() {
-            super.layout()
-            host.frame = bounds
-            configureAnimationIfNeeded()
-        }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            if window != nil {
-                configureAnimationIfNeeded()
-            } else {
-                maskLayer.removeAllAnimations()
-                layer?.removeAllAnimations()
-            }
-        }
-
-        func configureAnimationIfNeeded() {
-            guard window != nil, bounds.width > 0.5, bounds.height > 0.5 else { return }
-            if animatedSize == bounds.size && appliedReduceMotion == reduceMotion { return }
-            animatedSize = bounds.size
-            appliedReduceMotion = reduceMotion
-
-            let total = max(0.1, duration)
-            let elapsed: Double = startedAt > 0 ? max(0, min(total, ProcessInfo.processInfo.systemUptime - startedAt)) : 0
-            let frac = CGFloat(elapsed / total)
-            let remaining = max(0.05, total - elapsed)
-
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            maskLayer.removeAllAnimations()
-            layer?.removeAllAnimations()
-
-            if reduceMotion {
-                layer?.mask = nil
-                layer?.opacity = 0
-                let fade = CABasicAnimation(keyPath: "opacity")
-                fade.fromValue = Float(1 - frac)
-                fade.toValue = Float(0)
-                fade.duration = remaining
-                fade.timingFunction = CAMediaTimingFunction(name: .linear)
-                fade.fillMode = .forwards
-                fade.isRemovedOnCompletion = false
-                layer?.add(fade, forKey: "pausaShortFade")
-            } else {
-                let w = bounds.width
-                let h = bounds.height
-                let e = max(0.01, edgeFraction)
-                let span = 2.0 + e
-                let maskW = w * span
-                // Generous vertical margin ensures GlassClock's soft backing blur/bleed is never clipped vertically.
-                let padY = max(60, h)
-                maskLayer.locations = [
-                    0.0,
-                    NSNumber(value: Double(1.0 / span)),
-                    NSNumber(value: Double((1.0 + e) / span)),
-                    1.0,
-                ]
-                maskLayer.bounds = CGRect(x: 0, y: 0, width: maskW, height: h + 2 * padY)
-                let startX = -(1.0 + e) * w
-                let fromX = startX + frac * (1.0 + e) * w
-                let toX: CGFloat = 0
-                maskLayer.position = CGPoint(x: toX, y: -padY)
-                layer?.opacity = 1
-                layer?.mask = maskLayer
-
-                let wipe = CABasicAnimation(keyPath: "position.x")
-                wipe.fromValue = fromX
-                wipe.toValue = toX
-                wipe.duration = remaining
-                wipe.timingFunction = CAMediaTimingFunction(name: .linear)
-                wipe.fillMode = .forwards
-                wipe.isRemovedOnCompletion = false
-                maskLayer.add(wipe, forKey: "pausaShortWipe")
-            }
-            CATransaction.commit()
-        }
-    }
-
-    func makeNSView(context: Context) -> ContainerView {
-        let v = ContainerView(rootView: content)
-        v.duration = duration
-        v.startedAt = startedAt
-        v.edgeFraction = edgeFraction
-        v.reduceMotion = reduceMotion
-        return v
-    }
-
-    func updateNSView(_ nsView: ContainerView, context: Context) {
-        nsView.host.rootView = content
-        nsView.duration = duration
-        nsView.startedAt = startedAt
-        nsView.edgeFraction = edgeFraction
-        nsView.reduceMotion = reduceMotion
-        nsView.configureAnimationIfNeeded()
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, nsView: ContainerView, context: Context) -> CGSize? {
-        nsView.tightSize(maxWidth: proposal.width)
     }
 }
 

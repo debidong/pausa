@@ -248,6 +248,44 @@ final class PerformanceOptimizationsTests: XCTestCase {
         let rawArray: CFArray = [otherDict, matchingDict] as CFArray
         XCTAssertTrue(FullscreenMonitor.windowCoversAnyDisplay(pid: 777, rawWindows: rawArray, displays: [primary]))
         XCTAssertFalse(FullscreenMonitor.windowCoversAnyDisplay(pid: 999, rawWindows: rawArray, displays: [primary]))
+
+        // Malformed CF entries (wrong value types) must be safely skipped rather than crashing.
+        let malformedDict: NSDictionary = [
+            kCGWindowOwnerPID as String: "not-a-number",
+            kCGWindowLayer as String: "not-a-layer",
+            kCGWindowBounds as String: "not-a-rect",
+            kCGWindowAlpha as String: "not-an-alpha",
+        ]
+        let mixedArray: CFArray = ["not-a-dict" as NSString, malformedDict, matchingDict] as CFArray
+        XCTAssertTrue(FullscreenMonitor.windowCoversAnyDisplay(pid: 777, rawWindows: mixedArray, displays: [primary]))
+    }
+
+    func testSettingsConfigChangeReschedulesSleepingAppControllerTimer() {
+        let clock = PerfTestClock()
+        let settings = Settings(defaults: defaults)
+        settings.menuBarDisplay = .progressRing
+        settings.shortEveryMin = 20
+        let log = BreakLog(url: tempDir.appendingPathComponent("settings-wake.jsonl"), now: clock.wall, ignoreDryRun: true)
+        let app = AppController(
+            settings: settings,
+            detector: PauseDetector(defaults: defaults, clock: clock.pausaClock),
+            log: log,
+            clock: clock.pausaClock,
+            defaults: defaults,
+            inputIdle: { 1 },
+            showUI: false
+        )
+        defer { app.stop() }
+
+        app.start()
+        XCTAssertGreaterThanOrEqual(app.nextTickDelayForTest, 40.0)
+
+        // Advance 14m40s (880s), then shorten break interval from 20m to 15m (900s -> 20s left, inside warning).
+        clock.advance(880)
+        settings.shortEveryMin = 15
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertEqual(app.nextTickDelayForTest, 1.0, accuracy: 0.05,
+                       "Shortening break interval should wake the sleeping timer immediately")
     }
 
     func testStatsLinearGapsAndStretchesMatchEdgeCases() {
