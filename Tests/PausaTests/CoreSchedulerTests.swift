@@ -203,7 +203,52 @@ final class CoreSchedulerTests: XCTestCase {
         }
         _ = s88.breakNow(.long, now: 5280)
         XCTAssertFalse(s88.canSnoozeOnBreak)
+        XCTAssertFalse(s88.canSnoozeOnBreak(by: 15 * 60), "15-min snooze must never be enabled when 5-min snooze is blocked")
         XCTAssertEqual(s88.finish(.snoozed, now: 5281), [])
+
+        // Monotonicity checks across hard-line proximity, snooze cap, and deferral budget:
+        func schedulerAt(sinceLong: Int, deferSpend: Double = 0, priorSnoozes: Int = 0) -> Scheduler {
+            var sc = Scheduler()
+            // Advance sitting time via `.meeting` so `sinceLongDone == sinceLong` and `next.kind == .long`.
+            for sec in 0...sinceLong {
+                _ = sc.tick(now: Double(sec), reasons: [.meeting], inputIdle: 5)
+            }
+            XCTAssertEqual(sc.next.kind, .long)
+            if deferSpend > 0 { XCTAssertTrue(sc.postpone(by: deferSpend)) }
+            var nowT = Double(sinceLong + 1)
+            for _ in 0..<priorSnoozes {
+                _ = sc.breakNow(.long, now: nowT)
+                _ = sc.finish(.snoozed, now: nowT + 1)
+                nowT += 2
+            }
+            _ = sc.breakNow(.long, now: nowT)
+            return sc
+        }
+
+        // 60m / 90m with full 30m budget -> both 5m and 15m allowed.
+        let at60 = schedulerAt(sinceLong: 60 * 60)
+        XCTAssertTrue(at60.canSnoozeOnBreak(by: 5 * 60))
+        XCTAssertTrue(at60.canSnoozeOnBreak(by: 15 * 60))
+
+        // 80m / 90m -> 5m allowed (85m <= 90m), 15m blocked (95m > 90m).
+        let at80 = schedulerAt(sinceLong: 80 * 60)
+        XCTAssertTrue(at80.canSnoozeOnBreak(by: 5 * 60))
+        XCTAssertFalse(at80.canSnoozeOnBreak(by: 15 * 60))
+
+        // 87m / 90m -> both 5m and 15m blocked.
+        let at87 = schedulerAt(sinceLong: 87 * 60)
+        XCTAssertFalse(at87.canSnoozeOnBreak(by: 5 * 60))
+        XCTAssertFalse(at87.canSnoozeOnBreak(by: 15 * 60))
+
+        // 2 prior snoozes used up even with full 30m deferral budget -> both 5m and 15m blocked.
+        let maxedSnoozes = schedulerAt(sinceLong: 60 * 60, priorSnoozes: 2)
+        XCTAssertFalse(maxedSnoozes.canSnoozeOnBreak(by: 5 * 60))
+        XCTAssertFalse(maxedSnoozes.canSnoozeOnBreak(by: 15 * 60))
+
+        // Only 10m of 30m deferral budget left -> 5m allowed, 15m blocked.
+        let lowBudget = schedulerAt(sinceLong: 60 * 60, deferSpend: 20 * 60)
+        XCTAssertTrue(lowBudget.canSnoozeOnBreak(by: 5 * 60))
+        XCTAssertFalse(lowBudget.canSnoozeOnBreak(by: 15 * 60))
 
         // Partial credit: resting 50% (150s of 300s) rolls back sitting time by 40% (`1 - 0.8 * 0.5 = 0.6`).
         _ = s88.finish(.skipped, now: 5280 + 150)

@@ -377,17 +377,17 @@
     "uk": "Ви працюєте вже %d хвилин поспіль. Довгу перерву більше не можна відкласти."
   },
   "break.urgentPause": {
-    "zh-Hans": "紧急暂停提醒",
-    "zh-Hant": "緊急暫停提醒",
-    "en": "Urgent: pause reminders",
-    "es": "Urgente: pausar recordatorios",
-    "ru": "Срочно: приостановить напоминания",
-    "fr": "Urgence : suspendre les rappels",
-    "vi": "Khẩn cấp: tạm dừng nhắc",
-    "th": "ด่วน: หยุดการแจ้งเตือนชั่วคราว",
-    "de": "Dringend: Erinnerungen pausieren",
-    "ja": "緊急：リマインダーを一時停止",
-    "uk": "Терміново: призупинити нагадування"
+    "zh-Hans": "紧急暂停 30 分钟",
+    "zh-Hant": "緊急暫停 30 分鐘",
+    "en": "Urgent: pause 30 min",
+    "es": "Urgente: pausar 30 min",
+    "ru": "Срочно: пауза 30 мин",
+    "fr": "Urgence : pause 30 min",
+    "vi": "Khẩn cấp: tạm dừng 30 phút",
+    "th": "ด่วน: หยุดชั่วคราว 30 นาที",
+    "de": "Dringend: 30 Min. pausieren",
+    "ja": "緊急：30分一時停止",
+    "uk": "Терміново: пауза 30 хв"
   },
   "break.holdToSkip": {
     "zh-Hans": "长按 %@ 跳过",
@@ -2235,6 +2235,19 @@
     "de": "Erinnerungen pausiert seit %@",
     "ja": "リマインダー一時停止中（%@）",
     "uk": "Нагадування призупинено вже %@"
+  },
+  "status.pausedResumesIn": {
+    "zh-Hans": "提醒已暂停，%@ 后恢复",
+    "zh-Hant": "提醒已暫停，%@ 後恢復",
+    "en": "Paused · resumes in %@",
+    "es": "En pausa · vuelve en %@",
+    "ru": "Пауза · вернётся через %@",
+    "fr": "En pause · reprend dans %@",
+    "vi": "Đã tạm dừng · bật lại sau %@",
+    "th": "หยุดชั่วคราว · กลับมาใน %@",
+    "de": "Pausiert · weiter in %@",
+    "ja": "一時停止中（%@後に再開）",
+    "uk": "На паузі · відновиться за %@"
   },
   "status.shortIn": {
     "zh-Hans": "短休息：%@ 后",

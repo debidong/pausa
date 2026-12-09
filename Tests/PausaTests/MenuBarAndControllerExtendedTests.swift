@@ -211,11 +211,54 @@ final class MenuBarAndControllerExtendedTests: XCTestCase {
 
         // Trigger the snoozed long break again and snooze 15 minutes -> 5m snooze + 10m (600s) from postpone budget.
         app.breakNow(.long)
+        XCTAssertEqual(app.overlay.longOptionsForTest?.can5, true)
+        XCTAssertEqual(app.overlay.longOptionsForTest?.can15, true)
         app.snooze(minutes: 15)
         XCTAssertFalse(app.isOnBreak)
         XCTAssertEqual(app.scheduler.next.kind, .long)
         XCTAssertEqual(app.scheduler.next.remaining, 900, accuracy: 1)
         XCTAssertEqual(app.scheduler.deferralLeft, longBudget - 600, accuracy: 0.5)
+
+        // After maxSnoozes (2) are exhausted, BOTH 5m and 15m must be disabled even though 20m deferral budget remains,
+        // and calling snooze(minutes: 15) must be ignored instead of silently turning into a skip.
+        app.breakNow(.long)
+        XCTAssertEqual(app.overlay.longOptionsForTest?.can5, false)
+        XCTAssertEqual(app.overlay.longOptionsForTest?.can15, false)
+        app.snooze(minutes: 15)
+        XCTAssertTrue(app.isOnBreak)
+        app.finish(.completed)
+    }
+
+    func testUrgentPauseStatusLineShowsRemainingMinutesWhileMenuPauseShowsElapsed() {
+        let clock = StepClock()
+        let cal = Calendar.autoupdatingCurrent
+        clock.wall = cal.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: 14, minute: 0))!
+        let settings = Settings(defaults: defaults)
+        settings.hardLineMinutes = 60
+        let app = makeApp(clock: clock, settings: settings)
+
+        AppLanguage.override = .en
+        defer { AppLanguage.override = nil }
+
+        // Enter urgent pause (30-min bounded recovery) -> status line explicitly states remaining minutes.
+        app.urgentPause()
+        XCTAssertTrue(app.manualPaused)
+        XCTAssertTrue(app.statusLine.contains("resumes in"), "Expected urgent pause countdown, got: \(app.statusLine)")
+        XCTAssertTrue(app.statusLine.contains("30"), "Expected 30 min remaining, got: \(app.statusLine)")
+
+        clock.advance(6 * 60 + 10)
+        XCTAssertTrue(app.statusLine.contains("24"), "Expected 24 min remaining after 6m10s, got: \(app.statusLine)")
+
+        AppLanguage.override = .zhHans
+        XCTAssertTrue(app.statusLine.contains("后恢复"), "Expected Chinese countdown suffix, got: \(app.statusLine)")
+
+        // Regular menu pause (until midnight) continues showing elapsed pause time, not 30-min countdown.
+        AppLanguage.override = .en
+        app.resume()
+        app.pause()
+        XCTAssertFalse(app.statusLine.contains("resumes in"), "Menu pause until midnight should not show urgent countdown: \(app.statusLine)")
+        clock.advance(5 * 60)
+        XCTAssertTrue(app.statusLine.contains("5"), "Expected elapsed 5 min for regular pause, got: \(app.statusLine)")
     }
 
     func testActiveHoursTransitionStartsFreshAndFormatsWhenText() throws {

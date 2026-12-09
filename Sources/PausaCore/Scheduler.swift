@@ -290,14 +290,21 @@ public struct Scheduler {
     kind == .long && sinceLongDone >= config.hardLine
   }
 
-  /// Whether the 5-minute snooze button on a running break is allowed right now.
-  public var canSnoozeOnBreak: Bool {
-    guard snoozes < config.maxSnoozes else { return false }
+  /// Whether snoozing an active break by `seconds` (e.g. 5 min or 15 min) is allowed right now.
+  /// Strictly monotonic: if a shorter snooze is disallowed, any longer snooze is also disallowed.
+  public func canSnoozeOnBreak(by seconds: Double) -> Bool {
+    guard seconds > 0, snoozes < config.maxSnoozes else { return false }
     if case .onBreak(.long, _, _) = phase {
       if mustNotDefer(.long) { return false }
-      if sinceLongDone > 0 && sinceLongDone + config.snoozeLength > config.hardLine { return false }
+      if sinceLongDone > 0 && sinceLongDone + seconds > config.hardLine { return false }
+      if seconds > config.snoozeLength && deferralLeft < seconds { return false }
     }
     return true
+  }
+
+  /// Whether the 5-minute snooze button on a running break is allowed right now.
+  public var canSnoozeOnBreak: Bool {
+    canSnoozeOnBreak(by: config.snoozeLength)
   }
 
   /// Call about once a second.

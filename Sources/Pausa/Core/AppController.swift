@@ -420,6 +420,12 @@ final class AppController {
             let expiryDelay = untilWall.map { max(0.5, $0 - wall + 0.2) } ?? Double.infinity
             if wasIdleAway { return min(expiryDelay, 15.0) }
             if isPopoverOpen {
+                if let untilWall, untilWall - sinceWall <= scheduler.config.urgentPauseDuration + 1 {
+                    let left = max(0, untilWall - wall)
+                    let rem = left.truncatingRemainder(dividingBy: 60.0)
+                    let toNextMinute = max(1.0, (rem > 0.05 ? rem : 60.0) + 0.2)
+                    return min(expiryDelay, toNextMinute)
+                }
                 let elapsed = max(0, wall - sinceWall)
                 let toNextMinute = max(1.0, 60.0 - elapsed.truncatingRemainder(dividingBy: 60.0) + 0.2)
                 return min(expiryDelay, toNextMinute)
@@ -704,9 +710,9 @@ final class AppController {
                                  onSnooze: { [weak self] m in self?.snooze(minutes: m) },
                                  onSkip: { [weak self] in self?.finish(.skipped) },
                                  onFinish: { [weak self] in self?.finish(.completed) },
-                                 can5: scheduler.canSnoozeOnBreak,
+                                 can5: scheduler.canSnoozeOnBreak(by: Self.postponeShort),
                                  show15: scheduler.postponeBudget(.long) >= Self.postponeLong,
-                                 can15: scheduler.deferralLeft >= Self.postponeLong,
+                                 can15: scheduler.canSnoozeOnBreak(by: Self.postponeLong),
                                  mustNotDefer: scheduler.longMustNotDefer,
                                  onUrgent: { [weak self] in self?.urgentPause() })
             case .resumeBreak(.short, let left):
@@ -720,9 +726,9 @@ final class AppController {
                                  onSnooze: { [weak self] m in self?.snooze(minutes: m) },
                                  onSkip: { [weak self] in self?.finish(.skipped) },
                                  onFinish: { [weak self] in self?.finish(.completed) },
-                                 can5: scheduler.canSnoozeOnBreak,
+                                 can5: scheduler.canSnoozeOnBreak(by: Self.postponeShort),
                                  show15: scheduler.postponeBudget(.long) >= Self.postponeLong,
-                                 can15: scheduler.deferralLeft >= Self.postponeLong,
+                                 can15: scheduler.canSnoozeOnBreak(by: Self.postponeLong),
                                  mustNotDefer: scheduler.longMustNotDefer,
                                  onUrgent: { [weak self] in self?.urgentPause() })
             case .endBreak:
@@ -767,8 +773,10 @@ final class AppController {
     /// Break screen 「休息延后 N 分钟」: a snooze brings the break back in snoozeLength (5 min);
     /// 15 adds the rest from the shared postpone allowance.
     func snooze(minutes: Int) {
+        let secs = Double(minutes) * 60
+        guard scheduler.canSnoozeOnBreak(by: secs) else { return }
         finish(.snoozed)
-        let extra = Double(minutes) * 60 - scheduler.config.snoozeLength
+        let extra = secs - scheduler.config.snoozeLength
         if extra > 0, scheduler.canPostpone(by: extra) { postpone(by: extra) }
     }
 
@@ -926,6 +934,11 @@ final class AppController {
     var statusLine: String {
         switch scheduler.effectiveMode {
         case .manualPaused(let sinceWall, _):
+            if case .paused(_, let untilWall?) = scheduler.manualPause,
+               untilWall - sinceWall <= scheduler.config.urgentPauseDuration + 1 {
+                let leftSecs = max(60, (max(0, untilWall - wallClock()) / 60).rounded(.up) * 60)
+                return L("status.pausedResumesIn", StatsText.duration(leftSecs))
+            }
             // 「提醒已暂停 2 小时 10 分钟」, whole minutes; under a minute just 「提醒已暂停」
             let minutes = (max(0, wallClock() - sinceWall) / 60).rounded(.down)
             return minutes < 1 ? L("status.paused") : L("status.pausedFor", StatsText.duration(minutes * 60))

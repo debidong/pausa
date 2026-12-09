@@ -668,6 +668,11 @@ extension BreakOverlayController {
     var keyTargetForTest: NSWindow? { longWindows.first { $0.isKeyWindow } ?? capsules.first }
     /// Unit-test hook: inspect the active break's Countdown configuration without rendering windows.
     var countdownForTest: Countdown? { countdown }
+    /// Unit-test hook: inspect the active long-break button options without rendering windows.
+    var longOptionsForTest: LongOptions? {
+        if case .long(let opt, _, _, _, _) = session { return opt }
+        return nil
+    }
 }
 
 /// Long-break window: takes key so it hears Space.
