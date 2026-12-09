@@ -805,6 +805,19 @@
     "ja": "小休止",
     "uk": "Коротка перерва"
   },
+  "menu.longIn": {
+    "zh-Hans": "长休息在 %@后",
+    "zh-Hant": "長休息在 %@後",
+    "en": "Long break in %@",
+    "es": "Pausa larga en %@",
+    "ru": "Длинный перерыв через %@",
+    "fr": "Pause longue dans %@",
+    "vi": "Nghỉ dài sau %@",
+    "th": "พักยาวในอีก %@",
+    "de": "Lange Pause in %@",
+    "ja": "長めの休憩まで %@",
+    "uk": "Довга перерва через %@"
+  },
   "menu.next.long": {
     "zh-Hans": "%@ 后开始长休息，%@",
     "zh-Hant": "%@ 後開始長休息，%@",

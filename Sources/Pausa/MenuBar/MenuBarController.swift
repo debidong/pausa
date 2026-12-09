@@ -95,6 +95,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
         app.setPopoverOpen(true)
         var st = Self.state(of: app)
         st.remaining = max(0, st.remaining.rounded())
+        st.longRemaining = st.longRemaining.map(PopoverCountdownCopy.roundedLongSeconds)
         if model.state != st { model.state = st }
         if popover.contentViewController == nil { rebuildContent() }
         refresh()
@@ -213,6 +214,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
         st.kind = n.kind
         st.length = n.kind == .long ? sch.config.longLength : sch.config.shortLength
         st.remaining = n.remaining
+        st.longRemaining = (!held && n.kind == .short) ? sch.remaining.long : nil
         st.held = held
         if held {
             st.status = app.statusLine
@@ -240,6 +242,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSViewToolTipOwner {
         if popover.isShown {
             var st = Self.state(of: app)
             st.remaining = max(0, st.remaining.rounded())
+            st.longRemaining = st.longRemaining.map(PopoverCountdownCopy.roundedLongSeconds)
             if model.state != st { model.state = st }
         }
 

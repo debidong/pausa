@@ -108,6 +108,7 @@ final class MenuBarAndControllerExtendedTests: XCTestCase {
         UpdateModel.shared.phase = .readyToInstall(version: "0.7.0")
         let working = MenuBarController.state(of: app)
         XCTAssertEqual(working.kind, .short)
+        XCTAssertEqual(working.longRemaining ?? -1, 60 * 60, accuracy: 2)
         XCTAssertFalse(working.held)
         XCTAssertTrue(working.canBreak)
         XCTAssertTrue(working.can5)
@@ -128,6 +129,7 @@ final class MenuBarAndControllerExtendedTests: XCTestCase {
         }
         let workingLong = MenuBarController.state(of: app)
         XCTAssertEqual(workingLong.kind, .long)
+        XCTAssertNil(workingLong.longRemaining)
         XCTAssertTrue(workingLong.can5)
         XCTAssertTrue(workingLong.can15)
         XCTAssertTrue(workingLong.show15)
@@ -136,6 +138,7 @@ final class MenuBarAndControllerExtendedTests: XCTestCase {
         app.breakNow(.short)
         let onBreak = MenuBarController.state(of: app)
         XCTAssertTrue(onBreak.held)
+        XCTAssertNil(onBreak.longRemaining)
         XCTAssertFalse(onBreak.canBreak)
         XCTAssertFalse(onBreak.can5)
         XCTAssertFalse(onBreak.canInstall)
@@ -145,6 +148,7 @@ final class MenuBarAndControllerExtendedTests: XCTestCase {
         app.pause()
         let manual = MenuBarController.state(of: app)
         XCTAssertTrue(manual.held)
+        XCTAssertNil(manual.longRemaining)
         XCTAssertTrue(manual.manualPaused)
         XCTAssertFalse(manual.autoPaused)
         XCTAssertTrue(manual.canInstall)
@@ -154,6 +158,7 @@ final class MenuBarAndControllerExtendedTests: XCTestCase {
         app.simulateReasons([.meeting])
         let autoPaused = MenuBarController.state(of: app)
         XCTAssertTrue(autoPaused.held)
+        XCTAssertNil(autoPaused.longRemaining)
         XCTAssertTrue(autoPaused.autoPaused)
         XCTAssertFalse(autoPaused.manualPaused)
         app.simulateReasons([])
@@ -605,7 +610,17 @@ final class MenuBarAndControllerExtendedTests: XCTestCase {
                 XCTAssertFalse(pop.spoken.contains("\u{E000}"), "sentinel leaked in \(lang.rawValue)")
                 XCTAssertTrue(pop.spoken.contains("19:58"), "spoken missing clock in \(lang.rawValue)")
             }
+            let sub32 = PopoverCountdownCopy.longSubtitle(remaining: 32 * 60 + 10)
+            XCTAssertFalse(sub32.isEmpty, "empty long subtitle in \(lang.rawValue)")
+            XCTAssertTrue(sub32.contains("32"), "long subtitle missing minute value in \(lang.rawValue): \(sub32)")
+            let sub75 = PopoverCountdownCopy.longSubtitle(remaining: 75 * 60)
+            XCTAssertTrue(sub75.contains("1") && sub75.contains("15"), "long subtitle missing hour+min in \(lang.rawValue): \(sub75)")
         }
+        // Minute rounding: nearest whole minute, clamped to at least 1 min (60 s).
+        XCTAssertEqual(PopoverCountdownCopy.roundedLongSeconds(20), 60)
+        XCTAssertEqual(PopoverCountdownCopy.roundedLongSeconds(32 * 60 + 29), 32 * 60)
+        XCTAssertEqual(PopoverCountdownCopy.roundedLongSeconds(32 * 60 + 30), 33 * 60)
+        XCTAssertEqual(PopoverCountdownCopy.roundedLongSeconds(59 * 60 + 59), 60 * 60)
     }
 
     // MARK: - Performance & Lifecycle Guards

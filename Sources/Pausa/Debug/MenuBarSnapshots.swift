@@ -143,20 +143,20 @@ final class SnapshotWindow: NSWindow {
 enum MenuSnapshot {
     static var samples: [(String, PopoverState)] {
         var normal = PopoverState()
-        normal.kind = .short; normal.length = 20; normal.remaining = 276; normal.show15 = false
+        normal.kind = .short; normal.length = 20; normal.remaining = 276; normal.longRemaining = 276 + 1200; normal.show15 = false
         var used = normal
-        used.remaining = 876; used.can5 = false; used.can15 = false
+        used.remaining = 876; used.longRemaining = 876 + 1200; used.can5 = false; used.can15 = false
         var long = normal
-        long.kind = .long; long.length = 300; long.remaining = 728; long.show15 = true; long.can15 = false
+        long.kind = .long; long.length = 300; long.remaining = 728; long.longRemaining = nil; long.show15 = true; long.can15 = false
         var longFree = long
         longFree.can15 = true
         var limit = long
         limit.hardLine = true; limit.can5 = false; limit.can15 = false
         var paused = normal
-        paused.held = true; paused.status = PauseReason.meeting.pausedText; paused.can5 = false; paused.can15 = false
+        paused.held = true; paused.longRemaining = nil; paused.status = PauseReason.meeting.pausedText; paused.can5 = false; paused.can15 = false
         paused.autoPaused = true
         var manual = normal
-        manual.held = true; manual.status = L("status.pausedFor", StatsText.duration(2 * 3600 + 10 * 60)); manual.can5 = false; manual.can15 = false
+        manual.held = true; manual.longRemaining = nil; manual.status = L("status.pausedFor", StatsText.duration(2 * 3600 + 10 * 60)); manual.can5 = false; manual.can15 = false
         manual.manualPaused = true
         var out = [("1-normal", normal), ("2-used", used), ("3-long", long), ("3b-long-free", longFree), ("4-limit", limit), ("5-paused", paused), ("6-manual-paused", manual)]
         func app(_ name: String, _ id: String) -> (String, String) {

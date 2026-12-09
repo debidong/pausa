@@ -8,6 +8,7 @@ struct PopoverState: Equatable {
     var kind: BreakKind = .short
     var length: Double = 20             // seconds of the next break
     var remaining: Double = 0           // until the next break
+    var longRemaining: Double?          // seconds until the next long break when `kind == .short`
     var held = false                    // paused / on break: the status line replaces the top line
     var status: String?                 // 「暂停中：正在开会（Zoom）」 etc. while held
     var statusAppID: String?            // bundle ID whose Dock icon leads the app line (PauseSource)
@@ -89,6 +90,14 @@ struct MenuPopoverView: View {
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 } else {
                     PopoverCountdownLine(kind: s.kind, remaining: s.remaining, length: s.length)
+                    if s.kind == .short, let longRem = s.longRemaining {
+                        Text(PopoverCountdownCopy.longSubtitle(remaining: longRem))
+                            .font(.system(size: 12))
+                            .foregroundColor(.secondary)
+                            .monospacedDigit()
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 if s.held, let name = s.statusAppName, !name.isEmpty {
                     HStack(alignment: .center, spacing: 6) {
@@ -198,6 +207,16 @@ enum PopoverCountdownCopy {
                 clock,
                 keep(String(templated[r.upperBound...]), leading: false),
                 spoken)
+    }
+
+    /// Rounds long-break remaining time to the nearest whole minute (at least 1 min), in seconds.
+    static func roundedLongSeconds(_ seconds: Double) -> Double {
+        max(60, (max(0, seconds) / 60).rounded() * 60)
+    }
+
+    /// Quiet secondary line under a short-break countdown (e.g. "Long break in 32 min").
+    static func longSubtitle(remaining seconds: Double) -> String {
+        L("menu.longIn", StatsText.duration(roundedLongSeconds(seconds)))
     }
 }
 
