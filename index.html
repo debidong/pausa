@@ -2819,6 +2819,15 @@
       color: rgba(0, 0, 0, 0.50);
     }
 
+    .mp-sub {
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.3;
+      color: rgba(0, 0, 0, 0.50);
+      font-variant-numeric: tabular-nums;
+      margin-top: 4px;
+    }
+
     .mp-warn {
       font-size: 11px;
       font-weight: 400;
@@ -4555,6 +4564,14 @@
         showPopToast("Reminders paused until midnight.");
       };
 
+      const formatLongCountdown = (sec) => {
+        const mins = Math.max(1, Math.round(Math.max(0, sec) / 60));
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        if (h > 0) return m > 0 ? `Long break in ${h} hr ${m} min` : `Long break in ${h} hr`;
+        return `Long break in ${m} min`;
+      };
+
       const renderPopover = (rollFromClock = null) => {
         const meta = POP_META[popState] || {};
         popRoller = null;
@@ -4569,6 +4586,7 @@
           if (isShort) {
             mpBody.innerHTML = `
               <div class="mp-status is-countdown"><span>Short break in&nbsp;</span><span id="mp-live-sec" class="mp-clock roll-row"></span><span>, for 20 sec</span></div>
+              <div class="mp-sub" id="mp-long-sub">${formatLongCountdown(shortSec + CYCLE_INTERVAL_SEC)}</div>
               <div class="mp-actions">
                 <div class="mp-btn-row">
                   <button type="button" class="mp-btn is-primary" id="mp-now">Break now</button>
@@ -4589,6 +4607,8 @@
               shortSec += 5 * 60;
               shortBudgetLeft = Math.max(0, shortBudgetLeft - 5 * 60);
               if (popRoller) popRoller.set(formatClock(shortSec), true);
+              const longSub = document.getElementById("mp-long-sub");
+              if (longSub) longSub.textContent = formatLongCountdown(shortSec + CYCLE_INTERVAL_SEC);
               s5.disabled = shortBudgetLeft < 300;
               updateMenuBarIcon();
             });
@@ -4827,6 +4847,11 @@
           if (countdownKind === "short") {
             shortSec = shortSec > 1 ? shortSec - 1 : SHORT_START_SEC;
             if (popRoller) popRoller.set(formatClock(shortSec), true);
+            const longSub = document.getElementById("mp-long-sub");
+            if (longSub) {
+              const nextSub = formatLongCountdown(shortSec + CYCLE_INTERVAL_SEC);
+              if (longSub.textContent !== nextSub) longSub.textContent = nextSub;
+            }
           } else {
             longSec = longSec > 1 ? longSec - 1 : LONG_START_SEC;
             if (popRoller) popRoller.set(formatClock(longSec), true);
